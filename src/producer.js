@@ -6,7 +6,7 @@ import { shell, api, toast, fail, esc, $, $$, fmt, parseTime, istDay, istClock, 
 import { ITEM_TYPES, LAYOUTS, timings, autopilotOn } from "./scenes.js";
 import { digits } from "./i18n.js";
 import { libraryPicker } from "./libpick.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, TZ, tzLabel } from "./site/runtime.js";
 
 const S = { ch: "h", day: istDay(), list: [], rd: null, sel: null, clips: [], templates: [], onair: null, archive: false };
 const main = $("main");
@@ -59,7 +59,7 @@ const REGION = { bengal: "Bengal & Kolkata", india: "India", neighbours: "Bangla
 async function avoDialog() {
   const d = dialog(`<h3>AVO stories</h3><div id="al" class="clips-list"><p class="muted">Loading…</p></div>`);
   try {
-    const L = await api("/api/admin/tv/avo"), t = s => new Date(s).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+    const L = await api("/api/admin/tv/avo"), t = s => new Date(s).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
     const head = `<p class="muted">Today: ${Object.entries(L.quota).map(([k, q]) => `${REGION[k]} ${L.today[k] || 0}/${q}`).join(" · ")} (of ${L.daily} a day). A story is in rotation for 6 hours or 4 airings.</p>`;
     $("#al", d).innerHTML = head + (L.stories.map(x => `<div class="clip"><img src="${x.images[0] ? esc(x.images[0].src) : "/partners/calibrex-mark.svg"}" alt="" style="width:120px;height:68px;object-fit:cover;border-radius:6px"><div style="flex:1">
       <b data-no-tr>${esc(x.title)}</b><br><small>${esc(REGION[x.region] || x.region)} · ${x.status === "ready" ? (x.inRotation ? '<span class="tag green">IN ROTATION</span>' : '<span class="tag">DONE</span>') : x.status === "new" ? '<span class="tag amber">PREPARING</span>' : '<span class="tag red">FAILED</span>'} · voice ${x.voice.length ? (x.sex === "m" ? "male" : "female") + ` ${digits(Math.round(x.secs))} s` : "none"} · pictures ${digits(x.nImages)} · score ${digits(x.score)} · chosen ${t(x.createdAt + "Z")}</small><br>
@@ -115,7 +115,7 @@ function drawList() {
 async function newRundown() {
   const dlg = document.createElement("dialog");
   dlg.innerHTML = `<form method="dialog" class="stack"><h3>New rundown</h3><label>Show<input name="title" required placeholder="e.g. সন্ধ্যার খবর"></label>
-    <div class="grid2"><label>Starts (India time)<input name="slotStart" type="time"></label><label>Slot (minutes)<input name="slotMinutes" type="number" min="1" max="720" value="30"></label></div>
+    <div class="grid2"><label>Starts (${tzLabel()})<input name="slotStart" type="time"></label><label>Slot (minutes)<input name="slotMinutes" type="number" min="1" max="720" value="30"></label></div>
     <div class="row"><button class="btn green" value="ok">Create</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div></form>`;
   document.body.append(dlg); dlg.showModal();
   dlg.addEventListener("close", async () => {
@@ -127,7 +127,7 @@ async function newRundown() {
 /* ---------- centre: the rundown ---------- */
 function drawRundown() {
   const C = $(".pr-rd");
-  if (!S.rd) { C.innerHTML = `<div class="pr-empty"><p>Choose a rundown, or make a new one.</p><p class="muted">Each channel has its own rundowns for each day. At midnight (India time) they are archived with the as-run log.</p></div>`; drawItem(); return; }
+  if (!S.rd) { C.innerHTML = `<div class="pr-empty"><p>Choose a rundown, or make a new one.</p><p class="muted">Each channel has its own rundowns for each day. At midnight (${tzLabel()}) they are archived with the as-run log.</p></div>`; drawItem(); return; }
   const r = S.rd, ro = r.status === "archived";
   C.innerHTML = `<div class="rd-head">${ro ? `<div class="title" data-no-tr>${esc(r.title)}</div>` : `<input class="title" id="rdTitle" value="${esc(r.title)}" data-no-tr>`}
       <label>Starts<input type="time" id="rdStart" value="${esc(r.slot_start)}" ${ro ? "disabled" : ""}></label>
@@ -350,7 +350,7 @@ async function uploadClip(file, bar) {
 async function templatesDialog() {
   S.templates = (await api("/api/admin/templates")).templates;
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const d = dialog(`<h3>Rundown templates</h3><p class="muted">At midnight (India time) each active template makes that day's rundown. Save a rundown as a template from its page.</p><div class="clips-list"></div>`);
+  const d = dialog(`<h3>Rundown templates</h3><p class="muted">At midnight (${tzLabel()}) each active template makes that day's rundown. Save a rundown as a template from its page.</p><div class="clips-list"></div>`);
   const draw = () => { $(".clips-list", d).innerHTML = S.templates.map(t => `<div class="clip"><div><b data-no-tr>${esc(t.title)}</b><br><small>${t.channel === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${esc(t.slot_start || "any time")} · ${digits(t.items)} items · ${[...t.weekdays].map(x => DAYS[x]).join(" ")}</small></div><div class="row"><button class="btn sm" data-act="${t.id}">${t.active ? "Pause" : "Resume"}</button><button class="btn sm" data-del="${t.id}">Delete</button></div></div>`).join("") || `<p class="muted">No templates yet.</p>`;
     $$("[data-act]", d).forEach(b => b.onclick = async () => { const t = S.templates.find(x => x.id === b.dataset.act); await api(`/api/admin/templates/${t.id}`, { method: "PUT", body: { active: !t.active, weekdays: t.weekdays, title: t.title } }).catch(fail); S.templates = (await api("/api/admin/templates")).templates; draw(); drawList(); });
     $$("[data-del]", d).forEach(b => b.onclick = async () => { if (!confirm("Delete this template?")) return; await api(`/api/admin/templates/${b.dataset.del}`, { method: "DELETE" }).catch(fail); S.templates = (await api("/api/admin/templates")).templates; draw(); drawList(); }); };
@@ -361,7 +361,7 @@ async function asrunDialog() {
   let rows = [];
   const load = async () => { rows = (await api(`/api/admin/asrun?day=${$("#ad", d).value}&channel=${S.ch}`)).asrun; $("#al", d).innerHTML = rows.map(r => `<div class="clip" data-no-tr><div><b data-no-tr>${esc(r.title || r.type)}</b><br><small>${digits(istClock(Date.parse(r.at)))} · ${esc(r.type)} · ${esc(r.how)}</small></div><small>${digits(fmt(r.actual || r.planned))}</small></div>`).join("") || `<p class="muted">Nothing logged.</p>`; };
   $("#ad", d).onchange = () => load().catch(fail); await load().catch(fail);
-  $("#aPrint", d).onclick = () => printDoc(`As-run log · ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${$("#ad", d).value}`, `<table><thead><tr><th>Time (IST)</th><th>What</th><th>Type</th><th>How</th><th>Planned</th><th>Actual</th></tr></thead><tbody>${rows.map(r => `<tr><td>${istClock(Date.parse(r.at))}</td><td>${esc(r.title)}</td><td>${esc(r.type)}</td><td>${esc(r.how)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.actual)}</td></tr>`).join("")}</tbody></table>`);
+  $("#aPrint", d).onclick = () => printDoc(`As-run log · ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${$("#ad", d).value}`, `<table><thead><tr><th>Time (${tzLabel()})</th><th>What</th><th>Type</th><th>How</th><th>Planned</th><th>Actual</th></tr></thead><tbody>${rows.map(r => `<tr><td>${istClock(Date.parse(r.at))}</td><td>${esc(r.title)}</td><td>${esc(r.type)}</td><td>${esc(r.how)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.actual)}</td></tr>`).join("")}</tbody></table>`);
 }
 async function nrcsDialog() {
   const d = dialog(`<h3>Import from ${BRAND_EN.short} Command Centre</h3><div id="nl" class="clips-list"><p class="muted">Loading stories…</p></div>`);

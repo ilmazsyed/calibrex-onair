@@ -1,7 +1,7 @@
 // The Ad library desk (adsdesk.html): every ad and brand film the channels play, uploaded to the
 // clip store or added as a YouTube link, and when each plays:
 //   - so many times in every 30 minutes (on rotation, optionally only between two times of day);
-//   - at set times of day (India time);
+//   - at set times of day (${tzLabel()});
 //   - between two dates;
 //   - forced: at the next break, once.
 // An ad never cuts what is on air: the channel's running order (src/engine.js localSeg) plays it
@@ -10,14 +10,13 @@
 // ads can be deleted.
 import { ytCall, isoSeconds } from "./youtube.js";
 import { markClipUsed } from "./clips.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, zoned } from "./site/runtime.js";
 
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const int = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 const hhmm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "").trim()) ? String(v).trim() : "";
 const day = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
-const IST = 5.5 * 3600e3;
-const today = () => new Date(Date.now() + IST).toISOString().slice(0, 10);
+const today = () => zoned().toISOString().slice(0, 10);
 const nowIso = () => new Date().toISOString();
 const ytOf = u => (String(u || "").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/) || [])[1] || "";
 

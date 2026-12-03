@@ -4,7 +4,7 @@
 // section, and the horoscope. It opens half-folded, then unfolds; the pages turn; any story opens
 // on its own (reader mode). Bengali for everyone; English and Hindi for signed-in readers.
 import "./epaperview.css";
-import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST } from "./site/runtime.js";
+import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST, TZ } from "./site/runtime.js";
 
 const q = new URLSearchParams(location.search);
 const LANG = ["bn", "en", "hi"].includes(q.get("lang")) ? q.get("lang") : (location.pathname.match(/^\/(en|hi)\//) || [])[1] || "bn";
@@ -85,7 +85,7 @@ function ear(x, side) {
   return `<div class="ear ${side}" data-ref="${esc(x.ref || "")}"><div class="eph">${src ? `<i style="background-image:url('${esc(src)}')"></i>` : m ? `<video src="${esc(m.url)}" muted playsinline preload="metadata"></video>` : ""}</div><div class="et"><span class="ek">${W.inside} · ${W.page} ${D(x.pageNo)}</span><b>${esc(x.title || "")}</b></div></div>`;
 }
 function masthead(ed, y0, ears = []) {
-  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ });
   const no = D(Math.max(1, (ed.editions || []).length));
   const left = `${W.city ? `${W.city} · ` : ""}${esc(day)}${LANG === "bn" && ed.bangabda ? ` · ${esc(ed.bangabda)}` : ""}`;
   return at(0, y0, 1180, 238, `<div class="mh"><div class="top"><span>${left}</span><span class="red">${esc(ed.name)}</span><span>${W.vol} · ${LANG === "en" ? "No." : LANG === "bn" ? "সংখ্যা" : "अंक"} ${no}</span></div>
@@ -227,7 +227,7 @@ const zs = (x, o) => x.lead ? zsLead(x) : zsStory(x, o);
 
 /* ---------- an inside page: the section's lead, then its stories down six columns ---------- */
 function runningHead(ed, title, n) {
-  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ });
   return at(0, 0, 1180, 64, `<div class="rh"><div class="nm"><img src="${CREST}" alt="">${esc(`${W.daily} ${W.name}`)}</div><div class="meta">${W.city ? `${W.city} · ` : ""}${esc(day)}<br><b>${esc(ed.name)}</b> · ${W.page} ${D(n)}</div></div>`)
     + at(0, 72, 1180, 50, `<div class="sec"><b>${esc(title)}</b><i></i></div>`);
 }

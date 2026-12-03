@@ -3,7 +3,7 @@
 // rupee against the dollar, pound and euro. From Yahoo Finance's public chart data (delayed or
 // last available; nothing is estimated), fetched by the minute cron every ten minutes while the
 // Indian market is open and every hour otherwise, kept in settings ("market_brief").
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, zoned } from "./site/runtime.js";
 const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short}TV/1.0; +https://rashtrix.live)`;
 // The Nifty 50, with each company's short name in English and Bengali.
 const NIFTY50 = [
@@ -65,7 +65,7 @@ async function charts(symbols, size = 8) {
   for (let i = 0; i < symbols.length; i += size) out.push(...await Promise.all(symbols.slice(i, i + size).map((s, j) => chart(s, i + j))));
   return out;
 }
-const istNow = () => new Date(Date.now() + 5.5 * 3600e3);
+const istNow = () => zoned();
 const marketHours = () => { const d = istNow(), day = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes(); return day >= 1 && day <= 5 && m >= 9 * 60 && m <= 16 * 60; };
 const round = (n, d = 2) => n == null ? null : Math.round(n * 10 ** d) / 10 ** d;
 

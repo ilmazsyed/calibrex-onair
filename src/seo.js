@@ -7,7 +7,7 @@ import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { listPublished, getBySlug, textBlocks, isPublic, tagSlug, WRITERS, writer, shownIn } from "./store.js";
 import { LANGS, PAGE_LANGS, localiseArticles, articleTranslations, localisePage } from "./translate.js";
 import { DESKS } from "./feeds.js";
-import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC } from "./site/runtime.js";
+import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC, TZ } from "./site/runtime.js";
 import { siteCardVersion } from "./ogcard.js";
 import { translateTexts } from "./mt.js";
 
@@ -37,7 +37,7 @@ const xml = esc;
 const clip = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
 const abs = (origin, path) => !path ? "" : /^https?:\/\//.test(path) ? path : origin + (path.startsWith("/") ? path : "/" + path);
 const ld = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
-const fmtDate = (iso, lang = DEFAULT) => iso ? new Date(iso).toLocaleDateString(LOCALES[lang], { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }) : "";
+const fmtDate = (iso, lang = DEFAULT) => iso ? new Date(iso).toLocaleDateString(LOCALES[lang], { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }) : "";
 const kindLabel = (k, lang) => k === "brief" ? { bn: "সংক্ষেপে", en: "Brief", hi: "संक्षेप में" }[lang] : k === "rewrite" ? { bn: `${SHORT.bn} ওয়্যার`, en: `${SHORT.en} Wire`, hi: `${SHORT.hi} वायर` }[lang] : "";
 
 export const origin = (request, env) => String(env.SITE_URL || new URL(request.url).origin).replace(/\/+$/, "");

@@ -18,13 +18,13 @@ import { sendPush } from "./push.js";
 import { ownerPush, ownerTelegram } from "./ownerbrief.js";
 import { writer, DEFAULT_WRITER } from "./writers.js";
 import { bangabda, weather } from "./extras.js";
-import { BRAND_EN, siteCity } from "./site/runtime.js";
+import { BRAND_EN, siteCity, zoned, fromZoned } from "./site/runtime.js";
 
-const IST = 5.5 * 3600e3, DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
+const DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
 export const SLOTS = { morning: 7, evening: 17 };
 export const SLOT_NAME = { morning: { bn: "প্রভাতী সংস্করণ", en: "Morning Edition", hi: "प्रभात संस्करण" }, evening: { bn: "সান্ধ্য সংস্করণ", en: "Evening Edition", hi: "सांध्य संस्करण" } };
-const istDay = ms => new Date(ms + IST).toISOString().slice(0, 10);
-export const editionAt = (day, slot) => Date.parse(`${day}T${String(SLOTS[slot]).padStart(2, "0")}:00:00Z`) - IST;
+const istDay = ms => zoned(ms).toISOString().slice(0, 10);
+export const editionAt = (day, slot) => fromZoned(Date.parse(`${day}T${String(SLOTS[slot]).padStart(2, "0")}:00:00Z`));
 const nowIso = (t = Date.now()) => new Date(t).toISOString();
 const bnNum = v => String(v).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -185,7 +185,7 @@ export async function printEdition(env, id, by = "auto", t = Date.now()) {
 
 /* ---------- reminders ---------- */
 async function remind(env, row, minsLeft, t) {
-  const s = await epaperSettings(env), name = SLOT_NAME[row.slot].bn, dl = new Date(editionAt(row.day, row.slot) - DEADLINE + IST).toISOString().slice(11, 16);
+  const s = await epaperSettings(env), name = SLOT_NAME[row.slot].bn, dl = zoned(editionAt(row.day, row.slot) - DEADLINE).toISOString().slice(11, 16);
   const title = `ই-পেপার: ${name} অনুমোদনের অপেক্ষায়`, body = `শেষ সময় ${bnNum(dl)}। আর ${bnNum(minsLeft)} মিনিট বাকি। খসড়া তৈরি আছে, দেখে অনুমোদন করুন।`, url = "/newsprint.html";
   await env.DB.prepare("INSERT INTO settings (key,value) VALUES ('epaper_alert',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({ title, body, url, at: nowIso() })).run();
   await ownerPush(env, { title, body, url }).catch(() => {});

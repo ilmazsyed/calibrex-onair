@@ -39,6 +39,9 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   A source can be tied to any desk. The house style comes from `site.writing`
   (`src/site/writing.js`), with plain defaults that name no publication. Rashtrix's own Bengali
   style moves into its site configuration when Rashtrix moves onto OnAir (Phase 5).
+- **Time zone**: every clock, schedule, day boundary and time label reads `site.region.timezone`
+  (`src/site/zone.js`: `zoned`, `fromZoned`, `zoneDay`, `tzLabel`), with daylight saving. Checked
+  with a Lagos site: no page shows India time.
 - **Bylines**: the news desk and wire desk (`news-desk`, `wire-desk`) take their names, city,
   coverage and links from the site.
 
@@ -61,8 +64,8 @@ written (from 229 in 56). By area:
 4. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
 5. **Built-in desk bylines' photos**: they use the app icon.
 6. **Ads** (`src/ads.js`, `src/adsdesk.js`): the house ad.
-7. **Time zone**: 14 files use `Asia/Kolkata` (and IST arithmetic for schedules). They must use
-   `site.region.timezone`.
+7. **Bengali calendar**: বঙ্গাব্দ is reckoned in India's time on purpose (`src/extras.js`); it
+   should show only on sites with Bengali.
 8. **Weather and the Bengali calendar** in the ticker and the masthead (`src/main.js`): Kolkata's
    weather, বঙ্গাব্দ, and the Worker's weather cities (`WXS` in `src/worker.js`). They must follow the
    site's city and languages.

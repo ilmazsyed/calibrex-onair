@@ -1,12 +1,13 @@
 // Bulletin producer: daily rundowns per channel, their items, templates that make rundowns every
-// day, the midnight (India time) archive with its as-run log, and proof-of-play reports.
+// day, the midnight (${tzLabel()}) archive with its as-run log, and proof-of-play reports.
 // Rundowns are kept for ARCHIVE_DAYS (default 90) and then deleted.
 import { ITEM_TYPES, itemScene, itemDuration, timings } from "./scenes.js";
 import { screenStory } from "./avo.js";
 import { CLOCK_DEFAULT, SEG_NAMES } from "./segments.js";
+import { zoned, tzLabel } from "./site/runtime.js";
 
 const now = () => new Date().toISOString();
-export const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+export const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const parse = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 const CH = ["h", "v"];
@@ -258,7 +259,7 @@ export async function handleRundowns(request, env, url, user, { json, err, audit
     const { results } = await env.DB.prepare(`SELECT a.day,a.at,a.channel,a.type,a.title,a.planned,a.actual,s.name AS sponsor FROM asrun a LEFT JOIN sponsors s ON s.id=a.sponsor_id WHERE a.sponsor_id IS NOT NULL ${sid ? "AND a.sponsor_id=?" : ""} AND a.day>=? AND a.day<=? ORDER BY a.at LIMIT 20000`).bind(...(sid ? [sid, from, to] : [from, to])).all();
     if (url.searchParams.get("format") === "csv") {
       const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csv = ["Date,Time (IST),Channel,Sponsor,What,Seconds", ...results.map(r => [r.day, new Date(Date.parse(r.at) + 5.5 * 3600e3).toISOString().slice(11, 19), r.channel === "h" ? "Horizontal" : "Vertical", r.sponsor, r.type === "adbox" ? "Ad box" : r.title, r.actual || r.planned].map(q).join(","))].join("\r\n");
+      const csv = [`Date,Time (${tzLabel()}),Channel,Sponsor,What,Seconds`, ...results.map(r => [r.day, zoned(Date.parse(r.at)).toISOString().slice(11, 19), r.channel === "h" ? "Horizontal" : "Vertical", r.sponsor, r.type === "adbox" ? "Ad box" : r.title, r.actual || r.planned].map(q).join(","))].join("\r\n");
       return new Response("﻿" + csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="proof-of-play-${from}-${to}.csv"` } });
     }
     return json({ from, to, rows: results }, 200, { "cache-control": "no-store" });

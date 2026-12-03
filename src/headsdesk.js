@@ -10,16 +10,15 @@ import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
 import { libraryPicker } from "./libpick.js";
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within, ago } from "./deskgroups.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, zoned, fromZoned, tzLabel } from "./site/runtime.js";
 
 const S = { d: null, items: [], ticker: [], grp: savedTab("heads"), tgrp: savedTab("ticker"), edits: {}, hidden: [], set: null, dirty: false, pv: null, open: null, order: [], lock: false, brk: [], secsOf: {}, runs: {}, run: "", drag: "" };
 const pad = n => String(n).padStart(2, "0");
-const IST = 5.5 * 3600e3;
-const hhmm = t => { const d = new Date(t + IST); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
-// The HEADLINES times of the day (India time), from the minutes past the hour.
+const hhmm = t => { const d = zoned(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+// The HEADLINES times of the day (${tzLabel()}), from the minutes past the hour.
 const dayTimes = mins => Array.from({ length: 24 }, (_, h) => mins.map(m => `${pad(h)}:${pad(m)}`)).flat().sort();
 function nextAt(mins) {
-  const t = Date.now(), hr = Math.floor((t + IST) / 3600e3) * 3600e3 - IST; let best = Infinity;
+  const t = Date.now(), hr = fromZoned(Math.floor(zoned(t).getTime() / 3600e3) * 3600e3); let best = Infinity;
   for (const h of [hr, hr + 3600e3]) for (const m of mins) { const x = h + m * 60e3; if (x > t - 4 * 60e3 && x < best) best = x; }
   return best;
 }
@@ -100,7 +99,7 @@ function ownGrouped(render) {
 // The ticker lines (the NEWS UPDATE strip): on air now, or ended.
 const TICKER_GROUPS = [["air", "On air now (in rotation)", x => !x.off && (!x.until || Date.parse(x.until) > Date.now())], ["out", "Ended or paused (out of rotation)", () => true]];
 const CH_NAME = { hv: "TV + Shorts", h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
-const untilText = x => x.off ? "paused" : !x.until ? "until you remove it" : Date.parse(x.until) > Date.now() ? `until ${hhmm(Date.parse(x.until))} IST` : `ended ${ago(x.until)}`;
+const untilText = x => x.off ? "paused" : !x.until ? "until you remove it" : Date.parse(x.until) > Date.now() ? `until ${hhmm(Date.parse(x.until))} ${tzLabel()}` : `ended ${ago(x.until)}`;
 function tickerPanel() {
   const rows = S.ticker.map((x, i) => ({ ...x, _i: i })), groups = grouped(rows, TICKER_GROUPS, x => within(x.at), S.tgrp);
   return `<section class="panel pd hd-wrap" id="hdTicker">
@@ -136,7 +135,7 @@ function draw() {
   $("main").innerHTML = `<section class="panel pd hd-wrap">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Headlines desk</h2>
       <div class="row"><button class="btn sm" id="hdReload" type="button">Refresh</button><button class="btn green" id="hdSave" type="button">Save</button></div></div>
-    <p class="muted" style="margin:0">HEADLINES goes on air at these minutes past every hour (India time) and leads straight into the bulletin at :00 and :30. It never cuts into a video: it starts as soon as the item on air ends. A five-second stinger, then each headline, read by the newsreaders.</p>
+    <p class="muted" style="margin:0">HEADLINES goes on air at these minutes past every hour (${tzLabel()}) and leads straight into the bulletin at :00 and :30. It never cuts into a video: it starts as soon as the item on air ends. A five-second stinger, then each headline, read by the newsreaders.</p>
     <div class="row hd-set" style="flex-wrap:wrap;gap:14px">
       <label class="row" style="gap:6px"><input type="checkbox" id="hdOn" ${set.on ? "checked" : ""}> On air</label>
       <label>Minutes past the hour <input id="hdMins" value="${esc(set.mins.join(", "))}" style="width:110px" data-no-tr></label>
@@ -147,7 +146,7 @@ function draw() {
   ${quickPanel()}
   ${tickerPanel()}
   <section class="panel pd hd-wrap">
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">On air, in this order <small class="muted" data-no-tr>${digits(hhmm(nx))} IST · ${digits(list.length)} · ${digits(Math.round(5 + list.reduce((n, x) => n + x.d, 0)))} s</small></h3>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">On air, in this order <small class="muted" data-no-tr>${digits(hhmm(nx))} ${tzLabel()} · ${digits(list.length)} · ${digits(Math.round(5 + list.reduce((n, x) => n + x.d, 0)))} s</small></h3>
       <div class="row" style="flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" id="hdLock" ${S.lock ? "checked" : ""}> Lock the list</label>${S.order.length ? `<button class="btn sm" id="hdAutoOrder" type="button">Back to the automatic order</button>` : ""}<button class="btn sm red" id="hdPv" type="button">▶ Preview with sound</button></div></div>
     <p class="muted" style="margin:0">Drag a headline, or use ▲ ▼, to set the order. The ones you place keep their places; new wire headlines come after them${S.lock ? " (none while the list is locked)" : ""}. BREAKING headlines always lead. The line marks where the next HEADLINES ends.</p>
     <div class="hd-screen" ${S.pv ? "" : "hidden"}></div>

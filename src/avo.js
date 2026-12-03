@@ -3,7 +3,7 @@
 // bulletin); a major one also becomes an AVO story here, and the screens play them in blocks of
 // four to six, newest first, between every three videos (src/engine.js).
 //
-// - Major only, with a Bengal focus: up to 45 a day (India time), shared 60% Bengal and Kolkata,
+// - Major only, with a Bengal focus: up to 45 a day (${tzLabel()}), shared 60% Bengal and Kolkata,
 //   20% India, 15% Bangladesh, the USA, China, Russia and South Asia (seen from India), 5% the
 //   rest of the world, paced across the day. "Major" is scored from how many outlets carried the
 //   story and whether it went out as a breaking alert; entertainment and lifestyle are left out.
@@ -24,11 +24,11 @@ import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { checkedPhotos } from "./bulletinimg.js";
 import { placesIn, topicOf } from "./segments.js";
 import { labelsOf, bulletinRank } from "./labels.js";
+import { zoned } from "./site/runtime.js";
 
 export const AVO_DAILY = 45, AVO_HOURS = 6, AVO_MAX_AIRED = 4, AVO_SECONDS = 30;
 const QUOTA = { bengal: 27, india: 9, neighbours: 7, world: 2 };
-const IST = 5.5 * 3600e3;
-const istDay = (t = Date.now()) => new Date(t + IST).toISOString().slice(0, 10);
+const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const NEIGH = /বাংলাদেশ|ঢাকা|ইউনূস|হাসিনা|আমেরিকা|মার্কিন|যুক্তরাষ্ট্র|ওয়াশিংটন|ট্রাম্প|হোয়াইট হাউস|চিন|চীন|বেজিং|জিনপিং|রাশিয়া|মস্কো|পুতিন|পাকিস্তান|ইসলামাবাদ|নেপাল|কাঠমান্ডু|ভুটান|শ্রীলঙ্কা|মায়ানমার|মায়ানমার|আফগানিস্তান|কাবুল|মালদ্বীপ|bangladesh|dhaka|america|united states|washington|trump|china|beijing|russia|moscow|putin|pakistan|nepal|bhutan|sri lanka|myanmar|afghanistan|maldives/i;
 const BENGAL_SPORT = /কলকাতা|মোহনবাগান|ইস্টবেঙ্গল|মহমেডান|ইডেন|সৌরভ|বাংলা দল/;
 // The same opening the bulletin reads (src/tvchannel.js firstWords), so the line is shared: whole
@@ -56,7 +56,7 @@ export function avoScript(a) {
 
 // Which new stories become AVO stories: the major ones, within each region's share of the day.
 async function choose(env) {
-  const day = istDay(), hour = new Date(Date.now() + IST).getUTCHours() + new Date(Date.now() + IST).getUTCMinutes() / 60;
+  const day = istDay(), hour = zoned().getUTCHours() + zoned().getUTCMinutes() / 60;
   const used = Object.fromEntries((await env.DB.prepare("SELECT region, COUNT(*) AS n FROM avo_stories WHERE day=? AND origin='auto' GROUP BY region").bind(day).all()).results.map(r => [r.region, r.n]));
   const total = Object.values(used).reduce((n, x) => n + x, 0);
   if (total >= AVO_DAILY) return 0;

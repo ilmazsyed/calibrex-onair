@@ -7,7 +7,7 @@ import { digits, setLang } from "./i18n.js";
 export function englishOnly() { setLang("en"); document.documentElement.lang = "en"; document.documentElement.dataset.lang = "en"; }
 englishOnly();
 import { mountPhoneNav, foldPanels } from "./crmobile.js";
-import { BRAND_EN, LOGO_SRC } from "./site/runtime.js";
+import { BRAND_EN, LOGO_SRC, TZ, zoned, tzLabel } from "./site/runtime.js";
 
 export const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const $ = (s, el = document) => el.querySelector(s);
@@ -26,9 +26,9 @@ export function toast(msg, isErr = false) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, isErr ? 6000 : 2500);
 }
 export const fail = e => toast(e.message || String(e), true);
-export const istNow = () => new Date(Date.now() + 5.5 * 3600e3);
-export const istClock = (t = Date.now(), sec = true) => new Date(t).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", ...(sec ? { second: "2-digit" } : {}) });
-export const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+export const istNow = () => zoned();
+export const istClock = (t = Date.now(), sec = true) => new Date(t).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", ...(sec ? { second: "2-digit" } : {}) });
+export const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 
 const PAGES = [["/breaking.html", "Breaking desk"], ["/livefeed.html", "LiveFeed desk"], ["/headlines.html", "Headlines desk"], ["/liverundown.html", "Live Rundown"], ["/producer.html", "Producer"], ["/avodesk.html", "AVO desk"], ["/explainer.html", "Explainer desk"], ["/progdesk.html", "Segment & bulletin desk"], ["/library.html", "Content Library"], ["/adsdesk.html", "Ad library desk"], ["/oapdesk.html", "OAP desk"], ["/newsprint.html", "Newsprint desk"], ["/charter.html", "Editorial Charter"], ["/pcr.html", "PCR"], ["/studio.html", "Studio"], ["/onair.html", "On-air desk"], ["/prompter.html", "Prompter"], ["/admin.html", "Control room"]];
 // Draws the header and checks the person is staff. Returns the user, or null (with a message).
@@ -56,7 +56,7 @@ export async function shell(title, { staff = true } = {}) {
     }
   }
   const clock = $(".cr-clock", head);
-  const tick = () => { clock.textContent = `${digits(istClock())} IST`; };
+  const tick = () => { clock.textContent = `${digits(istClock())} ${tzLabel()}`; };
   tick(); setInterval(tick, 1000);
   if (!staff) return null;
   const me = await api("/api/auth/me").catch(() => ({}));
@@ -78,7 +78,7 @@ export const parseTime = v => { const p = String(v || "").trim().split(":").map(
 // Print a document (the browser's own PDF): Bengali is shaped correctly because the browser draws it.
 export function printDoc(title, html) {
   let box = $(".print-only"); if (!box) { box = document.createElement("div"); box.className = "print-only"; document.body.append(box); }
-  box.innerHTML = `<header><h1>${esc(title)}</h1><img src="${LOGO_SRC}" alt="${BRAND_EN.name}"></header>${html}<p style="font-size:8pt;color:#666;margin-top:14px">${BRAND_EN.name} · ${esc(new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))} IST</p>`;
+  box.innerHTML = `<header><h1>${esc(title)}</h1><img src="${LOGO_SRC}" alt="${BRAND_EN.name}"></header>${html}<p style="font-size:8pt;color:#666;margin-top:14px">${BRAND_EN.name} · ${esc(new Date().toLocaleString("en-IN", { timeZone: TZ }))} ${tzLabel()}</p>`;
   const img = $("img", box);
   const go = () => { const old = document.title; document.title = title; window.print(); document.title = old; };
   img.complete ? go() : (img.onload = img.onerror = go);

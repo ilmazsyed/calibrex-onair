@@ -5,7 +5,7 @@
 import { shell, api, toast, fail, esc, $, $$ } from "./crshell.js";
 import { publish, pull } from "./rtc.js";
 import { digits } from "./i18n.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, TZ } from "./site/runtime.js";
 
 const S = { rooms: [], room: null, ws: null, live: {}, pulls: {}, talk: null, replies: [], realtime: false, dir: [] };
 const STATES = { invited: "Invited", green: "Green room", ready: "Ready", onair: "On air", left: "Left" };
@@ -49,7 +49,7 @@ function guestCard(r, g) {
     <div class="row" style="justify-content:space-between"><b data-no-tr>${esc(g.name || "(name when they join)")}</b><span class="tag ${g.state === "onair" ? "red" : g.state === "ready" ? "amber" : g.state === "green" ? "green" : ""}">${STATES[g.state] || g.state}</span></div>
     <small class="muted" data-no-tr>${esc(g.title || "")}</small>
     ${g.vdo && r.effectiveMode === "vdo" ? `<iframe src="${esc(g.vdo)}" allow="autoplay" style="width:100%;aspect-ratio:16/9;border:0;background:#000;border-radius:6px"></iframe>` : `<video data-v="${g.id}" autoplay playsinline muted style="width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;object-fit:cover"></video>`}
-    <div style="font-size:12px"><i>${online ? "🟢" : "⚪"}</i> <span>${online ? "Online" : "Offline"}</span> · ${g.consent ? `<i>✅</i> <span>Consent</span> <span data-no-tr>${digits(new Date(g.consentAt).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }))}</span>` : `<i>⏳</i> <span>No consent yet</span>`}<br><i>${c.camera ? "✅" : "❌"}</i> <span>Camera</span> · <i>${c.mic ? "✅" : "❌"}</i> <span>Mic</span>${c.level ? ` <span data-no-tr>(${digits(c.level)})</span>` : ""} · <i>${c.rtt ? (c.rtt < 150 ? "✅" : c.rtt < 350 ? "⚠️" : "❌") : "…"}</i> <span>Network</span>${c.rtt ? ` <span data-no-tr>${digits(c.rtt)} ms</span>` : ""} · <i>${c.headphones ? "✅" : "⚠️"}</i> <span>Headphones</span></div>
+    <div style="font-size:12px"><i>${online ? "🟢" : "⚪"}</i> <span>${online ? "Online" : "Offline"}</span> · ${g.consent ? `<i>✅</i> <span>Consent</span> <span data-no-tr>${digits(new Date(g.consentAt).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }))}</span>` : `<i>⏳</i> <span>No consent yet</span>`}<br><i>${c.camera ? "✅" : "❌"}</i> <span>Camera</span> · <i>${c.mic ? "✅" : "❌"}</i> <span>Mic</span>${c.level ? ` <span data-no-tr>(${digits(c.level)})</span>` : ""} · <i>${c.rtt ? (c.rtt < 150 ? "✅" : c.rtt < 350 ? "⚠️" : "❌") : "…"}</i> <span>Network</span>${c.rtt ? ` <span data-no-tr>${digits(c.rtt)} ms</span>` : ""} · <i>${c.headphones ? "✅" : "⚠️"}</i> <span>Headphones</span></div>
     <div class="row"><input readonly value="${esc(g.link)}" style="flex:1;font-size:11px" onclick="this.select()"><button class="btn sm" data-copy="${esc(g.link)}">Copy</button><a class="btn sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a></div>
     <div class="row"><select data-state="${g.id}">${Object.entries(STATES).map(([k, n]) => `<option value="${k}" ${g.state === k ? "selected" : ""}>${n}</option>`).join("")}</select>
       <button class="btn sm ${muted ? "red" : ""}" data-cmd="mute" data-id="${g.id}" data-on="${muted ? 0 : 1}">${muted ? "Unmute" : "Mute"}</button>

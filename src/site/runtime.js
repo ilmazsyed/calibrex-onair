@@ -5,6 +5,7 @@
 //          replaces the string "__SITE_JSON__" in the bundled script with the site as JSON text
 //          (see fillWorkerSite below). Local work uses site.config.json.
 
+import { makeZone } from "./zone.js";
 import { DEFAULT_SITE, mergeSite, pick, featureOn, LANGUAGES } from "./config.js";
 import { resolveDesks } from "./desks.js";
 import LOCAL from "../../site.config.json";
@@ -79,3 +80,6 @@ export const SHADES = {
   secondary: P.secondary, secondaryDeep: mixHex(P.secondary, "#000000", 0.45), secondaryNight: mixHex(P.secondary, "#000000", 0.8),
   accent: P.accent, accentLight: mixHex(P.accent, "#ffffff", 0.4), ink: P.ink, bg: P.bg
 };
+
+// The site's time zone (src/site/zone.js).
+export const { TZ, tzLabel, tzOffset, zoned, fromZoned, zoneDay } = makeZone(SITE.region?.timezone || "UTC", SITE.region?.tzLabel || "");

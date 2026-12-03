@@ -58,7 +58,7 @@ import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAd
 import { marketBrief } from "./markets.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
-import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES } from "./site/runtime.js";
+import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, TZ, zoned, tzLabel } from "./site/runtime.js";
 const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
 import { handleControlRoom, control as ctlCommand } from "./controlroom.js";
 import { serveClip, clipHousekeeping } from "./clips.js";
@@ -1535,7 +1535,7 @@ async function api(request, env, ctx) {
       if (first === "avo" && second && request.method === "DELETE") { try { await avoManualDelete(env, second); await audit(env, user, "avo.delete", "avo", second, {}); clearTvCache(); return json({ ok: true }); } catch (e) { return err(e.message); } }
       if (CHANNELS.includes(first)) {
         if (!second && request.method === "PUT") { await saveTvSettings(env, first, b); await audit(env, user, "tv.settings", "tv", first, { keys: Object.keys(b) }); return done(); }
-        // The Scheduler: cut-ins of one video or a set of videos at set times (India time).
+        // The Scheduler: cut-ins of one video or a set of videos at set times (${tzLabel()}).
         if (second === "cutins" && request.method === "GET") {
           // The cut-ins, and the videos one can schedule: this channel's shape, newest first (any age).
           const videos = (await env.DB.prepare(`SELECT yt_id AS ytId, MAX(title) AS title, MAX(headline) AS line, MAX(duration) AS dur, MAX(published_at) AS publishedAt FROM tv_items WHERE vertical=? AND playable=1 AND excluded=0 AND duration>0 GROUP BY yt_id ORDER BY MAX(published_at) DESC LIMIT 200`).bind(first === "v" ? 1 : 0).all()).results;
@@ -1545,7 +1545,7 @@ async function api(request, env, ctx) {
           const ids = [...new Set((Array.isArray(b.videos) ? b.videos : []).map(x => String(x || "").trim()).filter(x => /^[\w-]{11}$/.test(x)))].slice(0, 30);
           if (!ids.length) return err("Choose at least one video.");
           const times = [...new Set((Array.isArray(b.times) ? b.times : String(b.times || "").split(/[\s,]+/)).map(x => String(x).trim()).filter(Boolean).map(x => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(x); return m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : null; }))];
-          if (!times.length || times.includes(null)) return err("Give the time(s) as HH:MM, India time, e.g. 18:00, 21:30.");
+          if (!times.length || times.includes(null)) return err(`Give the time(s) as HH:MM, ${tzLabel()}, e.g. 18:00, 21:30.`);
           const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || "")) ? b.day : "";
           // Only videos of this channel's shape: portrait on vertical, landscape on horizontal.
           const rows = (await env.DB.prepare(`SELECT yt_id, MAX(title) AS title, MAX(headline) AS headline, MAX(duration) AS duration, MAX(vertical) AS vertical FROM tv_items WHERE yt_id IN (${ids.map(() => "?").join(",")}) AND playable=1 GROUP BY yt_id`).bind(...ids).all()).results;
@@ -1910,8 +1910,8 @@ async function api(request, env, ctx) {
     const id=randomId();
     await env.DB.prepare("INSERT INTO events (id,title,description,event_type,starts_at,access,status,created_by) VALUES (?,?,?,?,?,?,?,?)").bind(id,title,String(b.description||"").slice(0,3000),String(b.eventType||"Briefing").slice(0,40),new Date(starts).toISOString(),["public","member","premium"].includes(b.access)?b.access:"public","published",user.id).run();
     if (wantsAlert(b.notify)) {
-      const when = new Date(starts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-      await createAlert(env, ctx, { title: `New ${String(b.eventType || "briefing").toLowerCase()}: ${title}`.slice(0, 140), body: `${when} IST. Add it to your calendar on ${BRAND_EN.short}.`, url: "/events", userId: user.id });
+      const when = new Date(starts).toLocaleString("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+      await createAlert(env, ctx, { title: `New ${String(b.eventType || "briefing").toLowerCase()}: ${title}`.slice(0, 140), body: `${when} ${tzLabel()}. Add it to your calendar on ${BRAND_EN.short}.`, url: "/events", userId: user.id });
     }
     return json({ok:true,id},201,{"cache-control":"no-store"});
   }
@@ -2099,7 +2099,7 @@ async function scheduled(env) {
 // 9 am and 9 pm India time, every day (unless switched off in the control room).
 // The settings row makes each one send exactly once, even if two cron runs overlap.
 async function dailyAlerts(env, now = new Date()) {
-  const ist = new Date(now.getTime() + 5.5 * 3600e3), h = ist.getUTCHours(), m = ist.getUTCMinutes();
+  const ist = zoned(now.getTime()), h = ist.getUTCHours(), m = ist.getUTCMinutes();
   const slot = h === 9 && m < 15 ? "am" : h === 21 && m < 15 ? "pm" : null;
   if (!slot) return null;
   const off = await env.DB.prepare("SELECT value FROM settings WHERE key='daily_alerts'").first();

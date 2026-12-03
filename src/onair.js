@@ -3,7 +3,7 @@
 // screen, sponsors for the ad box with the proof-of-play report, and the audit log report.
 import { shell, api, toast, fail, esc, $, $$, istDay, printDoc } from "./crshell.js";
 import { digits } from "./i18n.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, zoned, tzLabel } from "./site/runtime.js";
 
 const TABS = { polls: "Polls", results: "Results", comments: "Comments", sponsors: "Sponsors", reports: "Reports" };
 let tab = new URLSearchParams(location.search).get("tab") || "polls";
@@ -39,7 +39,7 @@ const VIEWS = {
     const { boards } = await api("/api/admin/boards");
     const form = (bd = { title: "", kind: "seats", total: 294, source: "ভারতের নির্বাচন কমিশন (results.eci.gov.in)", rows: [{ party: "", colour: "#AA0404" }] }) => `<form class="stack board" data-id="${bd.id || ""}">
       <div class="grid3"><label>Title<input name="title" value="${esc(bd.title)}" placeholder="বিধানসভা নির্বাচন ২০২৬" data-no-tr></label><label>Kind<select name="kind"><option value="seats" ${bd.kind === "seats" ? "selected" : ""}>Seats (won + leading)</option><option value="votes" ${bd.kind === "votes" ? "selected" : ""}>Votes</option></select></label><label>Seats in the house<input name="total" type="number" value="${bd.total || 0}"></label></div>
-      <div class="grid2"><label>Official source (shown on screen; required)<input name="source" value="${esc(bd.source || "")}" required data-no-tr></label><label>Blackout until (India time) — nothing goes on air before<input name="blackout" type="datetime-local" value="${bd.blackout_until ? new Date(Date.parse(bd.blackout_until) + 5.5 * 3600e3).toISOString().slice(0, 16) : ""}"></label></div>
+      <div class="grid2"><label>Official source (shown on screen; required)<input name="source" value="${esc(bd.source || "")}" required data-no-tr></label><label>Blackout until (${tzLabel()}) — nothing goes on air before<input name="blackout" type="datetime-local" value="${bd.blackout_until ? zoned(Date.parse(bd.blackout_until)).toISOString().slice(0, 16) : ""}"></label></div>
       <table class="items"><thead><tr><th>Party</th><th>Colour</th><th>Won</th><th>Leading</th><th>Votes</th></tr></thead><tbody>${(bd.rows || []).map(r => `<tr><td><input data-k="party" value="${esc(r.party)}" data-no-tr></td><td><input data-k="colour" type="color" value="${esc(r.colour || "#AA0404")}"></td><td><input data-k="won" type="number" value="${r.won || 0}" style="width:80px"></td><td><input data-k="leading" type="number" value="${r.leading || 0}" style="width:80px"></td><td><input data-k="votes" type="number" value="${r.votes || 0}" style="width:110px"></td></tr>`).join("")}</tbody></table>
       <div class="row"><button class="btn sm" type="button" data-addrow>+ Party</button><button class="btn green">Save figures</button>${bd.id ? `${chButtons("resbar", bd.id, "Bar on air")}<button class="btn sm" type="button" data-resfull="${bd.id}">Full screen now · ${CH.h}</button>${Object.keys(CH).map(c => `<button class="btn sm" type="button" data-resoff="${c}">Bar off · ${CH[c]}</button>`).join("")}<button class="btn sm" type="button" data-resdel="${bd.id}">Delete</button>` : ""}</div>
       ${bd.blackout ? `<p class="tag amber">Blackout: this board cannot go on air until the time above.</p>` : ""}</form>`;
@@ -86,18 +86,18 @@ const VIEWS = {
       $("#pout").innerHTML = `<table class="items"><thead><tr><th>Sponsor</th><th>Showings</th><th>Seconds on screen</th></tr></thead><tbody>${Object.entries(by).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${digits(x.n)}</td><td>${digits(x.s)}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Nothing in these dates.</td></tr>`}</tbody></table>`; };
     $("#pShow").onclick = () => show().catch(fail);
     $("#pCsv").onclick = e => { e.preventDefault(); location.href = `/api/admin/proof?${q()}&format=csv`; };
-    $("#pPdf").onclick = async () => { await show(); printDoc(`Proof of play · ${$("#pf").value} to ${$("#pt").value}`, `<table><thead><tr><th>Date</th><th>Time (IST)</th><th>Channel</th><th>Sponsor</th><th>What</th><th>Seconds</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.day}</td><td>${new Date(Date.parse(r.at) + 5.5 * 3600e3).toISOString().slice(11, 19)}</td><td>${CH[r.channel]}</td><td>${esc(r.sponsor)}</td><td>${r.type === "adbox" ? "Ad box" : esc(r.title)}</td><td>${r.actual || r.planned}</td></tr>`).join("")}</tbody></table>`); };
+    $("#pPdf").onclick = async () => { await show(); printDoc(`Proof of play · ${$("#pf").value} to ${$("#pt").value}`, `<table><thead><tr><th>Date</th><th>Time (${tzLabel()})</th><th>Channel</th><th>Sponsor</th><th>What</th><th>Seconds</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.day}</td><td>${zoned(Date.parse(r.at)).toISOString().slice(11, 19)}</td><td>${CH[r.channel]}</td><td>${esc(r.sponsor)}</td><td>${r.type === "adbox" ? "Ad box" : esc(r.title)}</td><td>${r.actual || r.planned}</td></tr>`).join("")}</tbody></table>`); };
   },
   async reports(el) {
     el.innerHTML = `<div class="panel"><h2>Audit log</h2><p class="muted" style="font-size:12px">Who did what and when: everything put on air, breaking news, DUMP, standby, macros, guests, polls, results and settings.</p>
       <div class="row"><label>From<input type="date" id="af" value="${istDay(Date.now() - 864e5)}"></label><label>To<input type="date" id="at" value="${istDay()}"></label><label>Only<select id="aa"><option value="">Everything</option><option value="ctl.">On-air control</option><option value="studio.">Live studio</option><option value="poll.">Polls</option><option value="results.">Results</option><option value="rundown.">Rundowns</option><option value="tv.">TV settings</option></select></label><button class="btn" id="aShow">Show</button><button class="btn" id="aPdf">Print (PDF)</button></div><div id="aout" class="clips-list" style="max-height:60vh"></div></div>
       <div class="panel"><h2>As-run log</h2><p class="muted">What actually went on air, item by item, is in the bulletin producer (As-run log), printable as PDF.</p><a class="btn" href="/producer.html">Open the producer</a></div>`;
     let rows = [];
-    const ist = t => new Date(Date.parse(t.replace(" ", "T") + (t.includes("Z") ? "" : "Z")) + 5.5 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
+    const ist = t => zoned(Date.parse(t.replace(" ", "T") + (t.includes("Z") ? "" : "Z"))).toISOString().slice(0, 19).replace("T", " ");
     const show = async () => { rows = (await api(`/api/admin/audit?from=${$("#af").value}&to=${$("#at").value}&action=${$("#aa").value}`)).rows;
       $("#aout").innerHTML = rows.map(r => `<div class="clip" data-no-tr><div><b>${esc(r.action)}</b> <small class="muted">${esc(r.type || "")} ${esc((r.target || "").slice(0, 12))}</small><br><small data-no-tr>${esc((r.details || "").slice(0, 200))}</small></div><small>${digits(ist(r.at))}<br>${esc(r.who || "")}</small></div>`).join("") || `<p class="muted">Nothing logged.</p>`; };
     $("#aShow").onclick = () => show().catch(fail);
-    $("#aPdf").onclick = async () => { await show(); printDoc(`Audit log · ${$("#af").value} to ${$("#at").value}`, `<table><thead><tr><th>Time (IST)</th><th>Who</th><th>Action</th><th>Details</th></tr></thead><tbody>${rows.map(r => `<tr><td>${ist(r.at)}</td><td>${esc(r.who || "")}</td><td>${esc(r.action)}</td><td>${esc((r.details || "").slice(0, 300))}</td></tr>`).join("")}</tbody></table>`); };
+    $("#aPdf").onclick = async () => { await show(); printDoc(`Audit log · ${$("#af").value} to ${$("#at").value}`, `<table><thead><tr><th>Time (${tzLabel()})</th><th>Who</th><th>Action</th><th>Details</th></tr></thead><tbody>${rows.map(r => `<tr><td>${ist(r.at)}</td><td>${esc(r.who || "")}</td><td>${esc(r.action)}</td><td>${esc((r.details || "").slice(0, 300))}</td></tr>`).join("")}</tbody></table>`); };
     show().catch(fail);
   }
 };

@@ -1,7 +1,7 @@
 import "./style.css";
 import { mountTV } from "./tvplayer.js";
 import { brandMark, fullLogo, BRAND, taglineParts } from "./brand.js";
-import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC } from "./site/runtime.js";
+import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC, TZ, zoned, tzLabel } from "./site/runtime.js";
 import { WRITERS, writer, setGuestWriters } from "./writers.js";
 import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { lang, LOCALE, LANGUAGES, DEFAULT_LANG, stripLang, withLang, tr, ago, digits, loadLanguage, startTranslator, languageLinks } from "./i18n.js";
@@ -9,7 +9,7 @@ import { lang, LOCALE, LANGUAGES, DEFAULT_LANG, stripLang, withLang, tr, ago, di
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const IST = { timeZone: "Asia/Kolkata" };
+const ZONE = { timeZone: TZ };
 
 const state = { articles: [], media: null, coverage: [], coverageAll: [], coverageLead: null, user: null, community: null, events: null, installPrompt: null, topics: [] };
 // The desks, from the site. Stories carry the English name as their category; the interface translates it.
@@ -26,9 +26,9 @@ const kindLabel = a => a?.kind === "brief" ? "Brief" : a?.kind === "rewrite" ? `
 
 /* ---------- Formatting ---------- */
 const toDate = d => new Date(String(d).length === 10 ? `${d}T00:00:00+05:30` : d);
-const editionDate = d => toDate(d).toLocaleDateString(LOCALE, { ...IST, day: "numeric", month: "short", year: "numeric" });
-const shortDate = d => toDate(d).toLocaleDateString(LOCALE, { ...IST, day: "numeric", month: "short" });
-const clock = iso => iso ? new Date(iso).toLocaleTimeString(LOCALE, { ...IST, hour: "2-digit", minute: "2-digit", hour12: false }) : "";
+const editionDate = d => toDate(d).toLocaleDateString(LOCALE, { ...ZONE, day: "numeric", month: "short", year: "numeric" });
+const shortDate = d => toDate(d).toLocaleDateString(LOCALE, { ...ZONE, day: "numeric", month: "short" });
+const clock = iso => iso ? new Date(iso).toLocaleTimeString(LOCALE, { ...ZONE, hour: "2-digit", minute: "2-digit", hour12: false }) : "";
 const ICON_X = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
 const ICON_CHECK = `<svg class="ck" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>`;
 const ICON_LOCK = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold-ink)" stroke-width="2" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -54,7 +54,7 @@ const store = {
    Returning readers, app installs, reading time and where readers arrive from. The browser
    remembers only its first and last visit dates; the server keeps daily totals, nothing else. */
 const beacon = b => { try { const body = JSON.stringify(b); if (!navigator.sendBeacon?.("/api/m", new Blob([body], { type: "application/json" }))) fetch("/api/m", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {}); } catch { /* never in the way */ } };
-const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const dayNum = d => Math.round(Date.parse(d) / 864e5);
 const platformOf = () => /iPhone|iPad|iPod/.test(navigator.userAgent) ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "desktop";
 const REFERRERS = [["whatsapp", /whatsapp|^wa\.me/], ["email", /^mail\.|outlook\.|webmail/], ["news", /news\.google/], ["facebook", /facebook\.|^fb\.|^m\.me$/], ["instagram", /instagram\./], ["x", /^t\.co$|twitter\.|^x\.com$/],
@@ -266,7 +266,7 @@ function renderShell() {
     <div class="nudge-actions install-actions"><button class="nudge-later" type="button" data-action="install-dismiss">Not now</button><button class="nudge-go" type="button" data-action="install">Install</button><button class="nudge-go" type="button" data-action="install-open" hidden>Open ${BRAND_EN.short}</button></div>
   </section>`;
 
-  $("#today").textContent = new Date().toLocaleDateString(LOCALE, { ...IST, weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("#today").textContent = new Date().toLocaleDateString(LOCALE, { ...ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric" });
   $("#signInBtn").addEventListener("click", () => openAuth("login"));
   $("#joinBtn").addEventListener("click", () => openAuth("register"));
   $("#avatarBtn").addEventListener("click", () => toggleAccountMenu());
@@ -647,7 +647,7 @@ async function mastLiveData() {
   return mlData || {};
 }
 function mastLiveSlides(x) {
-  const now = new Date(), Z = { timeZone: "Asia/Kolkata" };
+  const now = new Date(), Z = { timeZone: TZ };
   const out = [
     now.toLocaleDateString("bn-IN", { ...Z, weekday: "long", day: "numeric", month: "long" }),
     now.toLocaleDateString("en-GB", { ...Z, weekday: "short", day: "numeric", month: "short" }).replace(",", "").toUpperCase()
@@ -663,7 +663,7 @@ function mastLiveSlides(x) {
 function mastLive() {
   const host = document.getElementById("mastLive"); if (!host || host.dataset.on) return;
   host.dataset.on = "1";
-  host.innerHTML = `<span class="ml-top"><i></i>LIVE<em>IST</em></span><span class="ml-clock"><span class="ml-hm"></span><span class="ml-sec"></span></span><span class="ml-rule"></span><span class="ml-line"><b></b></span>`;
+  host.innerHTML = `<span class="ml-top"><i></i>LIVE<em>${tzLabel()}</em></span><span class="ml-clock"><span class="ml-hm"></span><span class="ml-sec"></span></span><span class="ml-rule"></span><span class="ml-line"><b></b></span>`;
   const hm = host.querySelector(".ml-hm"), sec = host.querySelector(".ml-sec"), line = host.querySelector(".ml-line");
   // It runs only where it is seen: the phone home page, with the app in front.
   const phone = matchMedia("(max-width:760px)"), calm = matchMedia("(prefers-reduced-motion:reduce)");
@@ -675,7 +675,7 @@ function mastLive() {
       if (!calm.matches && el.animate) el.animate([{ transform: "translateY(-45%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); });
   };
   const tick = () => {
-    const t = ML_BN(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
+    const t = ML_BN(new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
     put(hm, t.slice(0, 5)); put(sec, t.slice(6, 8));
   };
   const turn = async () => {
@@ -697,7 +697,7 @@ function phToday() {
   const host = $("#phToday"); if (!host) return;
   // One sleek line: the day, the Bengali date (without the year), Kolkata's weather and the time.
   const x = state.homeX || {}, now = new Date();
-  const day = now.toLocaleDateString(LOCALE, { ...IST, weekday: "short", day: "numeric", month: "short" });
+  const day = now.toLocaleDateString(LOCALE, { ...ZONE, weekday: "short", day: "numeric", month: "short" });
   const bng = String(x.bangabda || "").split(" ").slice(0, 2).join(" ");
   const I = d => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   host.innerHTML = `<span class="pt">${I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${esc(day)}</b></span>${bng ? `<span class="pt" data-no-tr>${esc(bng)}</span>` : ""}${x.weather ? `<span class="pt">${I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>')}<span>Kolkata</span>&nbsp;<span data-no-tr>${digits(x.weather.temp)}°</span></span>` : ""}<span class="pt pt-clock">${I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}<b data-no-tr>${digits(clock(now.toISOString()))}</b></span>`;
@@ -907,7 +907,7 @@ function renderCommunity() {
   renderJoin();
   const agenda = $("#agenda"), talk = $("#discussions"); if (!agenda) return;
   const upcoming = (state.events || []).filter(e => !e.startsAt || new Date(e.startsAt) > Date.now() - 6 * 3600e3).slice(0, 3);
-  agenda.innerHTML = upcoming.length ? upcoming.map(e => { const d = new Date(e.startsAt); return `<li><span class="date"><b>${d.toLocaleDateString(LOCALE, { ...IST, day: "2-digit" })}</b><small>${d.toLocaleDateString(LOCALE, { ...IST, month: "short" })}</small></span><span><b>${esc(e.title)}</b><span class="meta">${esc(e.eventType)} · ${d.toLocaleTimeString(LOCALE, { ...IST, hour: "2-digit", minute: "2-digit" })} IST · ${esc(e.access)}</span></span></li>`; }).join("")
+  agenda.innerHTML = upcoming.length ? upcoming.map(e => { const d = new Date(e.startsAt); return `<li><span class="date"><b>${d.toLocaleDateString(LOCALE, { ...ZONE, day: "2-digit" })}</b><small>${d.toLocaleDateString(LOCALE, { ...ZONE, month: "short" })}</small></span><span><b>${esc(e.title)}</b><span class="meta">${esc(e.eventType)} · ${d.toLocaleTimeString(LOCALE, { ...ZONE, hour: "2-digit", minute: "2-digit" })} ${tzLabel()} · ${esc(e.access)}</span></span></li>`; }).join("")
     : `<li class="agenda-empty"><span class="date"><b>—</b><small>Soon</small></span><span><b>Expert briefings and debates</b><span class="meta">New events are announced here first</span></span></li>`;
   const posts = (state.community || []).slice(0, 3);
   if (talk) talk.innerHTML = posts.length ? posts.map(p => `<a class="talk" href="/discussion/${encodeURIComponent(p.id)}"><span class="avatar avatar-sm" aria-hidden="true">${esc(initials(p.author))}</span><span><b>${esc(p.title)}</b><span class="meta">${esc(p.topic)} · ${esc(p.author)} · ${p.replies || 0} repl${p.replies === 1 ? "y" : "ies"} · ${ago(p.createdAt)}</span></span></a>`).join("")
@@ -982,7 +982,7 @@ async function viewStory(r) {
   $("#view").innerHTML = `<div class="wrap">${readerBar({ badge: pub ? `${a.category}${kindLabel(a) ? ` · ${kindLabel(a)}` : ""}` : `Preview · ${a.status}`, saveItem: { href: a.href, title: a.title, source: `${BRAND_EN.short}` } })}
   <div class="reader-layout"><article class="reader-article" data-lang="${a.lang || DEFAULT_LANG}" lang="${LANGUAGES[a.lang || DEFAULT_LANG]?.locale}">
     <div class="kicker"><a href="${deskHref(a.category)}">${esc(a.category)}</a>${kindLabel(a) ? ` · ${kindLabel(a)}` : ""}</div><h1>${esc(a.title)}</h1>${a.dek ? `<p class="dek">${esc(a.dek)}</p>` : ""}${translationNote(a)}
-    ${a.correctedAt ? `<p class="correction-note"><b>Correction</b> · ${esc(a.correctionNote)} <time>${new Date(a.correctedAt).toLocaleString(LOCALE, { ...IST, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time></p>` : ""}
+    ${a.correctedAt ? `<p class="correction-note"><b>Correction</b> · ${esc(a.correctionNote)} <time>${new Date(a.correctedAt).toLocaleString(LOCALE, { ...ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time></p>` : ""}
     <div class="reader-byline"><a href="/author/${w.key}" class="byline-link"><img src="${w.photo}" alt="" class="${w.isDesk ? "desk" : ""}"><span><b>${esc(w.name)}</b><span class="muted" style="display:block;font-size:13px">${esc(w.role)}</span></span></a><span class="grow"></span><span class="meta">${a.publishedAt ? editionDate(a.publishedAt) + " · " + clock(a.publishedAt) : "Not yet published"}${isWire(a) ? "" : ` · ${Math.max(1, Math.round(words / 200))} min read`}</span></div>
     ${a.videoUrl ? `<figure class="reader-hero reader-video"><video controls playsinline preload="metadata" src="${esc(a.videoUrl)}"${hero ? ` poster="${esc(hero)}"` : ""}></video>${a.heroCaption ? `<figcaption>${esc(a.heroCaption)}</figcaption>` : ""}</figure>` : hero ? `<figure class="reader-hero">${img(hero, a.heroCaption || "")}${a.heroCaption ? `<figcaption>${esc(a.heroCaption)}</figcaption>` : ""}</figure>` : ""}
     <div class="prose${isWire(a) ? "" : " dropcap"}" data-no-tr>${blocks.length ? proseHTML(blocks, { pull: isWire(a) ? "" : pullQuote(blocks) }) : `<p>This story could not be loaded.</p>`}</div>
@@ -1612,7 +1612,7 @@ async function ownerVersions(x) {
   try { const r = await fetch(`/api/owner/stories/${encodeURIComponent(x.slug)}/versions`, { cache: "no-store" }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Something went wrong. Try again."); list = d.versions || []; }
   catch (e) { toast(tr(e.message)); return; }
   document.getElementById("ownSheet")?.remove();
-  const when = t => { try { return new Date(String(t).replace(" ", "T") + (/[zZ+]/.test(String(t)) ? "" : "Z")).toLocaleString(LOCALE, { ...IST, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+  const when = t => { try { return new Date(String(t).replace(" ", "T") + (/[zZ+]/.test(String(t)) ? "" : "Z")).toLocaleString(LOCALE, { ...ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
   const ACT = { edit: "Edited", correct: "Corrected", rollback: "Rolled back", pull: "Pulled", restore: "Put back", delete: "Deleted" };
   document.body.insertAdjacentHTML("beforeend", `<dialog class="own-sheet own-vers" id="ownSheet"><div class="own-head"><span class="kicker">${esc(tr("Earlier versions"))}</span><b data-no-tr lang="${esc(x.lang || "bn")}">${esc(x.title)}</b></div>
     <div class="own-acts">${list.length ? list.map(v => `<div class="own-ver"><div><small>${esc(tr(ACT[v.action] || "Edited"))} · ${esc(when(v.at))}</small><b data-no-tr lang="${esc(x.lang || "bn")}">${esc(v.title)}</b><p data-no-tr lang="${esc(x.lang || "bn")}">${esc(String(v.preview || "").replace(/\s+/g, " ").slice(0, 160))}…</p></div><button type="button" class="btn btn-dark btn-sm" data-ver="${esc(v.id)}">${esc(tr("Bring back"))}</button></div>`).join("") : `<p class="own-none">${esc(tr("No earlier versions yet."))}</p>`}</div>
@@ -1679,7 +1679,7 @@ async function viewMyBrief() {
   let s; try { s = await briefAPI(); } catch (e) { $("#view").innerHTML = `<div class="wrap"><div class="empty" style="margin-top:30px">${esc(tr(e.message))}</div></div>`; return; }
   if (parseRoute().page !== "mybrief") return;
   const items = s.draft?.items || s.preview || [], picks = new Set(s.draft?.picks || []);
-  const when = t => { try { return new Date(t).toLocaleString(LOCALE, { ...IST, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+  const when = t => { try { return new Date(t).toLocaleString(LOCALE, { ...ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
   const row = (x, pick = true) => `<div class="mb-item${picks.has(x.id) ? " on" : ""}">${pick ? `<label class="mb-check"><input type="checkbox" data-pick="${esc(x.id)}"${picks.has(x.id) ? " checked" : ""}><span></span></label>` : ""}
     <div class="mb-text"><a href="/article/${encodeURIComponent(x.slug)}" data-no-tr lang="bn">${esc(x.title)}</a><small>${esc(when(x.at))}${x.sources >= 3 ? ` · ${digits(String(x.sources))} ${esc(tr("outlets"))}` : ""}${x.moved ? ` · <b>${esc(tr("Updated"))}</b>` : ""}</small></div>
     ${pick ? `<div class="mb-acts"><button type="button" data-bact="breaking" data-slug="${esc(x.slug)}">${esc(tr("Breaking on TV"))}</button><button type="button" data-bact="alert" data-slug="${esc(x.slug)}">${esc(tr("Send alert"))}</button><button type="button" data-bact="top" data-slug="${esc(x.slug)}">${esc(tr("Move to the top"))}</button></div>` : ""}</div>`;
@@ -1732,7 +1732,7 @@ function ownerHint() {
 /* ---------- Ticker, clock, live coverage ---------- */
 function renderClocks() {
   const host = $("#clocks"); if (!host) return;
-  host.innerHTML = `<span>${SITE.region?.city ? `<b>${esc(tr(SITE.region.city))}</b> ` : ""}${digits(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }))}</span>`;
+  host.innerHTML = `<span>${SITE.region?.city ? `<b>${esc(tr(SITE.region.city))}</b> ` : ""}${digits(new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }))}</span>`;
 }
 function renderTicker() {
   const host = $("#tickerMove"); if (!host) return;
@@ -1840,7 +1840,7 @@ async function viewCoverage(r) {
       <header class="coverage-head">${isLive ? `<span class="live-badge"><span class="pulse"></span>Live</span>` : `<span class="tag">Coverage ended</span>`}
         <h1>${esc(d.item.title)}</h1>${d.item.summary ? `<p class="dek">${esc(d.item.summary)}</p>` : ""}
         ${d.item.imageUrl && /^(https?:|\/media\/)/.test(d.item.imageUrl) ? `<figure class="coverage-hero">${img(d.item.imageUrl)}${isLive ? `<span class="live-tab" aria-hidden="true"><span class="pulse"></span>Live</span>` : ""}${d.item.heroCaption ? `<figcaption>${esc(d.item.heroCaption)}</figcaption>` : ""}</figure>` : ""}
-        <div class="meta">Started ${new Date(d.item.startedAt).toLocaleString(LOCALE, { ...IST, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST · ${d.updates.length} update${d.updates.length === 1 ? "" : "s"}${isLive ? " · refreshes every 30 seconds" : ""}</div>
+        <div class="meta">Started ${new Date(d.item.startedAt).toLocaleString(LOCALE, { ...ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} ${tzLabel()} · ${d.updates.length} update${d.updates.length === 1 ? "" : "s"}${isLive ? " · refreshes every 30 seconds" : ""}</div>
         ${shareBlock(`${isLive ? "LIVE: " : ""}${d.item.title}`, `/coverage/${encodeURIComponent(slug)}`)}</header>
       <ol class="coverage-feed">${d.updates.map((u, i) => `<li id="u-${Date.parse(u.createdAt) || i}" class="${i === 0 && isLive ? "latest" : ""}"><time datetime="${esc(u.createdAt)}"><b>${clock(u.createdAt)}</b><span>${ago(u.createdAt)}</span>${u.editedAt ? `<span class="edited">Updated ${clock(u.editedAt)}</span>` : ""}</time>
         <div class="glass">${i === 0 && isLive ? `<span class="tag tag-live">Latest</span>` : ""}${articleBlocks(u.body).map(b => `<p>${esc(b.x)}</p>`).join("")}${u.mediaUrl && /^(https?:|\/media\/)/.test(u.mediaUrl) ? `<div class="reader-hero">${img(u.mediaUrl)}</div>` : ""}<button class="update-share" type="button" data-action="share-native" data-title="${esc(`${d.item.title}: ${String(u.body).slice(0, 110)}${String(u.body).length > 110 ? "…" : ""}`)}" data-url="${esc(`${location.origin}${withLang(`/coverage/${encodeURIComponent(slug)}`)}#u-${Date.parse(u.createdAt) || i}`)}" aria-label="Share this update">${SHARE_ICONS.share}<span>Share</span></button></div></li>`).join("") || `<li><div class="glass"><p class="muted">The first update will appear here shortly.</p></div></li>`}</ol>
@@ -2039,8 +2039,8 @@ function downloadIcs(id) {
 function viewEvents() {
   const evs = state.events;
   $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Events</div><h1>Upcoming</h1><p>Programmes, debates and events. Times are shown in India Standard Time.</p></div></div>
-  <div class="live-list">${evs === null ? `<div class="skeleton" style="height:200px"></div>` : evs.length ? evs.map(e => { const d = new Date(e.startsAt); return `<article class="live-item glass event-item"><span class="date-block"><b>${d.toLocaleDateString(LOCALE, { ...IST, day: "2-digit" })}</b><small>${d.toLocaleDateString(LOCALE, { ...IST, month: "short" })}</small></span>
-    <span><b>${esc(e.title)}</b>${e.description ? `<p>${esc(e.description)}</p>` : ""}<span class="src"><span class="tag">${esc(e.eventType)}</span>${d.toLocaleString(LOCALE, { ...IST, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST · ${esc(e.access === "public" ? "Open to all" : e.access === "member" ? "Members" : "Premium members")}</span></span>
+  <div class="live-list">${evs === null ? `<div class="skeleton" style="height:200px"></div>` : evs.length ? evs.map(e => { const d = new Date(e.startsAt); return `<article class="live-item glass event-item"><span class="date-block"><b>${d.toLocaleDateString(LOCALE, { ...ZONE, day: "2-digit" })}</b><small>${d.toLocaleDateString(LOCALE, { ...ZONE, month: "short" })}</small></span>
+    <span><b>${esc(e.title)}</b>${e.description ? `<p>${esc(e.description)}</p>` : ""}<span class="src"><span class="tag">${esc(e.eventType)}</span>${d.toLocaleString(LOCALE, { ...ZONE, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} ${tzLabel()} · ${esc(e.access === "public" ? "Open to all" : e.access === "member" ? "Members" : "Premium members")}</span></span>
     <button class="btn btn-light btn-sm" type="button" data-action="ics" data-event="${esc(e.id)}">Add to calendar</button></article>`; }).join("") : `<div class="empty">No events are scheduled right now.</div>`}</div></div>`;
 }
 

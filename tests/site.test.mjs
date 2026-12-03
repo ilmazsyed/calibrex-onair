@@ -103,7 +103,7 @@ test("every file imports the site names it uses", async () => {
   const { readdirSync, readFileSync } = await import("node:fs");
   const root = new URL("../", import.meta.url).pathname;
   const runtime = readFileSync(root + "src/site/runtime.js", "utf8");
-  const names = [...runtime.matchAll(/export (?:const|function|let) ([A-Z]\w*)/g)].map(m => m[1]).concat(["SITE"]);
+  const names = [...runtime.matchAll(/export (?:const|function|let) ([A-Z]\w*)/g)].map(m => m[1]).concat(["SITE", "TZ", "zoned", "fromZoned", "tzLabel", "zoneDay", "tzOffset"]);
   const bad = [];
   for (const f of [...readdirSync(root + "src").filter(f => f.endsWith(".js")).map(f => "src/" + f), "admin.js"]) {
     const s = readFileSync(root + f, "utf8").replace(/\/\/[^\n]*/g, "");

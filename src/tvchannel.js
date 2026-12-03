@@ -10,7 +10,7 @@ import { headsSettings, buildHeads, headVoices } from "./headlines.js";
 import { lrdForScreens } from "./liverundown.js";
 import { xplForScreens } from "./explainer.js";
 import { ownTicker } from "./headlines.js";
-import { BRAND_EN, SITE, SITE_HOST } from "./site/runtime.js";
+import { BRAND_EN, SITE, SITE_HOST, zoned, fromZoned } from "./site/runtime.js";
 // the TV channel, Phase 2: two channels, each on or off, each with its own secret output address
 // for OBS / vMix.
 //   h  horizontal 1920×1080: long videos, with the full designable jacket (bug, LIVE, clock,
@@ -69,7 +69,7 @@ export async function saveTvSettings(env, ch, b) {
   if (b.otherSources !== undefined) s.otherSources = !!b.otherSources;
   if (b.promoEvery !== undefined) s.promoEvery = int(b.promoEvery, 1, 20, s.promoEvery);
   // Programme promos (the promo lower third, src/engine.js): a show and when it plays — every day,
-  // every week on a day, or once on a date — at a time (India time).
+  // every week on a day, or once on a date — at a time (${tzLabel()}).
   if (Array.isArray(b.programs)) s.programs = b.programs.slice(0, 20).map(p => ({
     id: clean(p?.id, 20) || crypto.randomUUID().slice(0, 8), title: clean(p?.title, 80), tag: clean(p?.tag, 110),
     kind: ["daily", "weekly", "once"].includes(p?.kind) ? p.kind : "daily", day: int(p?.day, 0, 6, 6),
@@ -111,7 +111,7 @@ export async function shortsList(env, limit = 60) {
 // on the horizontal screen). With "other playlists" on in the control room
 // (or while its own playlists have nothing yet), the long videos (over three minutes) of the
 // vertical channel's sources join in. Either way the newest video plays first.
-// Freshness (a news channel): today's uploads (India time) play, newest first; when there are
+// Freshness (a news channel): today's uploads (${tzLabel()}) play, newest first; when there are
 // fewer than ten, the most recent of the day before fill in up to ten. Nothing older than 30
 // hours goes on air, except videos the control room marks "keep running" (and, when nothing at
 // all is that new, the most recent ten).
@@ -120,7 +120,7 @@ export const LIB_HOURS = 36;
 const libCutoff = () => new Date(Date.now() - LIB_HOURS * 3600e3).toISOString();
 export function freshOnly(list, now = Date.now()) {
   const t = v => Date.parse(v.publishedAt || "") || 0;
-  const ist = new Date(now + 5.5 * 3600e3), midnight = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - 5.5 * 3600e3;
+  const ist = zoned(now), midnight = fromZoned(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
   const recent = list.filter(v => !v.keep && t(v) >= now - VIDEO_FRESH_HOURS * 3600e3).sort((a, b) => t(b) - t(a));
   const today = recent.filter(v => t(v) >= midnight), earlier = recent.filter(v => t(v) < midnight);
   let pick = [...today, ...earlier.slice(0, Math.max(0, DAILY_MIN - today.length))];
@@ -158,18 +158,17 @@ async function evergreens(env, ch) {
 }
 
 /* ---------- Scheduled cut-ins (control room > Scheduler) ---------- */
-// Each active cut-in's coming times (India time) as moments, from an hour ago to a day ahead,
+// Each active cut-in's coming times (${tzLabel()}) as moments, from an hour ago to a day ahead,
 // with the videos to play; the screens put them on air (src/engine.js), after any bulletin,
 // weather and market update that is on at that moment. Scheduled videos ignore the 30-hour
 // freshness rule: scheduling them is the control room's choice.
-const IST = 5.5 * 3600e3;
 export function cutinTimes(row, now = Date.now()) {
   const out = [], times = (() => { try { return JSON.parse(row.times || "[]"); } catch { return []; } })();
-  const today = new Date(now + IST).toISOString().slice(0, 10), tomorrow = new Date(now + IST + 86400e3).toISOString().slice(0, 10);
+  const today = zoned(now).toISOString().slice(0, 10), tomorrow = zoned(now + 86400e3).toISOString().slice(0, 10);
   const days = row.day ? [row.day] : [today, tomorrow];
   for (const d of days) for (const t of times) {
     const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim()); if (!m) continue;
-    const at = Date.parse(`${d}T${m[1].padStart(2, "0")}:${m[2]}:00Z`) - IST;
+    const at = fromZoned(Date.parse(`${d}T${m[1].padStart(2, "0")}:${m[2]}:00Z`));
     if (at > now - 3600e3 && at < now + 86400e3) out.push(at);
   }
   return out.sort((a, b) => a - b);

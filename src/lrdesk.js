@@ -1,4 +1,4 @@
-// The Live Rundown: each channel's day as 48 half-hour wheels (India time). Past wheels show what
+// The Live Rundown: each channel's day as 48 half-hour wheels (${tzLabel()}). Past wheels show what
 // aired (the as-run log); the wheel on air marks now; the wheels to come show the channel's clock
 // (bulletins, HEADLINES, segments) and the desk's changes. The desk can:
 //  - put in a story from the pools already made (an AVO story, a headline card, a video or a
@@ -13,12 +13,12 @@ import "./tv.css";
 import { shell, api, toast, fail, esc, $, $$, istDay, printDoc } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { libraryItems } from "./libpick.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, zoned, tzLabel } from "./site/runtime.js";
 
 const S = { ch: "h", day: istDay(), d: null, avo: [], videos: [], heads: [], open: new Set(), pick: null, edit: null, noteFor: null, undo: [], drag: null };
-const IST = 5.5 * 3600e3, DAY = 864e5;
-const hm = t => { const d = new Date(t + IST); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
-const hms = v => { const t = Date.parse(v); return t ? new Date(t + IST).toISOString().slice(11, 19) : ""; };
+const DAY = 864e5;
+const hm = t => { const d = zoned(t); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+const hms = v => { const t = Date.parse(v); return t ? zoned(t).toISOString().slice(11, 19) : ""; };
 const SEGS = { city: "শহরের খবর", kolkata10: "কলকাতা ১০", bangladesh: "বাংলাদেশ ডেস্ক", world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", entertainment: "বিনোদনের খবর", lifestyle: "জীবনধারা" };
 const KIND = { bulletin: ["BULLETIN", "red"], heads: ["HEADLINES", "red"], segment: ["SEGMENT", "amber"], avo: ["AVO", "green"], video: ["VIDEO", ""], seg: ["SEGMENT", "amber"], card: ["HEADLINE CARD", "red"] };
 const KINDS = [["avo", "AVO story"], ["card", "Headline card"], ["video", "Video"], ["seg", "Segment"]];
@@ -212,7 +212,7 @@ function wire() {
 async function report() {
   try {
     const r = await api(`/api/admin/lrd/report?ch=${S.ch}&day=${S.day}`);
-    const html = `<h2>As-run report · ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${esc(S.day)}</h2><p>${r.rows.length} items, India time.</p>
+    const html = `<h2>As-run report · ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${esc(S.day)}</h2><p>${r.rows.length} items, ${tzLabel()}.</p>
       <table><thead><tr><th>Time</th><th>Type</th><th>Title</th><th>Planned</th><th>Actual</th><th>How</th></tr></thead><tbody>${r.rows.map(x => `<tr><td>${hms(x.at)}</td><td>${esc(x.type)}</td><td>${esc(x.title)}</td><td>${x.planned || ""}</td><td>${x.actual || ""}</td><td>${esc(x.how)}</td></tr>`).join("")}</tbody></table>`;
     printDoc(`As-run ${S.day}`, html);
   } catch (e) { fail(e); }

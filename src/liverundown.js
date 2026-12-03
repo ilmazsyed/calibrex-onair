@@ -9,9 +9,9 @@
 // The changes are kept in settings under `lrd:<channel>`; a change whose time has passed is dropped.
 import { clockOf, SEG_NAMES } from "./segments.js";
 import { headsSettings } from "./headlines.js";
+import { zoned, tzLabel } from "./site/runtime.js";
 
-const IST = 5.5 * 3600e3;
-export const istDayOf = (t = Date.now()) => new Date(t + IST).toISOString().slice(0, 10);
+export const istDayOf = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const dayStart = day => Date.parse(`${day}T00:00:00+05:30`);
 const key = ch => `lrd:${ch}`;
 
@@ -28,7 +28,7 @@ function expandDaily(adds) {
   const out = [];
   for (const a of adds) {
     if (!a.daily) { out.push(a); continue; }
-    const tod = ((a.at + IST) % DAY + DAY) % DAY, d0 = dayStart(istDayOf());
+    const tod = (zoned(a.at).getTime() % DAY + DAY) % DAY, d0 = dayStart(istDayOf());
     for (const at of [d0 + tod - DAY, d0 + tod, d0 + tod + DAY]) out.push({ ...a, at, id: `${a.id}@${istDayOf(at)}` });
   }
   return out;
@@ -81,8 +81,8 @@ export async function handleLrd(request, env, url, user, { json, err, audit, set
     const { results } = await env.DB.prepare("SELECT at, ended_at, type, title, planned, actual, how FROM asrun WHERE channel=? AND day=? ORDER BY at LIMIT 5000").bind(ch, day).all().catch(() => ({ results: [] }));
     if (url.searchParams.get("format") === "csv") {
       const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const t = v => v ? new Date(Date.parse(v) + IST).toISOString().slice(11, 19) : "";
-      const rows = [["Time (IST)", "Ended", "Type", "Title", "Planned (s)", "Actual (s)", "How"], ...results.map(r => [t(r.at), t(r.ended_at), r.type, r.title, r.planned, r.actual, r.how])];
+      const t = v => v ? zoned(Date.parse(v)).toISOString().slice(11, 19) : "";
+      const rows = [[`Time (${tzLabel()})`, "Ended", "Type", "Title", "Planned (s)", "Actual (s)", "How"], ...results.map(r => [t(r.at), t(r.ended_at), r.type, r.title, r.planned, r.actual, r.how])];
       return new Response("﻿" + rows.map(r => r.map(q).join(",")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="rashtrix-asrun-${ch}-${day}.csv"`, "cache-control": "no-store" } });
     }
     return json({ day, ch, rows: results }, 200, { "cache-control": "no-store" });

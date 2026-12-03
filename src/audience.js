@@ -1,3 +1,4 @@
+import { zoned } from "./site/runtime.js";
 // Audience and retention for the control room: returning readers, app installs, notification
 // opt-ins, reading time and where readers arrive from (WhatsApp, social, search).
 // Browsers report small anonymous events; only daily totals are kept (migration 0012). No IP
@@ -11,7 +12,7 @@ const LANGS = ["en", "hi", "bn"];
 const KINDS = ["story", "live", "wire"];
 
 // Days in India time, so "today" matches the newsroom's day.
-export const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+export const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const pick = (v, list, dflt) => list.includes(v) ? v : dflt;
 

@@ -68,3 +68,19 @@ test("House style: the site's own, or a plain default that names no publication"
   assert.match(writingStyle({ writing: { bn: "সাধু ভাষা নয়।" } }, "bn"), /^Bengali house style \(follow strictly\):\nসাধু ভাষা নয়।$/);
   assert.equal(writingStyles({}).split("\n\n").length, 3);
 });
+
+import { makeZone } from "../src/site/zone.js";
+test("time zone: wall clock, day boundaries and daylight saving", () => {
+  const ist = makeZone("Asia/Kolkata");
+  assert.equal(ist.zoned(Date.parse("2026-07-01T20:00:00Z")).toISOString(), "2026-07-02T01:30:00.000Z");
+  assert.equal(ist.zoneDay(Date.parse("2026-07-01T20:00:00Z")), "2026-07-02");
+  assert.equal(new Date(ist.fromZoned(Date.parse("2026-07-02T00:00:00Z"))).toISOString(), "2026-07-01T18:30:00.000Z");
+  assert.equal(ist.tzLabel(), "IST");
+  const ny = makeZone("America/New_York");
+  assert.equal(ny.zoned(Date.parse("2026-07-01T12:00:00Z")).getUTCHours(), 8);
+  assert.equal(ny.zoned(Date.parse("2026-12-01T12:00:00Z")).getUTCHours(), 7);
+  assert.equal(ny.tzLabel(Date.parse("2026-07-01T12:00:00Z")), "EDT");
+  assert.equal(new Date(ny.fromZoned(Date.parse("2026-03-09T09:00:00Z"))).toISOString(), "2026-03-09T13:00:00.000Z");
+  assert.equal(makeZone("Not/AZone").TZ, "UTC");
+  assert.equal(makeZone("Africa/Lagos", "WAT").tzLabel(), "WAT");
+});

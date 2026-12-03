@@ -1,5 +1,5 @@
 // The share card's page (1200×630), drawn as HTML and photographed by src/ogcard.js.
-import { SITE, pick, DESK_LIST, SHADES, BRAND_EN, BADGE_SRC, PROMO_SRC, BRAND_BN, BRAND_HI, SITE_HOST, siteTagline } from "./site/runtime.js";
+import { SITE, pick, DESK_LIST, SHADES, BRAND_EN, BADGE_SRC, PROMO_SRC, BRAND_BN, BRAND_HI, SITE_HOST, siteTagline, TZ } from "./site/runtime.js";
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 // Each desk's names (Bengali, English, Hindi) and its two tones (deep, bright), from the site.
@@ -15,7 +15,7 @@ export const CARD_PATH = slug => `/og/${encodeURIComponent(slug)}.jpg`;
 
 function dateLine(iso, lang) {
   try {
-    const s = new Date(iso || Date.now()).toLocaleDateString({ bn: "bn-IN", en: "en-IN", hi: "hi-IN" }[lang] || "bn-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
+    const s = new Date(iso || Date.now()).toLocaleDateString({ bn: "bn-IN", en: "en-IN", hi: "hi-IN" }[lang] || "bn-IN", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
     return lang === "bn" ? bnDigits(s) : s;
   } catch { return ""; }
 }
@@ -76,7 +76,7 @@ ${photo ? `<img class="bg" src="${esc(photo)}" alt="">` : `<div class="rays"></d
 // tagline and the address. Redrawn through the day, so a shared link always shows what is on.
 export function siteCardHTML({ photo = PROMO_SRC, headlines = [], at = Date.now() } = {}) {
   const h0 = headlines[0] || `${BRAND_BN.name}: ${COVER.join(", ")}`, rest = headlines.slice(1, 3);
-  const time = at ? bnDigits(new Date(at).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })) : "";
+  const time = at ? bnDigits(new Date(at).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })) : "";
   const len = [...h0].length, hs = len < 40 ? 34 : len < 64 ? 30 : 26;
   return `<!doctype html><html lang="bn"><head><meta charset="utf-8"><link rel="stylesheet" href="/site.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

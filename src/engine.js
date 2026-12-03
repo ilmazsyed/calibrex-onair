@@ -15,7 +15,7 @@
 // On-air graphics are in Bengali whatever the reader's language.
 import "./tv.css";
 import { LAYOUTS } from "./scenes.js";
-import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, BRAND_BN, SITE_HOST, siteTagline, SHADES } from "./site/runtime.js";
+import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, BRAND_BN, SITE_HOST, siteTagline, SHADES, TZ, zoned, fromZoned, tzLabel } from "./site/runtime.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
@@ -408,7 +408,7 @@ async function soMap(svg, pl, v) {
 // Times and dates as the promos write them, India time: "রাত ৮টা ১৫", "শনিবার, ১৫ নভেম্বর".
 const BN_DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const BN_MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
-const istOf = t => new Date(t + 5.5 * 3600e3);
+const istOf = t => zoned(t);
 const bnPart = h => h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকেল" : h < 20 ? "সন্ধ্যা" : "রাত";
 const bnTimeHM = (h, m) => `${bnPart(h)} ${bnDigits(h % 12 || 12)}টা${m ? ` ${bnDigits(String(m).padStart(2, "0"))}` : ""}`;
 const bnTime = t => { const d = istOf(t); return bnTimeHM(d.getUTCHours(), d.getUTCMinutes()); };
@@ -978,16 +978,16 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // times), straight into the bulletin at :00 and :30. Like the bulletin it never cuts into a video:
   // it starts when the item on air ends, within four minutes of its time. A five-second stinger,
   // then each headline for its ten seconds (longer when the newsreader needs it).
-  const HEADS_WIN = 4 * 60e3, HEADS_STING = 5, IST_MS = 5.5 * 3600e3;
+  const HEADS_WIN = 4 * 60e3, HEADS_STING = 5;
   const headsOn = () => !!(st.tv?.heads?.on && st.tv.heads.items?.length);
   const headsMins = () => st.tv?.heads?.mins?.length ? st.tv.heads.mins : [58, 28];
   // The headlines time at or before t (dir -1), or the first after it (dir 1).
   const headsAt = (t, dir = -1) => {
-    const hr = Math.floor((t + IST_MS) / 3600e3) * 3600e3 - IST_MS; let best = dir < 0 ? -Infinity : Infinity;
+    const hr = fromZoned(Math.floor(zoned(t).getTime() / 3600e3) * 3600e3); let best = dir < 0 ? -Infinity : Infinity;
     for (const h of [hr - 3600e3, hr, hr + 3600e3]) for (const m of headsMins()) { const x = h + m * 60e3; if (dir < 0 ? x <= t && x > best : x > t && x < best) best = x; }
     return best;
   };
-  const hhmmOf = at => { const d = new Date(at + IST_MS); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+  const hhmmOf = at => { const d = zoned(at); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
   // The headlines for a time: the desk's own (for every HEADLINES, or for this time only), then the
   // wire's by priority, up to the desk's number.
   function headsPick(at) {
@@ -1104,7 +1104,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     loop.forEach((y, k) => { if (y.type === "video" && (vidLast[y.ytId] || 0) < (vidLast[loop[best].ytId] || Infinity)) best = k; });
     q.i = best; return loop[best];
   }
-  // The programming clock (src/segments.js): the daypart now (India time), its AVO rhythm, and
+  // The programming clock (src/segments.js): the daypart now (${tzLabel()}), its AVO rhythm, and
   // the two segment slots of each half-hour (eight and twenty-two minutes in). A slot plays when the
   // item on air ends (never cutting a video), within six minutes of its time; its list rotates
   // half-hour by half-hour, and a segment with nothing to show gives way to the next that has.
@@ -1112,8 +1112,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   const SEG_ITEM = { kolkata10: 8, world: 10, bangladesh: 10, sports: 10, city: 10, numbers: 8, onthisday: 10, entertainment: 9, lifestyle: 9 };
   // Slot c: the segment straight after the quick bulletins at :15 and :45, a fixed turn through the
   // daypart's list for each quarter of the day (so the promos can say when each one plays).
-  const cName = at => { const dp = daypart(at), list = dp?.c || []; if (!list.length) return ""; const d = new Date(at + 5.5 * 3600e3); return list[(d.getUTCHours() * 2 + (d.getUTCMinutes() >= 30 ? 1 : 0)) % list.length]; };
-  const daypart = t => { const h = new Date(t + 5.5 * 3600e3).getUTCHours(), c = st.tv?.clock || {}; const order = Object.entries(c).sort((a, b) => a[1].from - b[1].from); let dp = order[order.length - 1]; for (const e of order) if (h >= e[1].from) dp = e; return dp ? dp[1] : null; };
+  const cName = at => { const dp = daypart(at), list = dp?.c || []; if (!list.length) return ""; const d = zoned(at); return list[(d.getUTCHours() * 2 + (d.getUTCMinutes() >= 30 ? 1 : 0)) % list.length]; };
+  const daypart = t => { const h = zoned(t).getUTCHours(), c = st.tv?.clock || {}; const order = Object.entries(c).sort((a, b) => a[1].from - b[1].from); let dp = order[order.length - 1]; for (const e of order) if (h >= e[1].from) dp = e; return dp ? dp[1] : null; };
   const avoEvery = () => daypart(now())?.avoEvery || AVO_EVERY;
   // A segment's running order: its items, each as long as its line (the newsreader's, when the
   // bulletin has one) or its kind's default, after a four-second title card.
@@ -1586,7 +1586,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const w = document.createElement("div"); w.className = t.type === "wipe" ? "tvp-wipe" : "tvp-stinger";
       // The studio image wipe takes some of the stingers: one in three in prime time (17–23, India
       // time), one in eight at other hours.
-      const primeNow = (h => h >= 17 && h < 23)(new Date(now() + 5.5 * 3600e3).getUTCHours());
+      const primeNow = (h => h >= 17 && h < 23)(zoned(now()).getUTCHours());
       st.stingN = (st.stingN || 0) + 1;
       if (t.type === "stinger" && st.stingN % (primeNow ? 3 : 8) === 0 && sc?.graphic?.kind !== "avo" && old?.scene?.graphic?.kind !== "avo") { w.className = "tvp-stinger tvp-studiowipe"; w.innerHTML = `<div class="sw-full"><img src="${channel === "v" ? STUDIO_SQUARE : STUDIO_WIDE}" alt=""><i class="sw-shine"></i></div><i class="sw-edge"></i>`; }
       else if (t.type === "stinger") w.innerHTML = `<img src="${LOGO}" alt="">`;
@@ -1606,7 +1606,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   }
 
   /* ---------- graphics ---------- */
-  const istParts = d => { const [h, m] = d.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":").map(Number); return { h, m }; };
+  const istParts = d => { const [h, m] = d.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":").map(Number); return { h, m }; };
   // The news backdrop behind the bulletin and segment cards, faded: the world in dots, the
   // newsrooms lit up with lines from Kolkata, a turning globe, signal rings and NEWS in outline.
   const DECO_CITIES = [["কলকাতা", 88.4, 22.6, 1], ["দিল্লি", 77.2, 28.6], ["ঢাকা", 90.4, 23.8], ["লন্ডন", -0.1, 51.5], ["নিউ ইয়র্ক", -74, 40.7], ["বেজিং", 116.4, 39.9], ["দুবাই", 55.3, 25.3], ["মস্কো", 37.6, 55.8], ["সিডনি", 151.2, -33.9], ["নাইরোবি", 36.8, -1.3]];
@@ -1656,14 +1656,14 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // desk (src/progs.js), where it can be edited and played again.
   // The ads due now on this screen (the Ad library desk, src/ads.js), at most three in a break:
   //  - forced ones (once each, within 20 minutes of being forced);
-  //  - those set for a time of day (India time) that has come in the last 20 minutes;
+  //  - those set for a time of day (${tzLabel()}) that has come in the last 20 minutes;
   //  - those on rotation, n times in every 30 minutes (from :00 and :30): the k-th play falls due
   //    k × 30/n minutes into the half hour, never sooner than half that gap after the last one, and
   //    not in a viewer's first minute (the app opens on the news, not an ad).
   function adsDue(t, q) {
     const list = st.tv?.ads || []; if (!list.length) return [];
     q.adLog ||= {}; q.adDone ||= []; q.t0 ||= t;
-    const day0 = t - ((t + 19800e3) % 864e5), md = Math.floor(((t + 19800e3) % 864e5) / 60e3);
+    const zt = zoned(t).getTime(), day0 = t - (zt % 864e5), md = Math.floor((zt % 864e5) / 60e3);
     const mins = x => { const m = /^(\d{2}):(\d{2})$/.exec(x || ""); return m ? +m[1] * 60 + +m[2] : -1; };
     const inWin = a => { const f = mins(a.from), e = mins(a.to); if (f < 0 || e < 0 || f === e) return true; return f < e ? md >= f && md < e : md >= f || md < e; };
     const forced = [], timed = [], rot = [];
@@ -1700,8 +1700,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     if (m < 45) return `${part} ${h12 === 1 ? "দেড়টা" : h12 === 2 ? "আড়াইটে" : `সাড়ে ${tail(h12)}`}`;
     return `${part} পৌনে ${tail(h12 % 12 + 1)}`;
   }
-  const bnDate = d => { try { return bnDigits(d.toLocaleDateString("bn-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", year: "numeric" })); } catch { return ""; } };
-  const ist = () => bnDigits(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }));
+  const bnDate = d => { try { return bnDigits(d.toLocaleDateString("bn-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" })); } catch { return ""; } };
+  const ist = () => bnDigits(new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }));
   const tickerHTML = all => { const list = mode === "app" ? all.slice(0, 12) : all, items = list.map(t => `<span>${esc(t)}</span>`).join("<i>◆</i>"); return `<div class="tk-move" style="--dur:${Math.max(40, list.length * 9)}s"><div>${items}<i>◆</i></div><div aria-hidden="true">${items}<i>◆</i></div></div>`; };
   // The ad box shows the ad (or "your ad here").
   const adBox = ad => plainAd(ad);
@@ -1829,7 +1829,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       screens.push({ t: "close", d: close });
       let at = 0; screens.forEach(x => { x.at = at; at += x.d; });
       const ZONE = { wb: ["WEST BENGAL", "পশ্চিমবঙ্গ"], in: ["INDIA", "দেশ"] };
-      const day = new Date(sc.startAt || now()).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
+      const day = new Date(sc.startAt || now()).toLocaleDateString("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
       const sky = k => `<div class="wx-sky k-${k}"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>`;
       const card = (p, i) => `<div class="sg-card wc" style="--i:${i}"><div class="sg-band k-${p.kind}">${sky(p.kind)}<div class="sg-name">${flip(esc(p.en), esc(p.bn), "wn")}</div></div>
         <div class="sg-body"><div class="wc-temp">${flip(`${p.temp}<sup>°C</sup>`, `${bnDigits(p.temp)}<sup>°সে</sup>`, "wt")}</div>
@@ -1854,8 +1854,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       // as the newsreader reaches it).
       const wordsOf = (l, d) => soWords(l, d, places);
       const partOfDay = h => h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকেল" : h < 20 ? "সন্ধ্যা" : "রাত";
-      const clockBn = t => { const d = new Date(t + 5.5 * 3600e3), h = d.getUTCHours(), m = d.getUTCMinutes(); return `${partOfDay(h)} ${bnDigits(h % 12 || 12)}টা${m ? ` ${bnDigits(String(m).padStart(2, "0"))}` : ""}`; };
-      const dayOf = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+      const clockBn = t => { const d = zoned(t), h = d.getUTCHours(), m = d.getUTCMinutes(); return `${partOfDay(h)} ${bnDigits(h % 12 || 12)}টা${m ? ` ${bnDigits(String(m).padStart(2, "0"))}` : ""}`; };
+      const dayOf = t => zoned(t).toISOString().slice(0, 10);
       const tIST = x => { const t = Date.parse(x); if (!t) return ""; const dd = Math.round((Date.parse(dayOf(now())) - Date.parse(dayOf(t))) / 864e5); return `${dd === 1 ? "গতকাল " : dd > 1 ? `${bnDigits(dd)} দিন আগে ` : ""}${clockBn(t)}`; };
       const count = n => { const to = Number(n.dataset.to), dec = n.dataset.dec === "1", t0 = performance.now(); const step = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); n.textContent = bnDigits((dec ? (to * e).toFixed(1) : Math.round(to * e)).toLocaleString("en-IN")); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
       const nOf = items.filter(x => x.line != null && x.k !== "end").length;
@@ -1916,7 +1916,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const head = g.head || 4, starts = []; { let a = head; for (const x of items) { starts.push(a); a += x.d0; } }
       const kick = { entertainment: "পর্দা, মঞ্চ আর তারকাদের খবর", lifestyle: "স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো", kolkata10: "শহর ও রাজ্যের দশ খবর", world: "দুনিয়ার বড় খবর", bangladesh: "পড়শি দেশের খবর", sports: "মাঠের খবর", numbers: "আজকের খবরের অঙ্ক", onthisday: "ইতিহাসের পাতা থেকে", city: "আবহাওয়া, যাতায়াত, শহর", soth: "বিস্তারিত" }[name] || "";
       const count = n => { const to = Number(n.dataset.to), dec = n.dataset.dec === "1", t0 = performance.now(); const step = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / 1300), e = 1 - Math.pow(1 - p, 3); n.textContent = bnDigits((dec ? (to * e).toFixed(1) : Math.round(to * e)).toLocaleString("en-IN")); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-      const tIST = v => { try { return bnDigits(new Date(Date.parse(v) + 5.5 * 3600e3).toISOString().slice(11, 16)); } catch { return ""; } };
+      const tIST = v => { try { return bnDigits(zoned(Date.parse(v)).toISOString().slice(11, 16)); } catch { return ""; } };
       const itemHTML = (x, i) => {
         if (x.lead) { const L = x.lead, im = (L.images || [])[0]; return `<div class="sx-item sx-lead">${im ? `<div class="sx-lead-img"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="sx-lead-in"><span class="brk-tag">${L.upd ? "নতুন তথ্য" : "এই ঘণ্টার বড় খবর"}</span><small>${esc(DESK_BN[L.d] || L.d || "খবর")}</small><b>${esc(L.t)}</b></div></div>`; }
         if (x.map) return `<div class="sx-item sx-map"><span class="sx-lbl">কোথায়</span><div class="sx-mapbox"><svg viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid meet"></svg></div></div>`;
@@ -2135,7 +2135,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
           return `<span class="${cls}" style="--t:${t.toFixed(2)}s">${esc(wd)}</span>`;
         }).join(" ");
       };
-      const exDate = () => bnDigits(new Date(now() + 5.5 * 3600e3).toLocaleDateString("bn-IN", { timeZone: "UTC", day: "numeric", month: "long" }));
+      const exDate = () => bnDigits(zoned(now()).toLocaleDateString("bn-IN", { timeZone: "UTC", day: "numeric", month: "long" }));
       const exHTML = (x, sl, d) => {
         const pl = x.places || [], desk = esc(deskOf(x)), bg = bgOf(x);
         const back = bg && sl.ex !== "clip" && sl.ex !== "close" ? `<img class="ex-bgimg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer">` : "";
@@ -2509,13 +2509,13 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const list = (g.items?.length ? g.items : headsPick(hAt)).map(x => ({ ...x, d: x.d || Math.max(per, x.secs ? x.secs + 1.5 : 0) }));
       const plan = []; { let a = HEADS_STING; for (const x of list) { plan.push({ x, at: a, d: x.d }); a += x.d; } }
       if (output && !g.replay && list.length) progRecord("headlines", "", hAt, list.map(x => ({ id: x.id, auto: x.auto !== false, text: x.text, desk: x.desk, image: x.image, video: x.video, voice: x.voice, secs: x.secs, d: x.d })), false);
-      const d0 = new Date(hAt), en = d0.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-      const V = channel === "v" ? " v" : "", h12 = d0.toLocaleTimeString("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s*[AP]M$/i, "");
+      const d0 = new Date(hAt), en = d0.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const V = channel === "v" ? " v" : "", h12 = d0.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s*[AP]M$/i, "");
       const clockBn = `${slotWords(d0).split(" ")[0]} ${bnDigits(h12)}`;
       const word = "HEADLINES".split("").map((c, i) => `<b style="--i:${i}">${c}</b>`).join("");
       const opening = () => `<div class="hx-open${V}"><i class="hx-o-bg"></i>${newsDeco()}<i class="hx-streak s1"></i><i class="hx-streak s2"></i><i class="hx-streak s3"></i><i class="hx-o-ring"></i>
         <div class="hx-o-in"><img class="hx-o-logo" src="${LOGO}" alt="${BRAND_BN.short}"><div class="hx-o-word" data-no-tr>${word}</div><i class="hx-o-line"></i>
-        <div class="hx-o-bn">এক নজরে শিরোনাম</div><div class="hx-o-when"><span data-no-tr>${esc(en)} IST</span><em>${esc(clockBn)}</em></div></div><i class="hx-flash"></i></div>`;
+        <div class="hx-o-bn">এক নজরে শিরোনাম</div><div class="hx-o-when"><span data-no-tr>${esc(en)} ${tzLabel()}</span><em>${esc(clockBn)}</em></div></div><i class="hx-flash"></i></div>`;
       const media = x => x.video ? `<video class="hx-vid" src="${esc(x.video)}" muted autoplay playsinline loop preload="auto"></video>` : x.image ? `<img class="hx-pic" src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">` : "";
       const story = (x, k) => `<div class="hx${V}${x.image || x.video ? " has-m" : ""}" style="--d:${plan[k].d}s">
         <i class="hx-bg"></i>${x.image || x.video ? `<div class="hx-m">${media(x)}</div>` : newsDeco()}<i class="hx-shade"></i><i class="hx-sweep"></i>
@@ -2611,11 +2611,11 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   const put = (sel, html) => { const el = $(sel); if (el && el.__html !== html) { el.innerHTML = html; el.__html = html; } };
   // The horizontal channel's time and date: one slim bar at the top left with LIVE, the time, and
   // the date in English and in the Bengali calendar, side by side.
-  const enDate = () => new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(",", "").toUpperCase();
+  const enDate = () => new Date().toLocaleDateString("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(",", "").toUpperCase();
   // English and Bengali take turns in the time and date: a flip every five seconds. The bar is
   // redrawn when the minute changes, which starts the ten-second cycle afresh on the minute.
-  const enTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const bnDayDate = () => new Date().toLocaleDateString("bn-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
+  const enTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const bnDayDate = () => new Date().toLocaleDateString("bn-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
   // The bulletin's bottom strap, shared by the weather and market updates so they read as the
   // same channel: the red label, the gold progress bars (one per screen) and the logo.
   // The newsreader's readings, decoded once for the sound engine (and kept for the bulletin).
@@ -2642,10 +2642,10 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     return voiceCache.get(url); };
   // The weather and market screens' shared pieces, in the channel's look: a heading (red chip,
   // gold Bengali) with the time the figures were updated, and the big opening/closing card.
-  const updWords = at => { if (!at) return null; const d = new Date(at), o = { timeZone: "Asia/Kolkata" };
+  const updWords = at => { if (!at) return null; const d = new Date(at), o = { timeZone: TZ };
     const t = d.toLocaleTimeString("en-GB", { ...o, hour: "2-digit", minute: "2-digit" }), en = d.toLocaleDateString("en-GB", { ...o, day: "numeric", month: "short" });
     let bn = ""; try { bn = bnDigits(d.toLocaleDateString("bn-IN", { ...o, day: "numeric", month: "long" })); } catch { bn = bnDigits(en); }
-    return [`UPDATED ${t} IST · ${en.toUpperCase()}`, `আপডেট ${bnDigits(t)} · ${bn}`]; };
+    return [`UPDATED ${t} ${tzLabel()} · ${en.toUpperCase()}`, `আপডেট ${bnDigits(t)} · ${bn}`]; };
   const segHead = (en, bn, at, state) => { const u = updWords(at);
     return `<div class="sg-head"><div class="sg-title"><b data-no-tr>${esc(en.toUpperCase())}</b><span>${esc(bn)}</span></div>${u || state ? `<div class="sg-upd">${state ? `<em>${flip(state[0], state[1], "ss")}</em>` : ""}${u ? `<span><i></i>${flip(u[0], u[1], "su")}</span>` : ""}</div>` : ""}</div>`; };
   const segOpen = (word, bn, sub, art = "") => `<div class="sg-open">${art}<div class="sg-open-in"><div class="sg-logo"><img src="${LOGO}" alt=""></div><b class="w1" data-no-tr>${word}</b><b class="w2" data-no-tr>UPDATE</b><i class="sg-line"></i><span class="sg-bn">${bn}</span><small>${sub}</small></div></div>`;
@@ -2653,7 +2653,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   const flip = (a, b, cls) => `<span class="dt-flip ${cls}"><span class="ff a">${a}</span><span class="ff b">${b}</span></span>`;
   // One block at the top left: LIVE and the time on top; under it, a slim row of the date
   // (flipping between English and Bengali) and the Bengali calendar date, the same width.
-  const dtBar = (L, s) => (L.live || L.clock) ? `<div class="tv-dt"><div class="dt-top">${L.live ? `<span class="dt-live"><i></i>LIVE</span>` : ""}${L.clock ? `<b class="dt-time">${flip(`${enTime()}<small>IST</small>`, `${ist()}`, "t")}</b>` : ""}</div>${L.clock ? `<div class="dt-sub"><span class="dt-date">${flip(esc(enDate()), esc(bnDayDate()), "d")}</span>${s.bangabda ? `<span class="dt-bn">${esc(s.bangabda)}</span>` : ""}</div>` : ""}${L.weather !== false && (s.weatherPlaces || []).length ? `<div class="tv-wxslot"></div>` : ""}</div>` : "";
+  const dtBar = (L, s) => (L.live || L.clock) ? `<div class="tv-dt"><div class="dt-top">${L.live ? `<span class="dt-live"><i></i>LIVE</span>` : ""}${L.clock ? `<b class="dt-time">${flip(`${enTime()}<small>${tzLabel()}</small>`, `${ist()}`, "t")}</b>` : ""}</div>${L.clock ? `<div class="dt-sub"><span class="dt-date">${flip(esc(enDate()), esc(bnDayDate()), "d")}</span>${s.bangabda ? `<span class="dt-bn">${esc(s.bangabda)}</span>` : ""}</div>` : ""}${L.weather !== false && (s.weatherPlaces || []).length ? `<div class="tv-wxslot"></div>` : ""}</div>` : "";
   // Every ad box on screen (corner, L-band, headlines, vertical band) is filled here on its own,
   // so a change of ad never redraws the other graphics; a new face turns in.
   // The weather row under the clock: two places at a time, the next two every eight seconds,
@@ -3079,7 +3079,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   const audPage = () => /^\/(en\/|hi\/)?watch/.test(location.pathname) ? "watch" : "home";
   function audSend() {
     if (!AUD.s) return;
-    const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); let first = false;
+    const day = zoned().toISOString().slice(0, 10); let first = false;
     try { if (localStorage.getItem(`rw-tvday-${channel}`) !== day) { localStorage.setItem(`rw-tvday-${channel}`, day); first = true; } } catch { /* private */ }
     const seg = AUD_SEGS[st.seq?.seg?.type] || (st.seq?.seg ? "other" : "video");
     const b = { type: "aud", s: AUD.s, sound: AUD.sound, seg, segs: AUD.segs, items: Object.entries(AUD.items).map(([k, v]) => ({ k, s: v })), dev: audDev(), page: audPage(), first };

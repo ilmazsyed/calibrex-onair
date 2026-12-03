@@ -10,12 +10,11 @@
 // TELEGRAM_BOT_TOKEN; the owner connects their chat from /mybrief (a one-time code).
 import { sendPush } from "./push.js";
 import { bulletinRank, deskKey } from "./labels.js";
-import { BRAND_BN, SITE_HOST } from "./site/runtime.js";
+import { BRAND_BN, SITE_HOST, zoned, fromZoned } from "./site/runtime.js";
 
 const BRIEF_NAME = `${BRAND_BN.short} ডেস্ক ব্রিফ`;
 
 export const BRIEF_HOURS = [11, 14, 17, 19, 21];
-const IST = 5.5 * 3600e3;
 const DEFAULT_RULES = { counts: { wb: 3, in: 3, world: 3, dev: 4 }, follow: [], mute: [] };
 const SECTIONS = { wb: "রাজ্যের রাজনীতি", in: "দেশের রাজনীতি", world: "বিশ্ব", dev: "যে খবর এগোচ্ছে" };
 const get = async (env, key, d) => { const r = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first().catch(() => null); try { return r ? JSON.parse(r.value) : d; } catch { return d; } };
@@ -132,7 +131,7 @@ function briefText(env, slotH, items, mode) {
 // Each minute (the Worker's cron): the draft fifteen minutes before a brief, the brief at its time,
 // and big stories in between.
 export async function briefStep(env, nowMs = Date.now()) {
-  const ist = new Date(nowMs + IST), dayStart = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - IST;
+  const ist = zoned(nowMs), dayStart = fromZoned(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
   const sent = await get(env, "brief:sent", []), draft = await get(env, "brief:draft", null);
   for (const h of BRIEF_HOURS) {
     const at = dayStart + h * 3600e3, slot = new Date(at).toISOString();
@@ -192,7 +191,7 @@ async function bigStories(env, nowMs, dayStart) {
 
 // What the app's Desk Brief page shows.
 export async function briefState(env, nowMs = Date.now()) {
-  const ist = new Date(nowMs + IST), dayStart = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - IST;
+  const ist = zoned(nowMs), dayStart = fromZoned(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
   const nextH = BRIEF_HOURS.find(h => dayStart + h * 3600e3 > nowMs) ?? BRIEF_HOURS[0];
   const nextAt = dayStart + nextH * 3600e3 + (BRIEF_HOURS.some(h => dayStart + h * 3600e3 > nowMs) ? 0 : 864e5);
   const [draft, sent, rules, chat] = await Promise.all([get(env, "brief:draft", null), get(env, "brief:sent", []), briefRules(env), get(env, "tg:chat", null)]);

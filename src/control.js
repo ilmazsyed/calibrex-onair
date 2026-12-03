@@ -1,5 +1,5 @@
 import { breakingOf } from "./breakingof.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, zoned } from "./site/runtime.js";
 // Realtime control for the TV channel: one Durable Object per channel ("ctl:h", "ctl:v") and one per
 // live-studio room ("room:<id>"). Screens connect over WebSocket and get every change in about a
 // second: the OBS/vMix outputs, the PCR, the producer, the app's players and the studio's guests.
@@ -21,7 +21,7 @@ import { BRAND_EN } from "./site/runtime.js";
 
 const now = () => Date.now();
 const iso = (t = now()) => new Date(t).toISOString();
-const istDay = (t = now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+const istDay = (t = now()) => zoned(t).toISOString().slice(0, 10);
 const DEFAULT = {
   mode: "auto", program: null, preview: null, rundown: null,
   transition: { type: "mix", ms: 600 },
@@ -259,7 +259,7 @@ export class TvControl {
     const dev = ["mobile", "tablet", "desktop"].includes(m.dev) ? m.dev : "desktop", page = ["home", "watch", "app"].includes(m.page) ? m.page : "home";
     if (m.first === true) { add("tvv", ch); add("tvvdev", `${ch}:${dev}`); add("tvvpage", `${ch}:${page}`); }
     if (sec) {
-      const hr = new Date(t + 5.5 * 3600e3).getUTCHours();
+      const hr = zoned(t).getUTCHours();
       add("tvs", ch, sec); add("tvsound", `${ch}:on`, soundS); add("tvsound", `${ch}:off`, sec - soundS);
       add("tvhour", `${ch}:${hr}`, sec); add("tvdevs", `${ch}:${dev}`, sec); add("tvpages", `${ch}:${page}`, sec);
       // the kinds of item, and the items themselves (videos, AVO stories, explainers, ads)
@@ -269,7 +269,7 @@ export class TvControl {
       for (const it of items.slice(0, 6)) { const k = String(it?.k || ""), v = Math.max(0, Math.min(90, Math.round(Number(it?.s) || 0))); if (/^(video|avo|xpl|ad):[\w:-]{3,64}$/.test(k) && v) add("tvitem", `${ch}:${k}`, v); }
     }
     // how many are watching: the most at once in each five minutes, and in the day
-    const live = this.audNow().now, d = new Date(t + 5.5 * 3600e3), slot = `${String(d.getUTCHours()).padStart(2, "0")}:${String(Math.floor(d.getUTCMinutes() / 5) * 5).padStart(2, "0")}`;
+    const live = this.audNow().now, d = zoned(t), slot = `${String(d.getUTCHours()).padStart(2, "0")}:${String(Math.floor(d.getUTCMinutes() / 5) * 5).padStart(2, "0")}`;
     top("tvconc", `${ch}:${slot}`, live); top("tvpeak", ch, live);
     if (t - A.flushed >= 60e3) this.ctx.waitUntil(this.audFlush());
   }

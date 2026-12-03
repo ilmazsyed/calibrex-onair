@@ -19,7 +19,7 @@
 // weather, and Bengali Wikipedia's "on this day" page for আজকের দিনে (fetched once a day).
 import { sentencesIn } from "./sentences.js";
 import { labelsOf } from "./labels.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, zoned } from "./site/runtime.js";
 
 export const SEG_NAMES = { city: "শহরের খবর", kolkata10: "কলকাতা ১০", bangladesh: "বাংলাদেশ ডেস্ক", world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", entertainment: "বিনোদনের খবর", lifestyle: "জীবনধারা" };
 // Slots a (:08 and :38) and b (:22 and :52) rotate half-hour by half-hour; slot c follows the
@@ -58,7 +58,7 @@ const MONTHS = ["জানুয়ারি", "ফেব্রুয়ার�
 const bnNum = n => String(n).replace(/\d/g, d => BN[d]);
 const unwiki = t => String(t).replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g, "").replace(/\{\{[^{}]*\}\}/g, "").replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[https?:\S+\s([^\]]*)\]/g, "$1").replace(/'{2,}/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 async function onThisDay(env) {
-  const d = new Date(Date.now() + 5.5 * 3600e3), key = `otd:${d.toISOString().slice(5, 10)}`;
+  const d = zoned(), key = `otd:${d.toISOString().slice(5, 10)}`;
   const have = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first().catch(() => null);
   if (have) { try { const j = JSON.parse(have.value); if (j.y === d.getUTCFullYear() && (j.items.length || Date.now() - j.at < 6 * 3600e3)) return j.items; } catch { /* again */ } }
   let items = [];

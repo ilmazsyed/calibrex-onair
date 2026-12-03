@@ -11,7 +11,7 @@ import { STYLES, SHOT_TYPES, timeline, playExplainer, makeExplainerFile, xplHasY
 // (for the desk's own checks: ?rxdebug exposes the drawing engine)
 if (/[?&]rxdebug/.test(location.search)) window.__xpl = { loadAssets, film };
 import "./xpldesk.css";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, TZ } from "./site/runtime.js";
 
 const S = { grp: savedTab("xpl"),  list: [], cfg: {}, cur: null, dirty: false, media: [], orient: "h", pv: null, stories: null, form: { style: "politics", minutes: 2, sex: "f" } };
 const ago = t => { const h = (Date.now() - Date.parse(String(t).replace(" ", "T") + (/[zZ]$/.test(t) ? "" : "Z"))) / 3600e3; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
@@ -135,7 +135,7 @@ function drawEditor() {
       <div class="row xd-acts"><button class="btn green" id="eSave">Save</button>${x.voiceMode === "tts" ? `<button class="btn" id="eVoiceAll"${S.cfg.voice === false ? " disabled title=\"The newsreader's voice is not set up\"" : ""}>Voice every line</button>` : ""}
         <span class="xd-sep"></span><button class="btn" id="eDlH">Download TV (16:9)</button><button class="btn" id="eDlV">Download Shorts (9:16)</button>
         <span class="xd-sep"></span><button class="btn red" id="ePlay">Play on air now</button>
-        <button class="btn ${x.inRotation ? "green" : ""}" id="eRot" title="In rotation, the channels play it on their own, about once every 45 minutes on each screen">${x.inRotation ? `In rotation until ${new Date(x.rotationUntil).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} · take out` : "Put in rotation (24 h)"}</button>
+        <button class="btn ${x.inRotation ? "green" : ""}" id="eRot" title="In rotation, the channels play it on their own, about once every 45 minutes on each screen">${x.inRotation ? `In rotation until ${new Date(x.rotationUntil).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })} · take out` : "Put in rotation (24 h)"}</button>
         <span class="spacer" style="flex:1"></span><label class="chk"><input type="checkbox" id="eKeep" ${x.keep ? "checked" : ""}> Keep</label><button class="btn" id="eDel">Delete</button></div>
       <div class="xd-prog" hidden><i></i><span></span></div></section>
     <section class="xd-body">

@@ -9,7 +9,7 @@ export const LANGUAGES = {
   en: { name: "English", short: "EN", locale: "en-IN" },
   hi: { name: "हिन्दी", short: "हिं", locale: "hi-IN" }
 };
-import { SITE, pick, DEFAULT_LANG, SITE_LANGS, DESK_LIST, brandWords, BRAND_EN, fillBrand, brandPattern } from "./site/runtime.js";
+import { SITE, pick, DEFAULT_LANG, SITE_LANGS, DESK_LIST, brandWords, BRAND_EN, fillBrand, brandPattern, TZ } from "./site/runtime.js";
 export { DEFAULT_LANG };
 // The default language lives at the bare addresses; every other enabled language under /<code>.
 const PREFIX = new RegExp(`^/(${SITE_LANGS.filter(l => l !== DEFAULT_LANG).join("|") || "none"})(?=/|$)`);
@@ -69,7 +69,7 @@ export function ago(iso) {
   if (m < 1) return T.now;
   if (m < 60) return T.min(digits(m));
   if (m < 1440) return T.hour(digits(Math.floor(m / 60)));
-  return new Date(iso).toLocaleDateString(LOCALE, { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(LOCALE, { timeZone: TZ, day: "numeric", month: "short" });
 }
 const AGO = {
   en: { now: "just now", min: n => `${n} min ago`, hour: n => `${n} h ago` },

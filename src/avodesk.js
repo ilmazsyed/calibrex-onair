@@ -8,7 +8,7 @@ import "./tv.css";
 import { shell, api, toast, fail, esc, $, $$, fmt, istDay } from "./crshell.js";
 import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
-import { DESK_CATEGORIES, FIRST_DESK } from "./site/runtime.js";
+import { DESK_CATEGORIES, FIRST_DESK, TZ } from "./site/runtime.js";
 import { lightenVideo } from "./lightclip.js";
 import { libraryPicker } from "./libpick.js";
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within, ago } from "./deskgroups.js";
@@ -30,7 +30,7 @@ const MAX = 450, MAX_EDIT = 650;   // (about 30 and 45 seconds: an AVO's own pic
 // A story told without a single picture of its own (on air in motion graphics).
 const noPics = x => ["ready", "off"].includes(x.status) && !x.nImages;
 const maxFor = e => e && e.origin !== "manual" ? MAX_EDIT : MAX;
-const t = s => new Date(s).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+const t = s => new Date(s).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 
 // Pictures: uploaded (shrunk in the browser first) or linked.
 async function shrink(file) {
@@ -120,7 +120,7 @@ const VSAMPLE = "নমস্কার, রাষ্ট্রিক্স ২৪
 const V = { d: null, f: "", m: "", rate: 1.1, text: VSAMPLE, audio: null };
 async function loadVoice() { try { V.d = await api("/api/admin/tv/voice"); const pick = V.d.next || V.d.onAir; V.f ||= pick.f.split("-").pop(); V.m ||= pick.m.split("-").pop(); V.rate = V.d.next?.rate || 1.1; drawVoice(); } catch (e) { $(".ad-voice").innerHTML = `<p class="muted">${esc(e.message)}</p>`; } }
 function drawVoice() {
-  const d = V.d, nm = v => v.split("-").pop(), when = t => new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const d = V.d, nm = v => v.split("-").pop(), when = t => new Date(t).toLocaleString("en-GB", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   $(".ad-voice").innerHTML = `<h2>Newsreader voice</h2>
     <p class="muted" style="margin:0">On air now: <b data-no-tr>${esc(nm(d.onAir.f))}</b> (woman) and <b data-no-tr>${esc(nm(d.onAir.m))}</b> (man), pace <b data-no-tr>${d.onAir.rate}</b>.${d.next ? ` From ${esc(when(d.next.from))}: <b data-no-tr>${esc(nm(d.next.f))}</b> and <b data-no-tr>${esc(nm(d.next.m))}</b>, pace <b data-no-tr>${d.next.rate}</b>.` : ""}${d.enabled ? "" : " <span class='tag red'>The natural voice is not set up.</span>"}</p>
     <label class="stack" style="gap:4px"><small class="muted">Lines to hear</small><textarea id="vText" rows="3" data-no-tr>${esc(V.text)}</textarea></label>

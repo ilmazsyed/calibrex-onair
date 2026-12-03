@@ -7,6 +7,7 @@
 import { ytCall, ytReady } from "./youtube.js";
 import { control } from "./controlroom.js";
 import { marketForScreens } from "./markets.js";
+import { TZ } from "./site/runtime.js";
 
 const now = () => new Date().toISOString();
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -29,6 +30,7 @@ function siderealSun(ms) {
   return ((apparent - ayanamsa) % 360 + 360) % 360;
 }
 export function bangabda(t = Date.now()) {
+  // (the Bengali calendar is reckoned in India's time wherever the site is)
   const IST = 5.5 * 3600e3, dayStart = d => Math.floor((d + IST) / 864e5) * 864e5 - IST;   // 00:00 IST
   const start = dayStart(t), sign = d => Math.floor(siderealSun(d) / 30);
   const m = sign(start);
@@ -81,7 +83,7 @@ export async function weatherBrief(env) {
     u.searchParams.set("longitude", WX_PLACES.map(p => p[4]).join(","));
     u.searchParams.set("current", "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day");
     u.searchParams.set("daily", "temperature_2m_max,temperature_2m_min");
-    u.searchParams.set("timezone", "Asia/Kolkata"); u.searchParams.set("forecast_days", "1");
+    u.searchParams.set("timezone", TZ); u.searchParams.set("forecast_days", "1");
     const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
     const data = await r.json(), list = Array.isArray(data) ? data : [data];
     const places = WX_PLACES.map(([zone, en, bnName], i) => {
