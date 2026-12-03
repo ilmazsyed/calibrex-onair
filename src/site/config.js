@@ -79,6 +79,9 @@ export const DEFAULT_SITE = {
   url: "",
   languages: { default: "en", enabled: ["en", "bn", "hi"] },
   region: { country: "IN", timezone: "Asia/Kolkata", city: "" },
+  // Desks: a preset by slug (src/site/desks.js), or the customer's own: { slug, name, kind:
+  // "place"|"subject", keywords, and for the wire desk's filing (src/site/filing.js) level:
+  // "city"|"region"|"country"|"world"|"diaspora", within: <slug>, area: [place names], about }.
   desks: [
     { slug: "india", name: { en: "India", bn: "ভারত", hi: "भारत" } },
     { slug: "world", name: { en: "World", bn: "বিশ্ব", hi: "दुनिया" } },
@@ -115,7 +118,9 @@ export const DEFAULT_SITE = {
     country: "IN"
   },
   features: Object.fromEntries(Object.keys(FEATURES).map(k => [k, STYLES.tv.features.includes(k)])),
-  // House writing style for the wire desk, per language. Empty uses the core's plain default.
+  // House writing style per language, for the wire desk, briefs, explainers and the e-paper:
+  // { bn: "rules…" or ["rule", …], en: …, hi: … }. A language left out uses the plain default
+  // (src/site/writing.js).
   writing: {}
 };
 

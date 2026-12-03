@@ -1,10 +1,14 @@
 // A one-line Bengali title for a video, from its YouTube title and description: only the Bengali
 // words, with channel names, hashtags, links, English words and stock prefixes or suffixes
-// ("ব্রেকিং", "শর্টস", "রাষ্ট্রিক্স নিউজ" …) dropped. Used for the TV's "up next" card when the
+// ("ব্রেকিং", "শর্টস", the site's own names …) dropped. Used for the TV's "up next" card when the
 // wire desk has not written one yet.
 const BN = /[ঀ-৿]/g;
 const count = s => (String(s).match(BN) || []).length;
-const JUNK = /^(?:ব্রেকিং(?: নিউজ)?|এইমাত্র(?: পাওয়া খবর)?|বড় খবর|লাইভ|শর্টস|শর্ট|খবর|সংবাদ|রাষ্ট্রিক্স(?: নিউজ| টিভি| ২৪x৭)?|বাংলা খবর|আজকের খবর|দেখুন|ভিডিও|সাবস্ক্রাইব করুন)$/;
+import { BRAND_BN } from "./site/runtime.js";
+const escRe = t => String(t || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The site's Bengali names, as the channels write them in their titles.
+const OWN = [...new Set([BRAND_BN.name, BRAND_BN.short, BRAND_BN.tv, BRAND_BN.shorts].filter(Boolean))].map(escRe).join("|");
+const JUNK = new RegExp(`^(?:ব্রেকিং(?: নিউজ)?|এইমাত্র(?: পাওয়া খবর)?|বড় খবর|লাইভ|শর্টস|শর্ট|খবর|সংবাদ|${OWN ? `(?:${OWN})(?: নিউজ| টিভি| ২৪x৭)?|` : ""}বাংলা খবর|আজকের খবর|দেখুন|ভিডিও|সাবস্ক্রাইব করুন)$`);
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 export function tidyLine(s, max = 80) {
   let line = bnDigits(String(s || "")

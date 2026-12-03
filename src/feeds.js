@@ -36,7 +36,7 @@ const cdata = (s = "") => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
 export const plain = (s = "") => squash(decodeEntities(stripTags(cdata(s))));
 
 // The desks come from the site (src/site/desks.js: presets and the customer's own keywords).
-const DESK_SET = resolveDesks(SITE.desks);
+export const DESK_SET = resolveDesks(SITE.desks);
 const CAT = makeCategorizer(DESK_SET);
 export const DESKS = DESK_SET.map(d => d.category);
 export const PLACE_DESKS = DESK_SET.filter(d => d.kind === "place").map(d => d.category);

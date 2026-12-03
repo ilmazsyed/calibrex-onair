@@ -16,9 +16,9 @@ import { translateTexts } from "./mt.js";
 import { geminiJSON, BENGALI_STYLE } from "./wiredesk.js";
 import { sendPush } from "./push.js";
 import { ownerPush, ownerTelegram } from "./ownerbrief.js";
-import { writer } from "./writers.js";
+import { writer, DEFAULT_WRITER } from "./writers.js";
 import { bangabda, weather } from "./extras.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, siteCity } from "./site/runtime.js";
 
 const IST = 5.5 * 3600e3, DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
 export const SLOTS = { morning: 7, evening: 17 };
@@ -69,7 +69,7 @@ async function mediaOf(env, a) {
 }
 const firstLine = t => clean(String(t || "").replace(/<[^>]+>/g, " "), 600).split(/(?<=[।.!?])\s/)[0] || "";
 async function articleItem(env, a, from = "") {
-  return { ref: `a:${a.id}`, byline: a.kind === "article" && a.writer && a.writer !== "rashtrix-desk" ? clean(writer(a.writer)?.name, 120) : "", title: clean(a.title, 240), dek: clean(a.dek, 360) || firstLine(a.body), desk: a.category || "", slug: a.slug, kind: a.kind || "article", at: a.published_at, from, page: pageOf(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`), media: await mediaOf(env, a), pri: bulletinRank(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`) };
+  return { ref: `a:${a.id}`, byline: a.kind === "article" && a.writer && a.writer !== DEFAULT_WRITER ? clean(writer(a.writer)?.name, 120) : "", title: clean(a.title, 240), dek: clean(a.dek, 360) || firstLine(a.body), desk: a.category || "", slug: a.slug, kind: a.kind || "article", at: a.published_at, from, page: pageOf(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`), media: await mediaOf(env, a), pri: bulletinRank(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`) };
 }
 function poolCard(p) {
   const c = J(p.content, {});
@@ -109,7 +109,7 @@ function layout(items, lead = "") {
 }
 async function horoscope(env, day, slot) {
   const schema = { type: "OBJECT", properties: { signs: { type: "ARRAY", items: { type: "OBJECT", properties: { bn: { type: "STRING" }, en: { type: "STRING" }, hi: { type: "STRING" } }, required: ["bn", "en", "hi"] } } }, required: ["signs"] };
-  const system = `You write a newspaper's daily horoscope column for ${BRAND_EN.name} (Kolkata), in Bengali, English and Hindi; the three say the same thing. Twelve signs in order: Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces. For each, two short sentences (about 25 words) of gentle, warm, everyday guidance (work, money, family, health, a lucky colour or number); never frightening, never a medical or financial instruction.\n\n${BENGALI_STYLE}`;
+  const system = `You write a newspaper's daily horoscope column for ${BRAND_EN.name}${siteCity("en") ? ` (${siteCity("en")})` : ""}, in Bengali, English and Hindi; the three say the same thing. Twelve signs in order: Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces. For each, two short sentences (about 25 words) of gentle, warm, everyday guidance (work, money, family, health, a lucky colour or number); never frightening, never a medical or financial instruction.\n\n${BENGALI_STYLE}`;
   try { const r = await geminiJSON(env, system, `The ${slot === "morning" ? "morning" : "evening"} edition of ${day}. Write the twelve signs.`, schema); const s = (r?.signs || []).slice(0, 12); if (s.length === 12) return { bn: s.map(x => clean(x.bn, 400)), en: s.map(x => clean(x.en, 400)), hi: s.map(x => clean(x.hi, 400)) }; } catch { /* none today */ }
   return {};
 }

@@ -1,6 +1,6 @@
 // The owner's Desk Brief: five times a day (11:00, 14:00, 17:00, 19:00 and 21:00, India time) the
 // owner gets the channel's major news as a push notification on their own devices and on Telegram:
-// West Bengal politics (with Kolkata's), India's politics, the world, and the big developing
+// the home state's politics (with its city's), the country's politics, the world, and the big developing
 // stories. Fifteen minutes before each brief a draft is ready in the app (/mybrief) for the owner
 // to pick from; if they have not picked by the brief's time it goes out as the desk chose. Between
 // briefs, a big story (one on the owner's follow list, or a major political or world story many
@@ -10,11 +10,14 @@
 // TELEGRAM_BOT_TOKEN; the owner connects their chat from /mybrief (a one-time code).
 import { sendPush } from "./push.js";
 import { bulletinRank, deskKey } from "./labels.js";
+import { BRAND_BN, SITE_HOST } from "./site/runtime.js";
+
+const BRIEF_NAME = `${BRAND_BN.short} ডেস্ক ব্রিফ`;
 
 export const BRIEF_HOURS = [11, 14, 17, 19, 21];
 const IST = 5.5 * 3600e3;
 const DEFAULT_RULES = { counts: { wb: 3, in: 3, world: 3, dev: 4 }, follow: [], mute: [] };
-const SECTIONS = { wb: "পশ্চিমবঙ্গের রাজনীতি", in: "দেশের রাজনীতি", world: "বিশ্ব", dev: "যে খবর এগোচ্ছে" };
+const SECTIONS = { wb: "রাজ্যের রাজনীতি", in: "দেশের রাজনীতি", world: "বিশ্ব", dev: "যে খবর এগোচ্ছে" };
 const get = async (env, key, d) => { const r = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first().catch(() => null); try { return r ? JSON.parse(r.value) : d; } catch { return d; } };
 const put = (env, key, v) => env.DB.prepare("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key, JSON.stringify(v)).run();
 const bn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
@@ -22,7 +25,7 @@ const part = h => h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 
 const tta = n => n === 2 ? "টো" : n === 3 || n === 4 ? "টে" : "টা";
 export const slotLabel = h => `${part(h)} ${bn(h % 12 || 12)}${tta(h % 12 || 12)}`;
 const esc = s => String(s || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-const site = env => String(env.SITE_URL || "https://rashtrix.live").replace(/\/$/, "");
+const site = env => String(env.SITE_URL || (SITE_HOST ? `https://${SITE_HOST}` : "")).replace(/\/$/, "");
 
 export async function briefRules(env) {
   const r = await get(env, "brief:rules", {});
@@ -77,7 +80,7 @@ export async function ownerPush(env, { title, body = "", url = "/mybrief" }) {
   await put(env, "owner_alert", { title: String(title).slice(0, 140), body: String(body).slice(0, 240), url, at: new Date().toISOString() });
   const u = await ownerUser(env); if (!u) return 0;
   const { results } = await env.DB.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id=? LIMIT 10").bind(u.id).all().catch(() => ({ results: [] }));
-  const subject = env.SITE_URL || "mailto:alerts@rashtrix.invalid";
+  const subject = env.SITE_URL || (SITE_HOST ? `https://${SITE_HOST}` : "mailto:alerts@example.invalid");
   const out = await Promise.all(results.map(s => sendPush(env, s.endpoint, subject)));
   return out.filter(x => x === "ok").length;
 }
@@ -98,7 +101,7 @@ export async function telegramConnect(env, origin) {
   return { ready: true, link: `https://t.me/${me.result.username}?start=${code}`, bot: me.result.username };
 }
 async function hookSecret(env) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`rashtrix-tg|${env.TELEGRAM_BOT_TOKEN}`));
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`onair-tg|${env.TELEGRAM_BOT_TOKEN}`));
   return [...new Uint8Array(d)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 export async function telegramHook(request, env) {
@@ -108,14 +111,14 @@ export async function telegramHook(request, env) {
   if (code && pending && code === pending.code && Date.now() - pending.at < 30 * 60e3) {
     await put(env, "tg:chat", { id: m.chat.id, name: m.chat.first_name || m.chat.username || "", at: new Date().toISOString() });
     await put(env, "tg:code", null);
-    await tg(env, "sendMessage", { chat_id: m.chat.id, text: "রাষ্ট্রিক্স ডেস্ক ব্রিফ এখানে আসবে: সকাল ১১টা, দুপুর ২টো, বিকেল ৫টা, সন্ধ্যা ৭টা আর রাত ৯টা। বড় খবর এলে সঙ্গে সঙ্গে।" });
+    await tg(env, "sendMessage", { chat_id: m.chat.id, text: `${BRIEF_NAME} এখানে আসবে: সকাল ১১টা, দুপুর ২টো, বিকেল ৫টা, সন্ধ্যা ৭টা আর রাত ৯টা। বড় খবর এলে সঙ্গে সঙ্গে।` });
   }
   return new Response("ok");
 }
 
 // The brief as Telegram reads it, and as the push says it.
 function briefText(env, slotH, items, mode) {
-  const lines = [`<b>রাষ্ট্রিক্স ডেস্ক ব্রিফ · ${slotLabel(slotH)}</b>${mode === "picked" ? " · আপনার বাছাই" : ""}`];
+  const lines = [`<b>${BRIEF_NAME} · ${slotLabel(slotH)}</b>${mode === "picked" ? " · আপনার বাছাই" : ""}`];
   for (const sec of Object.keys(SECTIONS)) {
     const xs = items.filter(x => x.sec === sec); if (!xs.length) continue;
     lines.push("", `<b>${SECTIONS[sec]}</b>`);
@@ -166,7 +169,7 @@ export async function sendBrief(env, atMs, h, draft) {
   const slot = new Date(atMs).toISOString();
   await put(env, "brief:sent", [{ slot, h, at: new Date().toISOString(), mode, items }, ...sent].slice(0, 15));
   const top = items.slice(0, 2).map(x => x.title).join(" · ");
-  await ownerPush(env, { title: `রাষ্ট্রিক্স ডেস্ক ব্রিফ · ${slotLabel(h)}`, body: top || "এই সময়ে নতুন বড় খবর নেই।", url: "/mybrief" });
+  await ownerPush(env, { title: `${BRIEF_NAME} · ${slotLabel(h)}`, body: top || "এই সময়ে নতুন বড় খবর নেই।", url: "/mybrief" });
   await ownerTelegram(env, briefText(env, h, items, mode));
   return { items: items.length, mode };
 }

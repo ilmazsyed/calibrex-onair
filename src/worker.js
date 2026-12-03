@@ -1,7 +1,7 @@
 import { itemScene } from "./scenes.js";
 import { cached, categorize, DESKS } from "./feeds.js";
 import { bulletinRank } from "./labels.js";
-import { runWireDesk, wireDeskReport, saveWireSettings, wireSettings, fetchSources, groupItems, writeJob, quota, videoHeadlines, refileSubjects, refileKolkata, refileProbashi } from "./wiredesk.js";
+import { runWireDesk, wireDeskReport, saveWireSettings, wireSettings, fetchSources, groupItems, writeJob, quota, videoHeadlines, refileSubjects } from "./wiredesk.js";
 import { syncWixFeed, backfillWix, wixStatus, restartWixBackfill } from "./wix.js";
 import m0001 from "../migrations/0001_init.sql";
 import m0002 from "../migrations/0002_platform_modules.sql";
@@ -58,7 +58,7 @@ import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAd
 import { marketBrief } from "./markets.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
-import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX } from "./site/runtime.js";
+import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES } from "./site/runtime.js";
 const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
 import { handleControlRoom, control as ctlCommand } from "./controlroom.js";
 import { serveClip, clipHousekeeping } from "./clips.js";
@@ -1202,7 +1202,7 @@ async function api(request, env, ctx) {
         else {
           const name = String(b.name || "").trim().slice(0, 80), feed = httpsUrl(b.feedUrl || b.feed_url || "") || (/^http:\/\//.test(b.feedUrl || "") ? String(b.feedUrl).trim().slice(0, 1500) : "");
           const lang = LANGS.includes(b.lang) ? b.lang : DEFAULT_LANG, active = b.active === false ? 0 : 1;
-          const desk = b.desk === "Probashi Bangali" ? "Probashi Bangali" : "";
+          const desk = DESK_CATEGORIES.includes(b.desk) ? b.desk : "";
           if (request.method === "POST") {
             if (name.length < 2 || !feed) return err("Give the outlet’s name and its RSS feed address.");
             await env.DB.prepare("INSERT INTO wire_sources (id,name,feed_url,lang,active,notes,desk) VALUES (?,?,?,?,?,?,?)").bind(randomId(), name, feed, lang, active, String(b.notes || "").slice(0, 300), desk).run();
@@ -2050,8 +2050,6 @@ async function scheduled(env) {
   // The wire desk (approved sources → rewrites and briefs) and the Wix import (rashtrix.live).
   await step("wire desk", () => runWireDesk(env, { onAlert: a => storyAlert(env, null, null, { ...a, status: "published", kind: "rewrite", published_at: new Date().toISOString() }) }));
   await step("subject desks", () => refileSubjects(env));
-  await step("Kolkata desk", () => refileKolkata(env));
-  await step("Probashi desk", () => refileProbashi(env));
   await step("content library", () => libraryPurge(env));
   await step("wix feed", () => syncWixFeed(env));
   await step("wix backfill", () => backfillWix(env));

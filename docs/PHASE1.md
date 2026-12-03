@@ -31,34 +31,41 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
 - **`wrangler.toml`** is a neutral template.
 - **Brand guard** in the build, and **tests** for the site layer (`npm test`), both in CI.
 
+- **TV graphics, share cards and e-paper**: the jackets, bugs, breaking cards, share cards and the
+  e-paper masthead use the site's badge, promo picture, jacket strip, colours and fonts.
+- **Wire desk**: its filing (`src/site/filing.js`) is built from the site's desks: subject desks
+  by beat; place desks by level (city, region, country, world, diaspora), the desk each lies
+  within and the place names in its area. The Bengal pack files exactly as Rashtrix did (tested).
+  A source can be tied to any desk. The house style comes from `site.writing`
+  (`src/site/writing.js`), with plain defaults that name no publication. Rashtrix's own Bengali
+  style moves into its site configuration when Rashtrix moves onto OnAir (Phase 5).
+- **Bylines**: the news desk and wire desk (`news-desk`, `wire-desk`) take their names, city,
+  coverage and links from the site.
+
 Checked: the app builds; the Worker bundles with exactly one site slot; the demo site and a test
 customer ("Lagos Live": green palette, other fonts, English only, its own desks) both render with
 no Rashtrix or Raisina Wire text on the home, desk, about, legal, watch and e-paper pages.
 
 ## Left to do
 
-Run `node scripts/brandguard.mjs --list` for the exact lines. 229 marks in 56 files when this was
-written. By area:
+Run `node scripts/brandguard.mjs --list` for the exact lines. 97 marks in 37 files when this was
+written (from 229 in 56). By area:
 
-1. **TV graphics** (`src/engine.js`, `src/tv.css`, `src/oap.js`, `src/tvchannel.js`,
-   `src/bulletinimg.js`, `src/bulletinvoice.js`): the jackets, bugs, breaking cards and bulletin
-   pictures still use Rashtrix logo images (`/brand/logo*.webp`, `/brand/jacket-strip.webp`,
-   `/brand/studio-*.webp`), which are gone. They must use the customer's logo, and in Phase 2 the
-   on-air look chosen in the site.
-2. **Share cards** (`src/ogcard-html.js`, `src/ogcard.js`): the story and site cards are drawn with
-   Rashtrix's layout and marks.
-3. **E-paper** (`src/epaperview.js`, `src/epaperview.css`, `epaper.html`): the mastheads
-   (`/brand/mh-*.webp`, the crest) and the paper's name.
-4. **Wire desk** (`src/wiredesk.js`, `src/ownerbrief.js`, `src/bnline.js`): the prompts name
-   Rashtrix and hold its Bengali house style (`BENGALI_STYLE`), and the place model is Bengal's
-   (city, state, diaspora). The style must come from `site.writing`, and the place model from the
-   site's desks.
-5. **Writers and desks** (`src/writers.js`): the built-in desk bylines.
+1. **Desk names in code**: `src/seo.js`, `src/avo.js`, `src/engine.js` and `src/labels.js` still
+   name the Bengal desks (Kolkata, West Bengal, Probashi Bangali) for headings and bulletin order.
+   They must read the desks' levels instead.
+2. **TV on-air text language**: the TV's on-air words are Bengali; they must follow the site's
+   default language. The owner's Desk Brief (`src/ownerbrief.js`) is Bengali only too.
+3. **Wire desk languages**: the desk writes Bengali, English and Hindi in one call; it must write
+   the site's languages.
+4. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
+5. **Built-in desk bylines' photos**: they use the app icon.
 6. **Ads** (`src/ads.js`, `src/adsdesk.js`): the house ad.
 7. **Time zone**: 14 files use `Asia/Kolkata` (and IST arithmetic for schedules). They must use
    `site.region.timezone`.
 8. **Weather and the Bengali calendar** in the ticker and the masthead (`src/main.js`): Kolkata's
-   weather, বঙ্গাব্দ. They must follow the site's city and languages.
+   weather, বঙ্গাব্দ, and the Worker's weather cities (`WXS` in `src/worker.js`). They must follow the
+   site's city and languages.
 9. **Feature switches**: `site.features` is read for the About page only. Routes, crons, menus and
    control-room screens must respect it (for example no TV pages, no TV cron and no TV menu
    when both channels are off).

@@ -25,8 +25,10 @@ export const MARKS = [
 ];
 
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".wrangler"]);
-// This file and the baseline name the marks on purpose; the OnAir docs describe where the core came from.
-const SKIP_FILES = new Set(["scripts/brandguard.mjs", "scripts/brandguard-baseline.json", "tests/site.test.mjs", ".github/workflows/build-check.yml", "README.md", "CLAUDE.md", "docs/ONAIR.md", "docs/PHASE1.md"]);
+// This file, the baseline and the tests (which check the marks are absent) name the marks on purpose;
+// the OnAir docs describe where the core came from.
+const SKIP_DIR_PREFIXES = ["tests/"];
+const SKIP_FILES = new Set(["scripts/brandguard.mjs", "scripts/brandguard-baseline.json", ".github/workflows/build-check.yml", "README.md", "CLAUDE.md", "docs/ONAIR.md", "docs/PHASE1.md"]);
 const TEXT = /\.(m?js|css|html|json|webmanifest|toml|sql|md|txt|sh|yml|yaml|svg|_headers)$|(^|\/)(Caddyfile|Dockerfile|_headers)$/;
 
 function walk(dir) {
@@ -41,7 +43,7 @@ export function scan() {
   const counts = {}, lines = {};
   for (const abs of walk(ROOT)) {
     const file = relative(ROOT, abs).split("\\").join("/");
-    if (SKIP_FILES.has(file) || !TEXT.test(file)) continue;
+    if (SKIP_FILES.has(file) || SKIP_DIR_PREFIXES.some(p => file.startsWith(p)) || !TEXT.test(file)) continue;
     const text = readFileSync(abs, "utf8");
     let n = 0;
     for (const re of MARKS) n += (text.match(re) || []).length;

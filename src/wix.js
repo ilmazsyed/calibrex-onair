@@ -82,7 +82,7 @@ async function savePost(env, versions) {
   const at = now();
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO articles (id,slug,kind,title,dek,topic,tags,body,category,status,writer,published_at,image_url,lang,origin,origin_ref,text_hash,created_at,updated_at,alert_state)
-      VALUES (?,?,'article',?,?,?,?,?,?,'published','rashtrix-desk',?,?,?,'wix',?,?,?,?,'sent')`).bind(aid, slug, row.title, row.dek, desk, tags, row.body, desk, new Date(publishedAt).toISOString(), image, main.lang, ref, ver, at, at),
+      VALUES (?,?,'article',?,?,?,?,?,?,'published','news-desk',?,?,?,'wix',?,?,?,?,'sent')`).bind(aid, slug, row.title, row.dek, desk, tags, row.body, desk, new Date(publishedAt).toISOString(), image, main.lang, ref, ver, at, at),
     ...Object.values(by).filter(v => v !== main).map(v => tr(aid, v)),
     env.DB.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)").bind(`wix_seen:${aid}`, at)
   ]);
