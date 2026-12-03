@@ -58,6 +58,8 @@ import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAd
 import { marketBrief } from "./markets.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
+import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX } from "./site/runtime.js";
+const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
 import { handleControlRoom, control as ctlCommand } from "./controlroom.js";
 import { serveClip, clipHousekeeping } from "./clips.js";
 import { progPlayed, handleProgs, progHousekeeping } from "./progs.js";
@@ -76,6 +78,7 @@ import { CHANNELS, tvSettings, saveTvSettings, newOutputKey, setBreaking, tvStat
 import { parseYouTubeRef, refreshSources, refreshSource, playlistTitle, ytUsage, ytReady, addChannelSource, ownChannel, ownerOf, NOT_OWN } from "./youtube.js";
 import { setGuestWriters, isBuiltIn } from "./writers.js";
 import { recordEvent, audienceReport, countPush } from "./audience.js";
+import { BRAND_EN } from "./site/runtime.js";
 import { tvAudienceReport, tvLive } from "./tvaudience.js";
 import { handleTts } from "./tts.js";
 import { ARTICLE_COLS, toArticle, listPublished, getBySlug, splitTags, tagSlug, isPublic, textHash, WRITERS, DEFAULT_WRITER, shownIn } from "./store.js";
@@ -167,11 +170,11 @@ async function refreshWriters(env, force = false) {
 // OAuth 2.1 for external MCP clients. The legacy PUBLISH_TOKEN remains independent.
 const oauthB64url = bytes => b64(bytes).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
 const oauthRandom = (n=32) => oauthB64url(crypto.getRandomValues(new Uint8Array(n)));
-const oauthHtml = body => new Response("<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Rashtrix authorisation</title><style>body{margin:0;background:#0b1220;color:#eef2f7;font:16px system-ui;display:grid;min-height:100vh;place-items:center}.panel{width:min(440px,calc(100% - 40px));padding:30px;border:1px solid #344154;border-radius:18px;background:#111c2d;box-sizing:border-box}h1{font-size:24px}p{color:#bac7d8;line-height:1.5}input{box-sizing:border-box;width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #526176;background:#0b1220;color:white}button{width:100%;padding:14px;border:0;border-radius:8px;background:#c49a48;color:#111;font-weight:700;font-size:16px;cursor:pointer}</style></head><body><main class=panel>"+body+"</main></body></html>",{headers:{"content-type":"text/html;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}});
+const oauthHtml = body => new Response(`<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>${BRAND_EN.short} authorisation</title><style>body{margin:0;background:#0b1220;color:#eef2f7;font:16px system-ui;display:grid;min-height:100vh;place-items:center}.panel{width:min(440px,calc(100% - 40px));padding:30px;border:1px solid #344154;border-radius:18px;background:#111c2d;box-sizing:border-box}h1{font-size:24px}p{color:#bac7d8;line-height:1.5}input{box-sizing:border-box;width:100%;padding:13px;margin:7px 0 14px;border-radius:8px;border:1px solid #526176;background:#0b1220;color:white}button{width:100%;padding:14px;border:0;border-radius:8px;background:#c49a48;color:#111;font-weight:700;font-size:16px;cursor:pointer}</style></head><body><main class=panel>`+body+"</main></body></html>",{headers:{"content-type":"text/html;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}});
 const oauthMeta = origin => ({issuer:origin,authorization_endpoint:origin+"/oauth/authorize",token_endpoint:origin+"/oauth/token",registration_endpoint:origin+"/oauth/register",response_types_supported:["code"],grant_types_supported:["authorization_code","refresh_token"],code_challenge_methods_supported:["S256"],token_endpoint_auth_methods_supported:["none"],scopes_supported:["mcp:tools"]});
 async function oauthUser(env,email,password) {
  const row=await env.DB.prepare("SELECT id,email,display_name,role,password_hash FROM users WHERE email=?").bind(email).first();
- if(await isAdminLogin(env,email,password)){const hash=await passwordHash(password,oauthRandom(16));if(row)await env.DB.prepare("UPDATE users SET role='admin',password_hash=? WHERE id=?").bind(hash,row.id).run();else await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash,role) VALUES (?,?,?,?,'admin')").bind(randomId(),email,"Rashtrix Administrator",hash).run();return await env.DB.prepare("SELECT id,email,display_name,role FROM users WHERE email=?").bind(email).first();}
+ if(await isAdminLogin(env,email,password)){const hash=await passwordHash(password,oauthRandom(16));if(row)await env.DB.prepare("UPDATE users SET role='admin',password_hash=? WHERE id=?").bind(hash,row.id).run();else await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash,role) VALUES (?,?,?,?,'admin')").bind(randomId(),email,`${BRAND_EN.short} Administrator`,hash).run();return await env.DB.prepare("SELECT id,email,display_name,role FROM users WHERE email=?").bind(email).first();}
  if(!row || !(await verifyPassword(password,row.password_hash)) || !["admin","editor"].includes(row.role))return null;return row;
 }
 async function oauthHandle(request,env) {
@@ -188,7 +191,7 @@ async function oauthHandle(request,env) {
   const p=u.searchParams,client=await env.DB.prepare("SELECT * FROM oauth_clients WHERE client_id=?").bind(p.get("client_id")||"").first(),redirect=p.get("redirect_uri")||"",resource=p.get("resource")||origin+"/mcp";let allowed=[];try{allowed=JSON.parse(client?.redirect_uris||"[]")}catch{}
   if(!client||!allowed.includes(redirect)||p.get("response_type")!=="code"||p.get("code_challenge_method")!=="S256"||!/^[A-Za-z0-9_-]{43,128}$/.test(p.get("code_challenge")||"")||resource!==origin+"/mcp"||!p.get("state"))return err("Invalid OAuth authorization request.",400);
   const fields=["client_id","redirect_uri","response_type","code_challenge","code_challenge_method","state","scope","resource"].map(k=>"<input type=hidden name='"+k+"' value='"+String(p.get(k)||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;")+"'>").join("");
-  return oauthHtml("<h1>Connect Rashtrix</h1><p>"+client.client_name.replace(/[&<>"]/g,"") +" is requesting access to Rashtrix editorial tools. Sign in with your staff account and approve to continue.</p><form method=post action=/oauth/authorize>"+fields+"<label>Email</label><input name=email type=email autocomplete=username required><label>Password</label><input name=password type=password autocomplete=current-password required><label><input style='width:auto' type=checkbox name=approve value=yes required> I approve access to Rashtrix publishing tools.</label><button>Approve and connect</button></form><p>Access is revocable. Your existing Claude publishing token is not changed.</p>");
+  return oauthHtml(`<h1>Connect ${BRAND_EN.short}</h1><p>`+client.client_name.replace(/[&<>"]/g,"") +` is requesting access to ${BRAND_EN.short} editorial tools. Sign in with your staff account and approve to continue.</p><form method=post action=/oauth/authorize>`+fields+`<label>Email</label><input name=email type=email autocomplete=username required><label>Password</label><input name=password type=password autocomplete=current-password required><label><input style='width:auto' type=checkbox name=approve value=yes required> I approve access to ${BRAND_EN.short} publishing tools.</label><button>Approve and connect</button></form><p>Access is revocable. Your existing Claude publishing token is not changed.</p>`);
  }
  if(path==="/oauth/authorize"&&request.method==="POST"){
   const p=await request.formData(),get=k=>String(p.get(k)||""),client=await env.DB.prepare("SELECT * FROM oauth_clients WHERE client_id=?").bind(get("client_id")).first();let redirects=[];try{redirects=JSON.parse(client?.redirect_uris||"[]")}catch{}
@@ -233,7 +236,7 @@ async function publisherUser(request, env) {
   if (secret.length >= 24 && adminEmail(env) && (await sha256(bearer)) === (await sha256(secret))) {
     const find = () => env.DB.prepare("SELECT id,email,display_name,role FROM users WHERE email=?").bind(adminEmail(env)).first();
     let row = await find();
-    if (!row) { await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash,role) VALUES (?,?,?,?,'admin')").bind(randomId(), adminEmail(env), "Rashtrix Administrator", "").run(); row = await find(); }
+    if (!row) { await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash,role) VALUES (?,?,?,?,'admin')").bind(randomId(), adminEmail(env), `${BRAND_EN.short} Administrator`, "").run(); row = await find(); }
     return { ...row, role: "admin" };
   }
   const token = await env.DB.prepare("SELECT users.id,users.email,users.display_name,users.role FROM oauth_access_tokens JOIN users ON users.id=oauth_access_tokens.user_id WHERE oauth_access_tokens.token_hash=? AND oauth_access_tokens.expires_at>? AND oauth_access_tokens.resource=?").bind(await sha256(bearer), Math.floor(Date.now()/1000), new URL(request.url).origin + "/mcp").first();
@@ -263,7 +266,7 @@ const imageRef = v => { const s = String(v || "").trim().slice(0, 1500); return 
 const STORY_KINDS = ["article", "rewrite", "brief"];
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const kindValue = v => STORY_KINDS.includes(v) ? v : "article";
-const langValue = v => LANGS.includes(v) ? v : "bn";
+const langValue = v => LANGS.includes(v) ? v : DEFAULT_LANG;
 const writerKey = v => WRITERS.some(w => w.key === v) ? v : DEFAULT_WRITER;
 const tagsValue = v => splitTags(Array.isArray(v) ? v.join(",") : v).map(t => t.slice(0, 40)).join(",");
 const truthy = v => v === true || v === "on" || v === "true" || v === "1";
@@ -335,7 +338,7 @@ const hideSource = ({ sourceUrl, ...a }) => a;
 
 /* ---------- Languages ---------- */
 // ?lang=bn|en|hi; Bengali when absent.
-const reqLang = url => { const l = url.searchParams.get("lang"); return isLang(l) ? l : "bn"; };
+const reqLang = url => { const l = url.searchParams.get("lang"); return isLang(l) ? l : DEFAULT_LANG; };
 // Live coverage written in English, machine-translated for Bengali and Hindi readers.
 async function mtLive(env, lang, item, updates) {
   if (lang === "en" || !mtReady(env)) return;
@@ -376,7 +379,7 @@ async function mtWarm(env) {
 }
 
 const MCP_TOOLS = [
-  { name:"publisher_health", description:"Check public Rashtrix API health.", inputSchema:{type:"object",properties:{}} },
+  { name:"publisher_health", description:`Check public ${BRAND_EN.short} API health.`, inputSchema:{type:"object",properties:{}} },
   { name:"list_articles", description:"List stories (articles, wire rewrites and briefs) in the editorial system.", inputSchema:{type:"object",properties:{}} },
   { name:"create_article_draft", description:"Create a story as a draft. Never publishes or sends alerts. Write it in Bengali (lang bn) unless told otherwise.", inputSchema:{type:"object",required:["title","body"],properties:{kind:{type:"string",enum:["article","rewrite","brief"]},lang:{type:"string",enum:["bn","en","hi"]},title:{type:"string"},dek:{type:"string"},topic:{type:"string"},category:{type:"string"},tags:{type:"array",items:{type:"string"}},writer:{type:"string"},body:{type:"string"},sourceUrl:{type:"string"},imageUrl:{type:"string"},heroUrl:{type:"string"},heroCaption:{type:"string"},videoUrl:{type:"string"}}} },
   { name:"update_article", description:"Update an existing article. Publishing requires explicit editor approval; notify remains false.", inputSchema:{type:"object",required:["id","changes"],properties:{id:{type:"string"},changes:{type:"object"}}} },
@@ -395,7 +398,7 @@ const MCP_TOOLS = [
 ];
 async function handleMcp(request, env, ctx) {
   const url = new URL(request.url);
-  if (request.method === "GET") return new Response("Rashtrix MCP endpoint. Use Streamable HTTP POST.", {status:405,headers:{"content-type":"text/plain","allow":"POST, OPTIONS"}});
+  if (request.method === "GET") return new Response(`${BRAND_EN.short} MCP endpoint. Use Streamable HTTP POST.`, {status:405,headers:{"content-type":"text/plain","allow":"POST, OPTIONS"}});
   if (request.method !== "POST") return new Response("Method not allowed",{status:405});
   const user = await currentUser(request, env);
   if (!isStaff(user)) return json({error:"Publisher authentication required."},401,{"cache-control":"no-store","www-authenticate":'Bearer resource_metadata="' + url.origin + '/.well-known/oauth-protected-resource/mcp", scope="mcp:tools"'});
@@ -455,7 +458,7 @@ async function api(request, env, ctx) {
   if (url.pathname === "/api/health") {
     // ?wire=1 adds the wire desk's state: counts, the day's model calls and the commonest recent
     // error (quoted text and links stripped), so its health can be seen without signing in.
-    const out = { ok: true, service: "Rashtrix API", time: new Date().toISOString(), database: Boolean(env.DB) };
+    const out = { ok: true, service: `${BRAND_EN.short} API`, time: new Date().toISOString(), database: Boolean(env.DB) };
     // ?tv=1 adds each TV source's state (which channel, how many videos, the last refresh and
     // error) and the day's YouTube units, so a source that brings no videos can be seen.
     if (url.searchParams.get("tv") && env.DB) {
@@ -480,7 +483,7 @@ async function api(request, env, ctx) {
   }
 
   if (url.pathname === "/api/config") {
-    return json({ appName: env.APP_NAME || "Rashtrix 24×7 News", siteUrl: env.SITE_URL || "", youtubeUrl: env.YOUTUBE_URL || "", facebookUrl: env.FACEBOOK_URL || "", registrationEnabled: Boolean(env.DB) });
+    return json({ appName: SITE.name.en, siteUrl: env.SITE_URL || SITE.url || "", youtubeUrl: SITE.social.youtube || "", facebookUrl: SITE.social.facebook || "", registrationEnabled: Boolean(env.DB) });
   }
 
   if (!env.DB) return err("Database is not configured. Add a D1 binding before using account and publishing features.", 503);
@@ -514,7 +517,7 @@ async function api(request, env, ctx) {
       // The secret is the source of truth: create the admin account on first sign-in, keep it admin afterwards.
       const hash = await passwordHash(password, b64(crypto.getRandomValues(new Uint8Array(16))));
       if (row) await env.DB.prepare("UPDATE users SET role='admin', password_hash=? WHERE id=?").bind(hash,row.id).run();
-      else await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash,role) VALUES (?,?,?,?,'admin')").bind(randomId(),email,"Rashtrix Administrator",hash).run();
+      else await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash,role) VALUES (?,?,?,?,'admin')").bind(randomId(),email,`${BRAND_EN.short} Administrator`,hash).run();
       row = await env.DB.prepare("SELECT id,email,display_name,role,password_hash FROM users WHERE email=?").bind(email).first();
     } else if (!row || !(await verifyPassword(password, row.password_hash))) { await recordLoginFailure(env, keys); return err("Email or password is incorrect.", 401); }
     await clearLoginFailures(env, keys);
@@ -1063,7 +1066,7 @@ async function api(request, env, ctx) {
     if (action === "lang") {
       // Hide the story in one language's edition, or show it there again. Its own language stays.
       const l = String(b.lang || "");
-      if (!LANGS.includes(l) || l === (c.lang || "bn")) return err("That language cannot be changed for this story.");
+      if (!LANGS.includes(l) || l === (c.lang || DEFAULT_LANG)) return err("That language cannot be changed for this story.");
       const set = new Set(String(c.hidden_langs || "").split(",").filter(Boolean));
       b.hide ? set.add(l) : set.delete(l);
       await env.DB.prepare("UPDATE articles SET hidden_langs=?, updated_at=? WHERE id=?").bind([...set].join(","), at, c.id).run();
@@ -1198,7 +1201,7 @@ async function api(request, env, ctx) {
         if (request.method === "DELETE") await env.DB.prepare("DELETE FROM wire_sources WHERE id=?").bind(sid).run();
         else {
           const name = String(b.name || "").trim().slice(0, 80), feed = httpsUrl(b.feedUrl || b.feed_url || "") || (/^http:\/\//.test(b.feedUrl || "") ? String(b.feedUrl).trim().slice(0, 1500) : "");
-          const lang = ["bn", "en", "hi"].includes(b.lang) ? b.lang : "bn", active = b.active === false ? 0 : 1;
+          const lang = LANGS.includes(b.lang) ? b.lang : DEFAULT_LANG, active = b.active === false ? 0 : 1;
           const desk = b.desk === "Probashi Bangali" ? "Probashi Bangali" : "";
           if (request.method === "POST") {
             if (name.length < 2 || !feed) return err("Give the outlet’s name and its RSS feed address.");
@@ -1313,7 +1316,7 @@ async function api(request, env, ctx) {
   }
   // ---- The phone home page's live bits (src/main.js, viewHomePhone): the breaking from the
   // Breaking desk (45 minutes), the Bengali date and Kolkata's weather, the open poll, the five
-  // most-read stories of the last day, what Rashtrix TV has on now and next, and the e-paper.
+  // most-read stories of the last day, what the TV channel has on now and next, and the e-paper.
   if (url.pathname === "/api/home" && request.method === "GET") {
     const since = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
     const [hs, ex, log, pop, ed, wx, brief] = await Promise.all([
@@ -1354,7 +1357,7 @@ async function api(request, env, ctx) {
     const row = await env.DB.prepare("SELECT n FROM tv_likes WHERE yt_id=?").bind(id).first();
     return json({ id, likes: row?.n || 0 }, 200, { "cache-control": "no-store" });
   }
-  // ---- Rashtrix TV (src/tvchannel.js, src/youtube.js): two channels, sources, promos, controls.
+  // ---- the TV channel (src/tvchannel.js, src/youtube.js): two channels, sources, promos, controls.
   const tvMatch = url.pathname.match(/^\/api\/tv\/(h|v)(\/key)?$/);
   if (tvMatch && request.method === "GET") {
     if (tvMatch[2]) return json({ ok: await checkKey(env, tvMatch[1], url.searchParams.get("key")) }, 200, { "cache-control": "no-store" });
@@ -1418,13 +1421,13 @@ async function api(request, env, ctx) {
   // ---- The e-paper for readers: Bengali for everyone, English and Hindi for signed-in readers.
   if (url.pathname === "/api/epaper" || url.pathname.startsWith("/api/epaper/")) {
     if (request.method !== "GET") return err("Not found.", 404);
-    const [, , , day, slot] = url.pathname.split("/"), lang = ["en", "hi"].includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : "bn";
+    const [, , , day, slot] = url.pathname.split("/"), lang = PREFIXED_LANGS.includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : DEFAULT_LANG;
     // (the e-paper's share card, drawn by the server's headless browser, shows all three front pages)
     const cardOk = !!request.headers.get("x-rw-card") && request.headers.get("x-rw-card") === await cardKey(env).catch(() => "");
-    if (lang !== "bn" && !cardOk && !(await currentUser(request, env).catch(() => null))) return json({ signin: true }, 401, { "cache-control": "no-store" });
+    if (lang !== DEFAULT_LANG && !cardOk && !(await currentUser(request, env).catch(() => null))) return json({ signin: true }, 401, { "cache-control": "no-store" });
     const ed = await readerEdition(env, { day: /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? day : "", slot: ["morning", "evening"].includes(slot) ? slot : "", lang });
     if (!ed) return json({ edition: null }, 404, { "cache-control": "no-store" });
-    return json({ edition: ed }, 200, { "cache-control": lang === "bn" ? "public, max-age=60" : "private, max-age=60" });
+    return json({ edition: ed }, 200, { "cache-control": lang === DEFAULT_LANG ? "public, max-age=60" : "private, max-age=60" });
   }
   // ---- The Explainer desk (src/explainer.js)
   if (url.pathname.startsWith("/api/admin/explainers")) {
@@ -1589,7 +1592,7 @@ async function api(request, env, ctx) {
           if (!ref) return err("Paste a YouTube channel, playlist, video, Short or live address.");
           // A playlist is never a live, even with Live ticked.
           let kind = ref.kind === "playlist" ? "playlist" : b.kind === "live" || ref.kind === "live" ? "live" : ref.kind, id = randomId();
-          // Shorts and videos only from the Rashtrix channel; lives from any channel.
+          // Shorts and videos only from the the site channel; lives from any channel.
           if (kind !== "live") {
             if (!ytReady(env)) return err("Add the YouTube key first: it is needed to check the channel.");
             if (await ownerOf(env, ref) !== (await ownChannel(env)).id) return err(NOT_OWN);
@@ -1908,7 +1911,7 @@ async function api(request, env, ctx) {
     await env.DB.prepare("INSERT INTO events (id,title,description,event_type,starts_at,access,status,created_by) VALUES (?,?,?,?,?,?,?,?)").bind(id,title,String(b.description||"").slice(0,3000),String(b.eventType||"Briefing").slice(0,40),new Date(starts).toISOString(),["public","member","premium"].includes(b.access)?b.access:"public","published",user.id).run();
     if (wantsAlert(b.notify)) {
       const when = new Date(starts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-      await createAlert(env, ctx, { title: `New ${String(b.eventType || "briefing").toLowerCase()}: ${title}`.slice(0, 140), body: `${when} IST. Add it to your calendar on Rashtrix.`, url: "/events", userId: user.id });
+      await createAlert(env, ctx, { title: `New ${String(b.eventType || "briefing").toLowerCase()}: ${title}`.slice(0, 140), body: `${when} IST. Add it to your calendar on ${BRAND_EN.short}.`, url: "/events", userId: user.id });
     }
     return json({ok:true,id},201,{"cache-control":"no-store"});
   }
@@ -1934,7 +1937,7 @@ async function api(request, env, ctx) {
     const name=String(b.name||"").trim().slice(0,120), email=String(b.email||"").trim().toLowerCase().slice(0,180);
     if(name.length<2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("Enter a name and valid email address.");
     const id=randomId();
-    await env.DB.prepare("INSERT INTO leads (id,name,email,organisation,interest,source) VALUES (?,?,?,?,?,?)").bind(id,name,email,String(b.organisation||"").slice(0,180),String(b.interest||"General").slice(0,100),String(b.source||"Rashtrix website").slice(0,100)).run();
+    await env.DB.prepare("INSERT INTO leads (id,name,email,organisation,interest,source) VALUES (?,?,?,?,?,?)").bind(id,name,email,String(b.organisation||"").slice(0,180),String(b.interest||"General").slice(0,100),String(b.source||`${BRAND_EN.short} website`).slice(0,100)).run();
     return json({ok:true,message:"Thanks. Your request has been received."},201,{"cache-control":"no-store"});
   }
   if (url.pathname === "/api/admin/leads" && request.method === "GET") {
@@ -2052,7 +2055,7 @@ async function scheduled(env) {
   await step("content library", () => libraryPurge(env));
   await step("wix feed", () => syncWixFeed(env));
   await step("wix backfill", () => backfillWix(env));
-  // Rashtrix TV: refresh YouTube sources (each at most every ten minutes).
+  // the TV channel: refresh YouTube sources (each at most every ten minutes).
   await step("tv sources", () => refreshSources(env));
   // A one-line Bengali title for each new video, for the TV's "up next" card.
   await step("tv headlines", () => videoHeadlines(env));
@@ -2084,7 +2087,7 @@ async function scheduled(env) {
   // New and changed stories announced to Bing and the other IndexNow engines (src/indexnow.js).
   await step("indexnow", () => indexNow(env));
   await step("tag names", () => tagNamesStep(env));
-  // The site's own card: Rashtrix TV live with the top headline (src/ogcard.js).
+  // The site's own card: the TV channel live with the top headline (src/ogcard.js).
   await step("site card", async () => {
     const origin = env.SITE_URL || (await env.DB.prepare("SELECT value FROM settings WHERE key='site_origin'").first())?.value;
     return renderSiteCard(env, String(origin || "").replace(/\/$/, ""));
@@ -2145,8 +2148,8 @@ export default {
       const target = new URL(url.pathname + url.search, env.SITE_URL);
       if (target.host !== url.host) return Response.redirect(target.toString(), 301);
     }
-    // Bengali is the default language: old /bn/… addresses go to the bare address.
-    if (/^\/bn(\/|$)/.test(url.pathname) && ["GET", "HEAD"].includes(request.method)) return Response.redirect(new URL((url.pathname.replace(/^\/bn/, "") || "/") + url.search, request.url).toString(), 301);
+    // The default language lives at the bare address: /<default>/… addresses go there.
+    if (DEFAULT_PATH.test(url.pathname) && ["GET", "HEAD"].includes(request.method)) return Response.redirect(new URL((url.pathname.replace(DEFAULT_PATH, "") || "/") + url.search, request.url).toString(), 301);
     try {
       if (url.pathname.startsWith("/media/")) return await serveMedia(request, env, ctx);
       if (url.pathname.startsWith("/clips/")) return await serveClip(request, env, ctx);
@@ -2156,13 +2159,13 @@ export default {
       if (url.pathname === "/news-sitemap.xml" && env.DB) return await newsSitemap(request, env, ensureSchema);
       { const sm = url.pathname.match(/^\/sitemaps\/([\w-]+)\.xml$/); if (sm && env.DB) return await sitemapPart(request, env, ensureSchema, sm[1]); }
       if ((url.pathname === "/feed.xml" || url.pathname === "/rss.xml") && env.DB) return await feed(request, env, ensureSchema);
-      if (env.ASSETS && request.method === "GET" && PAGE_PATTERN.test(url.pathname.replace(/^\/(en|hi)(?=\/|$)/, "") || "/")) return await renderPage(request, env, ensureSchema);
+      if (env.ASSETS && request.method === "GET" && PAGE_PATTERN.test(url.pathname.replace(LANG_PREFIX, "") || "/")) return await renderPage(request, env, ensureSchema);
       // The e-paper: its own title, description, canonical address and schema.org data (src/seo.js).
       if (env.ASSETS && request.method === "GET" && /^\/(?:(?:en|hi)\/)?epaper(?:\.html)?\/?$/.test(url.pathname)) { const res = await env.ASSETS.fetch(request); if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) return await epaperPage(request, env, res); return res; }
       // An address the app does not have (not a file, not one of its views): a real 404 for search
       // engines (with noindex), never the home page with "200 OK" (a "soft 404" to Google).
       if (env.ASSETS && request.method === "GET" && !/\.[a-z0-9]{2,5}$/i.test(url.pathname)) {
-        const seg = (url.pathname.replace(/^\/(en|hi)(?=\/|$)/, "").split("/").filter(Boolean)[0] || "").toLowerCase();
+        const seg = (url.pathname.replace(LANG_PREFIX, "").split("/").filter(Boolean)[0] || "").toLowerCase();
         if (seg && !APP_ROUTES.has(seg)) {
           const [res, idx] = await Promise.all([env.ASSETS.fetch(request), env.ASSETS.fetch(new Request(new URL("/", request.url)))]);
           const tag = r => r.headers.get("etag") || "";
@@ -2176,7 +2179,7 @@ export default {
       }
     } catch (e) { /* fall through to the static app */ }
     if (env.ASSETS) return env.ASSETS.fetch(request);
-    return new Response("Rashtrix assets are not built. Run npm run build.", { status: 503 });
+    return new Response(`${BRAND_EN.short} assets are not built. Run npm run build.`, { status: 503 });
   }
 };
 

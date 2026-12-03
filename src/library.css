@@ -3,7 +3,7 @@
 .lb-top{position:sticky;top:0;z-index:5;display:grid;gap:10px;padding:12px 0;background:linear-gradient(180deg,var(--bg) 85%,transparent)}
 .lb-stats{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr)) minmax(220px,2fr);gap:10px}
 .lb-stats>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;gap:2px}
-.lb-stats b{font:800 24px/1.1 Montserrat,var(--font);color:#fff}
+.lb-stats b{font:800 24px/1.1 var(--display);color:#fff}
 .lb-stats span{font-size:12px;color:var(--mute)}
 .lb-stats .lb-rule{background:linear-gradient(135deg,#2a0c0c,#151a23);border-color:#5a1d1d}
 .lb-stats .lb-rule b{color:#ff8a80}
@@ -36,7 +36,7 @@
 .lb-thumb i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(225,37,27,.92);color:#fff;font-style:normal;display:grid;place-items:center;font-size:18px;opacity:0;transform:scale(.8);transition:.15s}
 .lb-card:hover .lb-thumb i,.lb-thumb:focus-visible i{opacity:1;transform:none}
 .lb-thumb em{position:absolute;right:8px;bottom:8px;padding:2px 7px;border-radius:5px;background:rgba(0,0,0,.78);color:#fff;font:600 12px "DM Mono",monospace;font-style:normal}
-.lb-noimg{display:grid;place-items:center;width:100%;height:100%;font:800 22px Montserrat,sans-serif;letter-spacing:.12em;color:#56607a;background:repeating-linear-gradient(135deg,#0b0e14 0 10px,#10141c 10px 20px)}
+.lb-noimg{display:grid;place-items:center;width:100%;height:100%;font:800 22px var(--display);letter-spacing:.12em;color:#56607a;background:repeating-linear-gradient(135deg,#0b0e14 0 10px,#10141c 10px 20px)}
 .lb-pick{position:absolute;left:8px;top:8px;display:block;z-index:2}
 .lb-pick input{width:20px;height:20px;accent-color:var(--amber)}
 .lb-meta{display:grid;gap:5px;padding:10px 12px;align-content:start}

@@ -9,7 +9,7 @@
 // timeline, list, quote (lights up as it is read), doc (a clipping, a highlighter sweeps the key
 // phrase), map (places in India and the world, pins and lines from the first), photo, video (a
 // clip under the narration) and byte (a person's clip in full, with their name and designation).
-// The film opens on a title card and ends on the Rashtrix card; a NEWS UPDATE band carries the
+// The film opens on a title card and ends on the the site card; a NEWS UPDATE band carries the
 // headline throughout, the narration runs as a caption above it (the app is often watched muted).
 import { newsBed } from "./engine.js";
 
@@ -102,7 +102,7 @@ export function film(x, A, { orient = "h" } = {}) {
     c.beginPath(); c.arc(0, 0, M * .32, 0, Math.PI * 1.4); c.stroke(); c.rotate(-t * .12); c.setLineDash([6, 14]); c.beginPath(); c.arc(0, 0, M * .42, 0, Math.PI * 2); c.stroke(); c.restore();
     if (x.style === "crime") { c.save(); c.globalAlpha = .08; c.fillStyle = S.acc; for (let i = -2; i < 12; i++) { c.beginPath(); const sx = i * 180 + (t * 20) % 180; c.moveTo(sx, H); c.lineTo(sx + 60, H); c.lineTo(sx + 60 + H * .35, 0); c.lineTo(sx + H * .35, 0); c.fill(); } c.restore(); }
   }
-  // the Rashtrix logo, top right; the explainer tag, top left
+  // the the site logo, top right; the explainer tag, top left
   function chrome(c, t) {
     const lw = V ? 120 : 110;
     if (A.logo) { const lh = lw * A.logo.height / A.logo.width; c.save(); c.shadowColor = "rgba(0,0,0,.25)"; c.shadowBlur = 16; c.fillStyle = "#fff"; rrect(c, W - PAD - lw - 10, (V ? 70 : 34) - 8, lw + 20, lh + 16, 10); c.fill(); c.restore(); c.drawImage(A.logo, W - PAD - lw, V ? 70 : 34, lw, lh); }

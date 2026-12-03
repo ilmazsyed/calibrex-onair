@@ -13,6 +13,7 @@ import "./tv.css";
 import { shell, api, toast, fail, esc, $, $$, istDay, printDoc } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { libraryItems } from "./libpick.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { ch: "h", day: istDay(), d: null, avo: [], videos: [], heads: [], open: new Set(), pick: null, edit: null, noteFor: null, undo: [], drag: null };
 const IST = 5.5 * 3600e3, DAY = 864e5;
@@ -90,7 +91,7 @@ function draw() {
   const undoN = S.undo.filter(u => u.ch === S.ch).length;
   $("main").innerHTML = `<section class="panel pd lr-wrap">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>Live Rundown</h2>
-      <div class="row" style="flex-wrap:wrap"><div class="row ad-seg">${[["h", "Rashtrix TV"], ["v", "Rashtrix Shorts"]].map(([c, n]) => `<button class="btn sm ${S.ch === c ? "on" : ""}" data-ch="${c}">${n}</button>`).join("")}</div>
+      <div class="row" style="flex-wrap:wrap"><div class="row ad-seg">${[["h", `${BRAND_EN.tv}`], ["v", `${BRAND_EN.shorts}`]].map(([c, n]) => `<button class="btn sm ${S.ch === c ? "on" : ""}" data-ch="${c}">${n}</button>`).join("")}</div>
         <input type="date" id="lrDay" value="${S.day}"><button class="btn sm" id="lrUndo" ${undoN ? "" : "disabled"}>Undo</button><button class="btn sm" id="lrRefresh">Refresh</button><button class="btn sm" id="lrPrint">As-run report (print)</button><a class="btn sm" href="/api/admin/lrd/report?ch=${S.ch}&day=${S.day}&format=csv">As-run report (CSV)</a></div></div>
     <p class="muted" style="margin:0">The day in 48 half-hours. Put in a story from the pools already made, move what you put in (drag it, or use ▲▼), skip a fixed item or move it later by some minutes, and write notes. The channel follows within seconds. A change is let go once its time has passed.</p>
     <details class="lr-log"><summary>Change history</summary><ol class="lr-list">${(d.log || []).map(l => `<li class="lr-row"><span class="lr-t" data-no-tr>${digits(hms(l.at))}</span><small class="muted" data-no-tr>${esc(String(l.at).slice(0, 10))}</small><b data-no-tr>${esc(l.what)}</b><small data-no-tr>${esc(l.by)}</small></li>`).join("") || '<li class="muted">No changes yet.</li>'}</ol></details>
@@ -211,7 +212,7 @@ function wire() {
 async function report() {
   try {
     const r = await api(`/api/admin/lrd/report?ch=${S.ch}&day=${S.day}`);
-    const html = `<h2>As-run report · ${S.ch === "h" ? "Rashtrix TV" : "Rashtrix Shorts"} · ${esc(S.day)}</h2><p>${r.rows.length} items, India time.</p>
+    const html = `<h2>As-run report · ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${esc(S.day)}</h2><p>${r.rows.length} items, India time.</p>
       <table><thead><tr><th>Time</th><th>Type</th><th>Title</th><th>Planned</th><th>Actual</th><th>How</th></tr></thead><tbody>${r.rows.map(x => `<tr><td>${hms(x.at)}</td><td>${esc(x.type)}</td><td>${esc(x.title)}</td><td>${x.planned || ""}</td><td>${x.actual || ""}</td><td>${esc(x.how)}</td></tr>`).join("")}</tbody></table>`;
     printDoc(`As-run ${S.day}`, html);
   } catch (e) { fail(e); }

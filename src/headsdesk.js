@@ -10,6 +10,7 @@ import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
 import { libraryPicker } from "./libpick.js";
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within, ago } from "./deskgroups.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { d: null, items: [], ticker: [], grp: savedTab("heads"), tgrp: savedTab("ticker"), edits: {}, hidden: [], set: null, dirty: false, pv: null, open: null, order: [], lock: false, brk: [], secsOf: {}, runs: {}, run: "", drag: "" };
 const pad = n => String(n).padStart(2, "0");
@@ -98,7 +99,7 @@ function ownGrouped(render) {
 }
 // The ticker lines (the NEWS UPDATE strip): on air now, or ended.
 const TICKER_GROUPS = [["air", "On air now (in rotation)", x => !x.off && (!x.until || Date.parse(x.until) > Date.now())], ["out", "Ended or paused (out of rotation)", () => true]];
-const CH_NAME = { hv: "TV + Shorts", h: "Rashtrix TV", v: "Rashtrix Shorts" };
+const CH_NAME = { hv: "TV + Shorts", h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
 const untilText = x => x.off ? "paused" : !x.until ? "until you remove it" : Date.parse(x.until) > Date.now() ? `until ${hhmm(Date.parse(x.until))} IST` : `ended ${ago(x.until)}`;
 function tickerPanel() {
   const rows = S.ticker.map((x, i) => ({ ...x, _i: i })), groups = grouped(rows, TICKER_GROUPS, x => within(x.at), S.tgrp);

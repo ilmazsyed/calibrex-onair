@@ -10,9 +10,10 @@ import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
 import { libraryPicker } from "./libpick.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { d: null, mon: {}, lines: [""], media: null, bb: null, bbDirty: false };
-const CH = { h: "Rashtrix TV", v: "Rashtrix Shorts" };
+const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
 const when = t => { try { return istClock(Date.parse(t), false); } catch { return ""; } };
 
 async function uploadImage(file) {
@@ -58,8 +59,8 @@ function drawBreak() {
       ${S.media && S.media.kind !== "image" ? `<div class="row" style="gap:14px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="bSnd" ${S.media.sound ? "checked" : ""}> With its own sound</label><label class="chk"><input type="checkbox" id="bFull" ${S.media.full ? "checked" : ""}> Play the whole video (the breaking lasts as long as it does)</label>${S.media.full ? `<label>Length <input id="bVSecs" value="${S.media.secs ? `${Math.floor(S.media.secs / 60)}:${String(S.media.secs % 60).padStart(2, "0")}` : ""}" placeholder="m:ss" style="width:80px"></label>` : ""}</div>` : ""}
       <div class="bd-prog" id="bProg" hidden><i></i></div></div>
     <div class="row" style="flex-wrap:wrap;gap:14px">
-      <label class="chk"><input type="checkbox" id="bH" checked> Rashtrix TV</label>
-      <label class="chk"><input type="checkbox" id="bV" checked> Rashtrix Shorts</label>
+      <label class="chk"><input type="checkbox" id="bH" checked> ${BRAND_EN.tv}</label>
+      <label class="chk"><input type="checkbox" id="bV" checked> ${BRAND_EN.shorts}</label>
       <label class="chk"><input type="checkbox" id="bMusic" checked> Music</label>
       <label style="flex-direction:row;align-items:center;gap:6px">Seconds per line<select id="bSec"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label>
     </div>
@@ -115,13 +116,13 @@ function drawBig() {
   const cur = S.d.bigBreak;
   if (!S.bb || !S.bbDirty) S.bb = { lines: cur?.lines?.length ? [...cur.lines] : ["", "", ""], h: cur ? !!cur.channels?.h : true, v: cur ? !!cur.channels?.v : true, continuous: !!cur?.continuous };
   const B = S.bb, on = !!cur?.on;
-  $(".bd-big").innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>BIG BREAKING <small class="muted">(over the ticker)</small></h2>${on ? `<span class="tag red">ON AIR · ${cur.continuous ? "Continuous" : "Every 30 seconds"} · ${[cur.channels?.h && "Rashtrix TV", cur.channels?.v && "Rashtrix Shorts"].filter(Boolean).join(" + ")}</span>` : `<span class="tag">OFF</span>`}</div>
+  $(".bd-big").innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>BIG BREAKING <small class="muted">(over the ticker)</small></h2>${on ? `<span class="tag red">ON AIR · ${cur.continuous ? "Continuous" : "Every 30 seconds"} · ${[cur.channels?.h && `${BRAND_EN.tv}`, cur.channels?.v && `${BRAND_EN.shorts}`].filter(Boolean).join(" + ")}</span>` : `<span class="tag">OFF</span>`}</div>
     <p class="muted" style="margin:0">Up to seven lines (at least one). Each line comes in with the BIG BREAKING wipe and stays seven seconds.</p>
     <div class="bd-lines">${B.lines.map((t, i) => `<label class="bd-line"><span>${digits(i + 1)}</span><textarea rows="2" maxlength="160" data-bb="${i}" data-no-tr placeholder="${i ? "পরের লাইন (ঐচ্ছিক)" : "বড় ব্রেকিং লিখুন"}">${esc(t)}</textarea>${B.lines.length > 1 ? `<button class="btn sm" type="button" data-bbrm="${i}" aria-label="Remove">✕</button>` : ""}</label>`).join("")}</div>
     <div class="row" style="flex-wrap:wrap">${B.lines.length < 7 ? `<button class="btn sm" type="button" id="bbAdd">+ Add a line</button>` : ""}<small class="muted">${digits(B.lines.filter(x => x.trim()).length)} / ${digits(7)} lines</small></div>
     <div class="row" style="flex-wrap:wrap;gap:14px">
-      <label class="chk"><input type="checkbox" id="bbH" ${B.h ? "checked" : ""}> Rashtrix TV</label>
-      <label class="chk"><input type="checkbox" id="bbV" ${B.v ? "checked" : ""}> Rashtrix Shorts</label>
+      <label class="chk"><input type="checkbox" id="bbH" ${B.h ? "checked" : ""}> ${BRAND_EN.tv}</label>
+      <label class="chk"><input type="checkbox" id="bbV" ${B.v ? "checked" : ""}> ${BRAND_EN.shorts}</label>
       <label class="chk"><input type="checkbox" id="bbC" ${B.continuous ? "checked" : ""}> Keep playing continuously</label></div>
     <small class="muted">${B.continuous ? "Plays one run after another without a break." : "Plays every 30 seconds (one run of all the lines, then 30 seconds of the normal ticker)."}</small>
     <div class="row" style="flex-wrap:wrap"><button class="btn red" type="button" id="bbGo">${on ? "Update BIG BREAKING" : "Turn BIG BREAKING on"}</button>${on ? `<button class="btn" type="button" id="bbOff">Turn off</button>` : ""}</div>`;

@@ -1,14 +1,49 @@
-import { resolve, relative, join } from "node:path";
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { resolve, relative, join, dirname } from "node:path";
+import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { defineConfig } from "vite";
+import { renderSiteFiles, htmlTokens, fillTokens } from "./src/site/render.js";
+
+// The site this build shows: site.config.json for local work. Calibrex OnAir builds each
+// customer's app from the same core with their own configuration (src/site/render.js).
+const localSite = () => JSON.parse(readFileSync(resolve(import.meta.dirname, "site.config.json"), "utf8"));
+
+// Serves /site.js, /site.css, /manifest.webmanifest and the drawn logo in development, writes
+// them into the build, and fills the __SITE_…__ tokens in every HTML page.
+function siteFiles() {
+  let outDir;
+  const render = () => renderSiteFiles(localSite());
+  return {
+    name: "site-files",
+    configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url || "").split("?")[0].replace(/^\//, "");
+        const { files } = render();
+        if (!(path in files)) return next();
+        const type = path.endsWith(".css") ? "text/css" : path.endsWith(".js") ? "text/javascript" : path.endsWith(".svg") ? "image/svg+xml" : "application/json";
+        res.setHeader("Content-Type", type + "; charset=utf-8");
+        res.end(files[path]);
+      });
+    },
+    transformIndexHtml(html) { return fillTokens(html, htmlTokens(render().site)); },
+    writeBundle() {
+      const { files } = render();
+      for (const [path, content] of Object.entries(files)) {
+        const target = join(outDir, path);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, content);
+      }
+    }
+  };
+}
 
 // Fill the service worker's precache list with this build's files, so an installed app
 // opens offline. Admin pages are left out.
 function precacheServiceWorker() {
   let outDir;
   return {
-    name: "rashtrix-precache",
+    name: "precache",
     apply: "build",
     configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
     closeBundle() {
@@ -33,7 +68,7 @@ function precacheServiceWorker() {
 }
 
 export default defineConfig({
-  plugins: [precacheServiceWorker()],
+  plugins: [siteFiles(), precacheServiceWorker()],
   build: {
     rollupOptions: {
       input: {

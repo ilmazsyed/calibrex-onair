@@ -1,6 +1,7 @@
 import "./style.css";
 import { mountTV } from "./tvplayer.js";
-import { brandMark, fullLogo, BRAND } from "./brand.js";
+import { brandMark, fullLogo, BRAND, taglineParts } from "./brand.js";
+import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG } from "./site/runtime.js";
 import { WRITERS, writer, setGuestWriters } from "./writers.js";
 import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { lang, LOCALE, LANGUAGES, DEFAULT_LANG, stripLang, withLang, tr, ago, digits, loadLanguage, startTranslator, languageLinks } from "./i18n.js";
@@ -11,17 +12,17 @@ const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
 const IST = { timeZone: "Asia/Kolkata" };
 
 const state = { articles: [], media: null, coverage: [], coverageAll: [], coverageLead: null, user: null, community: null, events: null, installPrompt: null, topics: [] };
-// The desks (five by place, three by subject). Stories carry the English name as their category; the interface translates it.
-const DESKS = ["Kolkata", "West Bengal", "India", "Probashi Bangali", "World", "Entertainment", "Sports", "Lifestyle"];
-const DESK_SLUG = { Kolkata: "kolkata", "West Bengal": "west-bengal", India: "india", "Probashi Bangali": "probashi-bangali", World: "world", Entertainment: "entertainment", Sports: "sports", Lifestyle: "lifestyle" };
+// The desks, from the site. Stories carry the English name as their category; the interface translates it.
+const DESKS = DESK_CATEGORIES;
+const DESK_SLUG = DESK_SLUGS;
 const deskOf = slug => DESKS.find(d => DESK_SLUG[d] === slug);
-const deskHref = d => `/desk/${DESK_SLUG[d] || "world"}`;
+const deskHref = d => `/desk/${DESK_SLUG[d] || FALLBACK_SLUG}`;
 const isWire = a => a?.kind === "rewrite" || a?.kind === "brief";
 // A story on a desk: its own desk; the Kolkata desk also carries every story whose headline is set
 // in Kolkata or around it, whatever desk it was filed on (a concert in the city, the derby).
 const KOLKATA_HEAD = new RegExp("kolkata|calcutta|howrah|salt ?lake|bidhannagar|new ?town|rajarhat|dum ?dum|behala|jadavpur|tollygunge|garia|kasba|sealdah|esplanade|park street|কলকাতা|কলিকাতা|হাওড়া|সল্টলেক|বিধাননগর|নিউ ?টাউন|রাজারহাট|দমদম|বেহালা|যাদবপুর|টালিগঞ্জ|গড়িয়া|কসবা|শিয়ালদহ|ধর্মতলা|পার্ক স্ট্রিট|कोलकाता|हावड़ा".normalize("NFC"), "i");
 const onDesk = (a, d) => a.category === d || (d === "Kolkata" && !!a && KOLKATA_HEAD.test(String(a.title || "").normalize("NFC")));
-const kindLabel = a => a?.kind === "brief" ? "Brief" : a?.kind === "rewrite" ? "Rashtrix Wire" : "";
+const kindLabel = a => a?.kind === "brief" ? "Brief" : a?.kind === "rewrite" ? `${BRAND_EN.short} Wire` : "";
 
 /* ---------- Formatting ---------- */
 const toDate = d => new Date(String(d).length === 10 ? `${d}T00:00:00+05:30` : d);
@@ -39,7 +40,7 @@ const img = (src, alt = "") => src ? `<img class="img-cover" src="${esc(src)}" a
 // Wire rewrites, briefs and stories without a photo show a branded text card instead: the
 // maroon jacket frame, the logo card and the desk, with the headline set large.
 function textCard(a, { big = false } = {}) {
-  return `<span class="text-card${big ? " big" : ""}" aria-hidden="true"><span class="tc-top"><img src="/brand/${big ? "logo-sm" : "logo-xs"}.webp" alt="" width="24" height="34"><span class="tc-desk">${esc(tr(a.category || ""))}</span>${kindLabel(a) ? `<span class="tc-kind">${esc(tr(kindLabel(a)))}</span>` : ""}</span><span class="tc-head">${esc(a.title)}</span><span class="tc-foot">RASHTRIX <b>24X7 NEWS</b></span></span>`;
+  return `<span class="text-card${big ? " big" : ""}" aria-hidden="true"><span class="tc-top"><img src="${esc(SITE.icon?.src || "/brand/icon.svg")}" alt="" width="28" height="28"><span class="tc-desk">${esc(tr(a.category || ""))}</span>${kindLabel(a) ? `<span class="tc-kind">${esc(tr(kindLabel(a)))}</span>` : ""}</span><span class="tc-head">${esc(a.title)}</span><span class="tc-foot">${esc(BRAND_EN.name.toUpperCase())}</span></span>`;
 }
 // A story's picture, or its text card.
 const pic = (a, opts) => a.image ? img(a.image) : textCard(a, opts);
@@ -134,7 +135,7 @@ function applyTheme() {
   const dark = store.get("rw-theme", "light") === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   // The phone's status bar follows the chosen look, not the phone's own setting.
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", dark ? "#111111" : "#AA0404"));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", dark ? SITE.palette.ink : SITE.palette.primary));
 }
 function toggleTheme() {
   store.set("rw-theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark"); applyTheme();
@@ -149,7 +150,7 @@ const NAV = [
   ["Briefs", "/briefs", r => r.page === "briefs"],
   ["Shorts", "/shorts", r => r.page === "shorts"],
   ["Watch", "/watch", r => r.page === "watch"],
-  ["E-paper", `/epaper${lang === "bn" ? "" : `?lang=${lang}`}`, () => false],
+  ["E-paper", `/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}`, () => false],
   ["Community", "/community", r => r.page === "community" || r.page === "discussion"]
 ];
 
@@ -168,7 +169,7 @@ function renderShell() {
       <div class="utility-right">
         <a class="live-tv-btn" href="/watch" aria-label="LIVE TV" data-no-tr><span class="live-dot" aria-hidden="true"></span><span class="live-word">LIVE</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M8 2.5l4 3.5 4-3.5"/></svg><span class="live-tv-word">TV</span></a>
         <a class="live-circ" href="/watch" aria-label="LIVE TV" title="LIVE TV" data-no-tr><svg class="lv-icon" viewBox="0 0 32 28" aria-hidden="true"><path d="M11 2l5 4 5-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="6.5" width="28" height="19" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><text x="16" y="19.6" text-anchor="middle" class="lv-word">LIVE</text></svg></a>
-        <a class="ep-btn" href="/epaper${lang === "bn" ? "" : `?lang=${lang}`}" aria-label="E-paper" title="E-paper"><span class="ep-circ" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12.5v13a1.5 1.5 0 0 0 1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M16.5 9H20v9.5a1.5 1.5 0 0 1-3 0"/><path d="M7 9h6.5M7 12h6.5M7 15h4"/></svg></span><span class="ep-word">E-paper</span></a>
+        <a class="ep-btn" href="/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}" aria-label="E-paper" title="E-paper"><span class="ep-circ" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12.5v13a1.5 1.5 0 0 0 1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M16.5 9H20v9.5a1.5 1.5 0 0 1-3 0"/><path d="M7 9h6.5M7 12h6.5M7 15h4"/></svg></span><span class="ep-word">E-paper</span></a>
         <details class="lang-menu" id="langMenu"><summary class="icon-btn lang-btn" aria-label="Language" title="Language">${ICON_GLOBE}<span lang="${lang}">${LANGUAGES[lang].short}</span></summary>
           <div class="lang-pop glass" id="langPop" data-no-tr role="menu">${languageLinks()}</div></details>
         <button class="icon-btn" type="button" data-action="theme" aria-label="Switch between light and dark" title="Light or dark"><svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg><svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -180,8 +181,8 @@ function renderShell() {
       </div>
     </div>
     <div class="masthead" id="masthead">
-      <div class="nameplate"><a class="nameplate-link" href="/" aria-label="Rashtrix 24×7 News home">${fullLogo("mast-logo")}</a>
-        <div class="nameplate-tag"><a class="ep-btn ep-tagbtn" href="/epaper${lang === "bn" ? "" : `?lang=${lang}`}" aria-label="E-paper"><span class="ep-circ" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12.5v13a1.5 1.5 0 0 0 1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M16.5 9H20v9.5a1.5 1.5 0 0 1-3 0"/><path d="M7 9h6.5M7 12h6.5M7 15h4"/></svg></span><span class="ep-word">E-paper</span></a><p class="tagline brand-line" lang="bn" data-no-tr>${BRAND.line.split(", ").map((x, i, all) => `<span class="tl-part">${x}${i < all.length - 1 ? "," : ""}</span>`).join(" ")}</p><p class="tagline-sub" lang="bn" data-no-tr>${BRAND.tagline.split("।").map((x, i, all) => `<span class="tl-part">${x.trim()}${i < all.length - 1 ? " ।" : ""}</span>`).join(" ")}</p><p class="tag-sub"><span class="l">Kolkata</span> <span class="l">·</span> <span class="l">West Bengal</span> <span class="l">·</span> <span class="l">India</span> <span class="l">·</span> <span class="l">World</span></p></div><div class="mast-live" id="mastLive" data-no-tr aria-hidden="true"></div></div>
+      <div class="nameplate"><a class="nameplate-link" href="/" aria-label="${BRAND.name} home">${fullLogo("mast-logo")}</a>
+        <div class="nameplate-tag"><a class="ep-btn ep-tagbtn" href="/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}" aria-label="E-paper"><span class="ep-circ" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12.5v13a1.5 1.5 0 0 0 1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M16.5 9H20v9.5a1.5 1.5 0 0 1-3 0"/><path d="M7 9h6.5M7 12h6.5M7 15h4"/></svg></span><span class="ep-word">E-paper</span></a><p class="tagline brand-line" lang="${lang}" data-no-tr>${taglineParts(lang).map(x => `<span class="tl-part">${x}</span>`).join(" ")}</p><p class="tag-sub">${DESK_CATEGORIES.slice(0, 4).map(d => `<span class="l">${esc(d)}</span>`).join(` <span class="l">·</span> `)}</p></div><div class="mast-live" id="mastLive" data-no-tr aria-hidden="true"></div></div>
       <span class="mast-rule" aria-hidden="true"></span>
     </div>
   </header>
@@ -190,16 +191,16 @@ function renderShell() {
   <main id="view" tabindex="-1"></main>
   <footer class="site-footer"><div class="sf-glow" aria-hidden="true"></div><div class="wrap">
     <div class="sf-brand">
-      <a class="footer-brand" href="/" aria-label="Rashtrix 24×7 News home">${fullLogo("footer-logo")}</a>
+      <a class="footer-brand" href="/" aria-label="${BRAND.name} home">${fullLogo("footer-logo")}</a>
       <div class="sf-brand-text">
-        <p class="sf-tagline" lang="bn" data-no-tr>${BRAND.tagline.split("।").map((x, i, all) => `<span>${x.trim()}${i < all.length - 1 ? " ।" : ""}</span>`).join("")}</p>
-        <p class="sf-sub"><span>Kolkata</span><i aria-hidden="true">·</i><span>West Bengal</span><i aria-hidden="true">·</i><span>India</span><i aria-hidden="true">·</i><span>World</span></p>
+        <p class="sf-tagline" lang="${lang}" data-no-tr>${taglineParts(lang).map(x => `<span>${x}</span>`).join(" · ")}</p>
+        <p class="sf-sub">${DESK_CATEGORIES.slice(0, 4).map(d => `<span>${esc(d)}</span>`).join(`<i aria-hidden="true">·</i>`)}</p>
         <div class="sf-cta"><a class="live-tv-btn" href="/watch" data-no-tr><span class="live-dot" aria-hidden="true"></span><span class="live-word">LIVE</span><span class="live-tv-word">TV</span></a><a class="sf-install install-link" href="#" data-action="install">Install the app</a></div>
       </div>
     </div>
     <div class="sf-grid">
-      <nav class="sf-col" aria-label="Sections"><h3>Sections</h3>${DESKS.map(d => `<a href="${deskHref(d)}">${d}</a>`).join("")}<a href="/live">Latest</a><a href="/briefs">Briefs</a><a href="/shorts">Shorts</a><a href="/watch">Watch</a><a href="/epaper${lang === "bn" ? "" : `?lang=${lang}`}">E-paper</a></nav>
-      <nav class="sf-col" aria-label="Rashtrix"><h3>Rashtrix</h3><a href="/about">About Rashtrix</a><a href="/community">Community</a><a href="/corrections">Corrections Policy</a><a href="/grievance">Grievance Redressal</a><a href="https://www.rashtrix.live" target="_blank" rel="noopener">rashtrix.live ↗</a></nav>
+      <nav class="sf-col" aria-label="Sections"><h3>Sections</h3>${DESKS.map(d => `<a href="${deskHref(d)}">${d}</a>`).join("")}<a href="/live">Latest</a><a href="/briefs">Briefs</a><a href="/shorts">Shorts</a><a href="/watch">Watch</a><a href="/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}">E-paper</a></nav>
+      <nav class="sf-col" aria-label="${BRAND_EN.short}"><h3>${BRAND_EN.short}</h3><a href="/about">About ${BRAND_EN.short}</a><a href="/community">Community</a><a href="/corrections">Corrections Policy</a><a href="/grievance">Grievance Redressal</a></nav>
       <form class="lead-form sf-form" id="leadForm"><h3 class="kicker">Advertising &amp; contact</h3>
         <label class="sr-only" for="leadName">Your name</label><input id="leadName" name="name" placeholder="Your name" required minlength="2" autocomplete="name">
         <label class="sr-only" for="leadEmail">Work email</label><input id="leadEmail" name="email" type="email" placeholder="Work email" required autocomplete="email">
@@ -209,15 +210,15 @@ function renderShell() {
     </div>
     <div class="sf-rule" aria-hidden="true"></div>
     <div class="sf-bottom">
-      <p class="credits"><span class="cr-item"><span>Founder and Editor-in-Chief</span> <b data-no-tr>Ilmaz Syed</b></span><span class="sep" aria-hidden="true">·</span><span class="cr-item"><span>Powered by</span> <a href="https://calibrex.org" target="_blank" rel="noopener" data-no-tr>Calibrex</a></span></p>
+      <p class="credits">${[SITE.editor ? `<span class="cr-item"><span>Editor</span> <b data-no-tr>${esc(SITE.editor)}</b></span>` : "", SITE.poweredBy ? `<span class="cr-item"><span>Powered by</span> <b data-no-tr>${esc(SITE.poweredBy)}</b></span>` : ""].filter(Boolean).join(`<span class="sep" aria-hidden="true">·</span>`)}</p>
       <nav class="lang-foot" id="langFoot" data-no-tr aria-label="Language">${languageLinks()}</nav>
     </div>
     <nav class="legal-links" aria-label="Legal">${LEGAL_ORDER.map(([k, t]) => `<a href="/${k}">${t}</a>`).join("")}</nav>
-    <p class="copyright">© ${new Date().getFullYear()} Rashtrix 24×7 News. All rights reserved.</p>
+    <p class="copyright">© ${new Date().getFullYear()} ${BRAND_EN.name}. All rights reserved.</p>
   </div></footer>
   <div class="modal-backdrop hidden" id="modalBackdrop"><section class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <button class="modal-close" id="modalClose" type="button" aria-label="Close">×</button>
-    <div class="kicker">Rashtrix membership</div><h2 id="modalTitle">Welcome back.</h2>
+    <div class="kicker">${BRAND_EN.short} membership</div><h2 id="modalTitle">Welcome back.</h2>
     <p class="modal-intro">A free account lets you join community discussions and members’ briefings.</p>
     <ul class="auth-perks" id="authPerks">${PERKS.map(([icon, title]) => `<li><span class="perk-icon">${PERK_ICONS[icon]}</span>${title}</li>`).join("")}</ul>
     <div id="authMessage" class="auth-message" aria-live="polite"></div>
@@ -226,7 +227,7 @@ function renderShell() {
       <label>Password <small>(12+ characters)</small><input name="password" type="password" minlength="12" autocomplete="current-password" required></label>
       <button class="btn btn-dark" type="submit" id="authSubmit">Sign in</button></form>
     <p class="consent-note" id="consentNote">By creating an account you agree to our <a href="/terms">Terms</a> and consent to the use of your name and email as set out in our <a href="/privacy">Privacy Notice</a>. You can withdraw consent by deleting your account.</p>
-    <div class="auth-switch"><span id="authSwitchText">New to Rashtrix?</span><button id="authSwitch" type="button">Create an account</button></div>
+    <div class="auth-switch"><span id="authSwitchText">New to ${BRAND_EN.short}?</span><button id="authSwitch" type="button">Create an account</button></div>
   </section></div>
   <dialog class="form-dialog glass" id="formDialog" aria-labelledby="formDialogTitle"><form method="dialog" id="dialogForm">
     <button class="modal-close" type="button" data-close-dialog aria-label="Close">×</button>
@@ -236,7 +237,7 @@ function renderShell() {
   </form></dialog>
   <dialog class="search-dialog glass" id="searchDialog" aria-label="Search"><div class="search-box">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="searchInput" type="search" placeholder="Search Rashtrix" aria-label="Search" autocomplete="off"><button class="btn btn-light btn-sm" type="button" data-close-dialog>Esc</button></div>
+    <input id="searchInput" type="search" placeholder="Search ${BRAND_EN.short}" aria-label="Search" autocomplete="off"><button class="btn btn-light btn-sm" type="button" data-close-dialog>Esc</button></div>
     <div id="searchResults" class="search-results"></div></dialog>
   <div class="toast" id="toast" role="status"></div>
   <div class="alert-banner glass" id="alertBanner" role="status" hidden></div>
@@ -256,13 +257,13 @@ function renderShell() {
   </div>
   <section class="nudge" id="installSheet" role="dialog" aria-labelledby="installTitle" hidden>
     <img class="nudge-icon app" src="/icon-192.png" alt="" width="46" height="46">
-    <div class="nudge-copy"><h2 id="installTitle">Get the Rashtrix app</h2>
+    <div class="nudge-copy"><h2 id="installTitle">Get the ${BRAND_EN.short} app</h2>
       <p class="install-android">Faster, works offline, no app store.</p>
       <p class="install-ios" hidden>Tap Share, then Add to Home Screen.</p>
       <p class="install-other" hidden>Or install from your browser menu.</p>
       <p class="install-installed" hidden>Already installed. Open it from your home screen.</p></div>
     <button class="nudge-x" type="button" data-action="install-dismiss" aria-label="Close">${ICON_X}</button>
-    <div class="nudge-actions install-actions"><button class="nudge-later" type="button" data-action="install-dismiss">Not now</button><button class="nudge-go" type="button" data-action="install">Install</button><button class="nudge-go" type="button" data-action="install-open" hidden>Open Rashtrix</button></div>
+    <div class="nudge-actions install-actions"><button class="nudge-later" type="button" data-action="install-dismiss">Not now</button><button class="nudge-go" type="button" data-action="install">Install</button><button class="nudge-go" type="button" data-action="install-open" hidden>Open ${BRAND_EN.short}</button></div>
   </section>`;
 
   $("#today").textContent = new Date().toLocaleDateString(LOCALE, { ...IST, weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -329,7 +330,7 @@ function interceptLinks(e) {
   navigate(href);
 }
 const views = { about: viewAbout, ...Object.fromEntries(LEGAL_ORDER.map(([k]) => [k, viewLegal])), coverage: viewCoverage, home: viewHome, desk: viewDesk, briefs: viewBriefs, editions: viewLive, edition: viewStory, article: viewStory, author: viewAuthor, tag: viewTag, my: viewMy, live: viewLive, community: viewCommunity, discussion: viewDiscussion, events: viewEvents, watch: viewWatch, tv: viewWatch, shorts: viewShorts, account: viewAccount, saved: viewSaved, search: viewSearch, mybrief: viewMyBrief };
-const DEFAULT_TITLE = "Rashtrix 24×7 News";
+const DEFAULT_TITLE = `${BRAND_EN.name}`;
 let routeSeq = 0;
 async function route({ restoreY = null } = {}) {
   const r = parseRoute(), seq = ++routeSeq;
@@ -407,7 +408,7 @@ function wireEmpty() {
 }
 
 /* ---------- Home ---------- */
-// Rashtrix's own stories (with photos) lead; the wire desk's rewrites and briefs run in the
+// the site's own stories (with photos) lead; the wire desk's rewrites and briefs run in the
 // latest-news stream as text. Then a section per desk.
 function viewHome() {
   // Phones (the app) have their own home page (viewHomePhone).
@@ -433,9 +434,9 @@ function viewHome() {
         ${side.map(e => `<a class="side-item side-text" href="${edHref(e)}"><span class="kicker">${newTag(e)}${esc(e.category)}</span><h3>${esc(e.title)}</h3><span class="meta">${ago(e.publishedAt)}</span></a>`).join("")}
       </section>` : ""}
       <div class="lead-mid"><section class="lead-carousel" id="leadCarousel" aria-roledescription="carousel" aria-label="Latest stories"></section>
-        ${isPhone() ? "" : `<section class="home-live" aria-label="Rashtrix TV"><div class="hl-head"><b><span class="dot-live"></span><span data-no-tr>LIVE TV</span></b><a class="link-gold" href="${withLang("/watch")}">Watch full screen →</a></div><div class="hl-player" id="homeTV" data-no-tr></div></section>`}
-        <section class="home-live home-live-v" aria-label="Rashtrix Shorts"><div class="hlv"><div class="hl-player hl-v" id="homeTVv" data-no-tr></div>
-          <div class="hlv-info"><b class="hlv-live"><span class="dot-live"></span><span data-no-tr>LIVE</span></b><h3>Rashtrix Shorts</h3><p>The vertical channel: short videos, headlines and the news as it happens, around the clock.</p><a class="btn btn-red" href="${withLang("/watch?ch=v")}">Watch full screen →</a></div></div></section></div>
+        ${isPhone() ? "" : `<section class="home-live" aria-label="${BRAND_EN.tv}"><div class="hl-head"><b><span class="dot-live"></span><span data-no-tr>LIVE TV</span></b><a class="link-gold" href="${withLang("/watch")}">Watch full screen →</a></div><div class="hl-player" id="homeTV" data-no-tr></div></section>`}
+        <section class="home-live home-live-v" aria-label="${BRAND_EN.shorts}"><div class="hlv"><div class="hl-player hl-v" id="homeTVv" data-no-tr></div>
+          <div class="hlv-info"><b class="hlv-live"><span class="dot-live"></span><span data-no-tr>LIVE</span></b><h3>${BRAND_EN.shorts}</h3><p>The vertical channel: short videos, headlines and the news as it happens, around the clock.</p><a class="btn btn-red" href="${withLang("/watch?ch=v")}">Watch full screen →</a></div></div></section></div>
       <div class="latest-col"><section id="shortsRail" class="shorts-rail" aria-label="Shorts" hidden></section>
       <aside class="live-rail glass" aria-label="Latest news"><div class="live-title"><b><span class="dot-live"></span>Latest</b><a class="link-gold" href="/live" style="font-size:13px">All →</a></div><div id="rail"></div></aside></div>
     </div>
@@ -463,7 +464,7 @@ function renderLeadCarousel(skip = state.leadSkip || new Set()) {
   const wire = stories().filter(isWire).filter(e => !skip.has(e.id)).sort((x, y) => (Date.parse(y.publishedAt) || 0) - (Date.parse(x.publishedAt) || 0))
     .map(e => ({ href: edHref(e), title: e.title, dek: e.dek, desk: e.category, kind: kindLabel(e), at: e.publishedAt }));
   const cards = [...live, ...wire].slice(0, 7);
-  // The first card is the live channel itself (Rashtrix TV, playing, muted); the wire's cards follow.
+  // The first card is the live channel itself (the TV channel, playing, muted); the wire's cards follow.
   // A redraw keeps that card (and its player) where it is and only replaces the cards after it.
   const withTV = isPhone(), tvCard = withTV ? document.getElementById("lcTvCard") : null, base = withTV ? 1 : 0;
   const one = (c, i) => `<article class="lc-card lc-mini glass${c.live ? " lc-live" : ""}" aria-roledescription="slide" aria-label="${digits(i + 1)} / ${digits(cards.length + base)}"><a class="lc-link" href="${c.href}">
@@ -476,7 +477,7 @@ function renderLeadCarousel(skip = state.leadSkip || new Set()) {
     tvCard.insertAdjacentHTML("afterend", cards.map((c, i) => one(c, i + base)).join(""));
     host.querySelector(".lc-nav")?.remove(); host.insertAdjacentHTML("beforeend", nav);
   } else {
-    const tv = withTV ? `<article class="lc-card lc-tv glass" id="lcTvCard" aria-roledescription="slide" aria-label="Rashtrix TV"><div class="lc-tvhead"><b><span class="dot-live"></span><span data-no-tr>LIVE TV</span></b><a class="link-gold" href="${withLang("/watch")}">Watch full screen →</a></div><div class="hl-player" id="homeTV" data-no-tr></div></article>` : "";
+    const tv = withTV ? `<article class="lc-card lc-tv glass" id="lcTvCard" aria-roledescription="slide" aria-label="${BRAND_EN.tv}"><div class="lc-tvhead"><b><span class="dot-live"></span><span data-no-tr>LIVE TV</span></b><a class="link-gold" href="${withLang("/watch")}">Watch full screen →</a></div><div class="hl-player" id="homeTV" data-no-tr></div></article>` : "";
     host.innerHTML = n ? `<div class="lc-track" id="lcTrack" tabindex="0">${tv}${cards.map((c, i) => one(c, i + base)).join("")}</div>${nav}` : "";
   }
   host.hidden = !n;
@@ -527,10 +528,12 @@ function renderBriefBand() {
 }
 /* ---------- Home on phones (the app) ----------
    The breaking bar (from the Breaking desk), the day (date, বঙ্গাব্দ, Kolkata's weather, the time),
-   Rashtrix TV with what is on now and next, the desks as story bubbles, the Shorts row, the
+   the TV channel with what is on now and next, the desks as story bubbles, the Shorts row, the
    desk's own top stories, "At a glance" (five headlines), live coverage, each desk in its colour,
    the most read, the poll of the day and the e-paper. Wire rewrites and briefs stay text only. */
-const DESK_TONE = { Kolkata: "#7d0303", "West Bengal": "#A43F44", India: "#1f3a6b", "Probashi Bangali": "#7a4f00", World: "#0f5f66", Entertainment: "#6b2f8a", Sports: "#137a55", Lifestyle: "#94365f" };
+// Each desk's tone: its own (desk.tone in the site) or one from a set that reads on white.
+const TONES = [SITE.palette.secondary, "#1f3a6b", "#0f5f66", "#7a4f00", "#6b2f8a", "#137a55", "#94365f", "#8a3b12"];
+const DESK_TONE = Object.fromEntries(DESK_LIST.map((d, i) => [d.category, d.tone || TONES[i % TONES.length]]));
 const byNew = l => l.sort((x, y) => (Date.parse(y.publishedAt) || 0) - (Date.parse(x.publishedAt) || 0));
 const deskStories = d => byNew(stories().filter(a => onDesk(a, d))).filter(a => Date.now() - (Date.parse(a.publishedAt) || 0) < 48 * 3600e3).slice(0, 8);
 const DESK_ICON = (() => {
@@ -565,7 +568,7 @@ function viewHomePhone() {
   $("#view").innerHTML = `<div class="ph-home">
     <a class="ph-break" id="phBreak" hidden></a>
     <div class="ph-today" id="phToday"></div>
-    <section class="ph-tv" aria-label="Rashtrix TV"><div class="ph-tv-card">
+    <section class="ph-tv" aria-label="${BRAND_EN.tv}"><div class="ph-tv-card">
       <div class="ph-tv-screen"><div class="hl-player" id="homeTV" data-no-tr></div></div>
       <div class="ph-tv-dock"><div class="ph-tv-info" id="phTvInfo"></div>
         <div class="ph-tv-acts"><a class="ph-pill red" href="${withLang("/watch")}">${ICON_PLAY}<span>With sound</span></a><a class="ph-pill" href="${withLang("/watch?ch=v")}"><span>Shorts</span></a></div></div>
@@ -576,7 +579,7 @@ function viewHomePhone() {
     <section class="ph-fronts" id="phFronts" aria-labelledby="phFrontsT" hidden></section>
     <section class="ph-shorts" id="phShorts" aria-label="Shorts" hidden></section>
     ${top.length ? `<section class="ph-top" aria-label="Top stories">${top.map(e => `<a class="ph-row" href="${edHref(e)}"><span class="ph-row-body"><span class="ph-kick" style="color:${DESK_TONE[e.category] || "var(--red)"}">${newTag(e)}${esc(e.category)}</span><b class="ph-h">${esc(e.title)}</b><span class="ph-meta">${ago(e.publishedAt)}</span></span>${e.image ? `<span class="ph-thumb">${img(e.image)}</span>` : ""}</a>`).join("")}</section>` : ""}
-    <section class="ph-promo" id="phPromo" aria-roledescription="carousel" aria-label="Rashtrix"></section>
+    <section class="ph-promo" id="phPromo" aria-roledescription="carousel" aria-label="${BRAND_EN.short}"></section>
     <section class="ph-live-list" id="phLive" aria-label="Live updates" hidden></section>
     ${desks.map(d => phDesk(d, used)).join("")}
     <section class="ph-popular" id="phPopular" aria-labelledby="phPopT" hidden></section>
@@ -620,7 +623,7 @@ function phShorts() {
     .sort((a, b) => b.t - a.t).slice(0, 20);
   host.hidden = false;
   host.innerHTML = `<div class="ph-sec-head"><h2>Shorts</h2><a href="${withLang("/shorts")}">See all</a></div>
-    <div class="ph-short-row"><a class="ph-short live" href="${withLang("/watch?ch=v")}" aria-label="Rashtrix Shorts live"><img src="/brand/logo-sm.webp" alt="" class="ph-short-logo"><span class="ph-live" data-no-tr><i></i>LIVE</span><b>Rashtrix Shorts, live now</b></a>${items.map(x => x.html).join("")}</div>`;
+    <div class="ph-short-row"><a class="ph-short live" href="${withLang("/watch?ch=v")}" aria-label="${BRAND_EN.shorts} live"><img src="/brand/logo-sm.webp" alt="" class="ph-short-logo"><span class="ph-live" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.shorts}, live now</b></a>${items.map(x => x.html).join("")}</div>`;
 }
 function phLive() {
   const host = $("#phLive"); if (!host) return;
@@ -699,7 +702,7 @@ function phToday() {
   const I = d => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   host.innerHTML = `<span class="pt">${I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${esc(day)}</b></span>${bng ? `<span class="pt" data-no-tr>${esc(bng)}</span>` : ""}${x.weather ? `<span class="pt">${I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>')}<span>Kolkata</span>&nbsp;<span data-no-tr>${digits(x.weather.temp)}°</span></span>` : ""}<span class="pt pt-clock">${I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}<b data-no-tr>${digits(clock(now.toISOString()))}</b></span>`;
 }
-// What Rashtrix TV has on: the channel's fixed item (bulletin, HEADLINES, a segment) when one is
+// What the TV channel has on: the channel's fixed item (bulletin, HEADLINES, a segment) when one is
 // on, else what the player shows; and the next item with its time.
 const SEG_WORDS = { video: "Videos", avo: "News", bulletin: "News bulletin", heads: "Headlines", seg: "Programme", card: "Headlines", ad: "Advertisement", weather: "Weather", market: "Markets", poll: "Poll" };
 function phTvNow() {
@@ -741,7 +744,7 @@ function phPoll() {
       return `<button type="button" class="ph-opt${mine === i ? " mine" : ""}" data-action="ph-vote" data-i="${i}" ${show ? "disabled" : ""}>${show ? `<i style="width:${pc}%"></i>` : ""}<span data-no-tr>${esc(o)}</span>${show ? `<em data-no-tr>${digits(pc)}%</em>` : ""}</button>`; }).join("")}</div>
     ${show ? `<span class="ph-meta"><span data-no-tr>${digits(total.toLocaleString("en-IN"))}</span> <span>votes</span></span>` : `<span class="ph-meta">Tap an answer to vote</span>`}`;
 }
-// The app's own cards, swiped like ads: Rashtrix TV, Shorts live and each e-paper with today's
+// The app's own cards, swiped like ads: the TV channel, Shorts live and each e-paper with today's
 // front page. They move on by themselves every six seconds until the reader touches them.
 const EP_LANG = { bn: "Bengali", en: "English", hi: "Hindi" };
 const epHref = (l, e) => `/epaper?lang=${l}${e ? `&ed=${encodeURIComponent(`${e.day}/${e.slot}`)}` : ""}`;
@@ -749,10 +752,10 @@ function phPromo() {
   const host = $("#phPromo"); if (!host) return;
   const e = state.homeX?.epaper, fronts = e?.fronts || [];
   const cards = [
-    `<a class="hpr-card hpr-tv" href="${withLang("/watch")}"><img src="/brand/studio-wide.webp" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>Rashtrix TV, live round the clock</b><span>Bulletins, HEADLINES and the news as it happens</span><span class="hpr-go">Watch now →</span></span></a>`,
-    `<a class="hpr-card hpr-shorts" href="${withLang("/watch?ch=v")}"><span class="hpr-phone" aria-hidden="true"><img src="/brand/logo-sm.webp" alt=""><i></i></span><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>Rashtrix Shorts, live</b><span>Short videos and the news on a vertical screen</span><span class="hpr-go">Watch Shorts →</span></span></a>`,
+    `<a class="hpr-card hpr-tv" href="${withLang("/watch")}"><img src="/brand/studio-wide.webp" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.tv}, live round the clock</b><span>Bulletins, HEADLINES and the news as it happens</span><span class="hpr-go">Watch now →</span></span></a>`,
+    `<a class="hpr-card hpr-shorts" href="${withLang("/watch?ch=v")}"><span class="hpr-phone" aria-hidden="true"><img src="/brand/logo-sm.webp" alt=""><i></i></span><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.shorts}, live</b><span>Short videos and the news on a vertical screen</span><span class="hpr-go">Watch Shorts →</span></span></a>`,
     ...(fronts.length ? ["bn", "en", "hi"].filter(l => fronts.includes(l)).map(l => `<a class="hpr-card hpr-ep" href="${epHref(l, e)}"><img src="/og/epaper-${l}.jpg?v=${encodeURIComponent(`${e.day}${e.slot}${e.fv?.[l] || ""}`)}" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag gold">E-paper</span><b>${tr(`${EP_LANG[l]} e-paper`)}</b><span>Today's paper, morning and evening</span><span class="hpr-go">Read today's paper →</span></span></a>`)
-      : [`<a class="hpr-card hpr-ep" href="${withLang("/epaper")}"><img src="/og/epaper.jpg" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag gold">E-paper</span><b>Rashtrix e-papers</b><span>Bengali, English and Hindi, morning and evening</span><span class="hpr-go">Read today's paper →</span></span></a>`])
+      : [`<a class="hpr-card hpr-ep" href="${withLang("/epaper")}"><img src="/og/epaper.jpg" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag gold">E-paper</span><b>${BRAND_EN.short} e-papers</b><span>Bengali, English and Hindi, morning and evening</span><span class="hpr-go">Read today's paper →</span></span></a>`])
   ];
   const keep = host.querySelector(".hpr-track")?.scrollLeft || 0;
   host.innerHTML = `<div class="hpr-track">${cards.join("")}</div><div class="hpr-dots">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`;
@@ -807,7 +810,7 @@ function openDeskStories(d) {
   let el = $("#deskStories");
   if (!el) { el = document.createElement("div"); el.id = "deskStories"; el.className = "ds-view"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.append(el); }
   deskView = { d, list, i: start };
-  el.style.setProperty("--tone", DESK_TONE[d] || "#AA0404");
+  el.style.setProperty("--tone", DESK_TONE[d] || SITE.palette.primary);
   el.setAttribute("aria-label", tr(d));
   el.hidden = false; document.body.classList.add("ds-open");
   el.onclick = e => {
@@ -849,7 +852,7 @@ function closeDeskStories() {
 function viewDesk(r) {
   const d = deskOf(r.arg); if (!d) return viewNotFound();
   const list = stories().filter(a => onDesk(a, d));
-  document.title = `${tr(d)} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${tr(d)} · ${tr(`${BRAND_EN.name}`)}`;
   const own = list.filter(a => !isWire(a)), wire = list.filter(isWire);
   $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Desk</div><h1>${esc(d)}</h1></div>${followBtn(d)}</div>
     ${list.length ? `<div class="desk-layout"><div class="archive-grid">${own.map(e => edCard(e, { dek: true })).join("") || wire.slice(0, 6).map(e => edCard(e, { dek: true })).join("")}</div>
@@ -857,9 +860,9 @@ function viewDesk(r) {
     : articlesSettled ? `<div class="empty">No stories on this desk yet.</div>` : `<div class="skeleton" style="height:300px"></div>`}</div>`;
 }
 function viewBriefs() {
-  document.title = `${tr("Briefs")} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${tr("Briefs")} · ${tr(`${BRAND_EN.name}`)}`;
   const list = stories().filter(a => a.kind === "brief");
-  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Briefs</div><h1>The news in 100 words</h1><p>Short reports on the day’s news from India and the world, written by the Rashtrix wire desk.</p></div></div>
+  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Briefs</div><h1>The news in 100 words</h1><p>Short reports on the day’s news from India and the world, written by the ${BRAND_EN.short} wire desk.</p></div></div>
     <div class="brief-grid">${list.map(b => `<a class="brief-card glass big" href="${edHref(b)}"><span class="kicker">${esc(b.category)} · ${ago(b.publishedAt)}</span><b>${esc(b.title)}</b></a>`).join("") || (articlesSettled ? `<div class="empty">No briefs yet.</div>` : `<div class="skeleton" style="height:300px"></div>`)}</div></div>`;
 }
 /* ---------- Community: the join band on the front page ---------- */
@@ -871,12 +874,12 @@ const PERK_ICONS = {
 const PERKS = [
   ["talk", "Moderated discussions", "Start threads and reply on any story. Sourced, civil, moderated by the desk."],
   ["brief", "Your own front page", "Follow the desks and topics you care about, and keep saved stories on every device."],
-  ["voice", "Your name on your ideas", "A member profile for your contributions, and a direct line to the Rashtrix desk."]
+  ["voice", "Your name on your ideas", `A member profile for your contributions, and a direct line to the ${BRAND_EN.short} desk.`]
 ];
 function joinBand() {
   return `<section class="band join" id="community" aria-labelledby="joinTitle"><div class="join-panel">
     <div class="join-copy">
-      <span class="join-eyebrow"><span class="pulse"></span>The Rashtrix community</span>
+      <span class="join-eyebrow"><span class="pulse"></span>The ${BRAND_EN.short} community</span>
       <h2 id="joinTitle">Nation first. <em>Sacrifice is the highest duty.</em></h2>
       <p class="join-lede">Tell us what is happening where you live, discuss the news with other readers and follow the desks you care about. Membership is free and takes thirty seconds.</p>
       <ul class="perks">${PERKS.map(([icon, title, text]) => `<li><span class="perk-icon">${PERK_ICONS[icon]}</span><span><b>${title}</b><span>${text}</span></span></li>`).join("")}</ul>
@@ -955,7 +958,7 @@ function readerBar({ badge, original, originalLabel, saveItem }) {
     ${original ? `<a class="btn btn-dark btn-sm original-btn" href="${esc(original)}" target="_blank" rel="noreferrer"><span class="lbl">${esc(originalLabel)}</span><span class="lbl-short">Original</span> ↗</a>` : ""}</div>`;
 }
 function viewNotFound() {
-  document.title = `404 · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `404 · ${tr(`${BRAND_EN.name}`)}`;
   $("#view").innerHTML = `<div class="wrap"><div class="blocked glass"><span class="kicker">404</span><h1>We couldn’t find that page</h1><p class="muted">It may have moved. Try the latest stories or search.</p><div class="blocked-actions"><a class="btn btn-dark" href="/">Go to today’s front page</a><button class="btn btn-light" type="button" data-action="search">Search</button></div></div></div>`;
 }
 
@@ -974,10 +977,10 @@ async function viewStory(r) {
   const words = blocks.reduce((n, b) => n + b.x.split(/\s+/).length, 0);
   const list = stories(), i = list.findIndex(x => x.slug === a.slug), newer = list[i - 1], older = i >= 0 ? list[i + 1] : null;
   const hero = a.heroUrl || a.imageUrl;
-  document.title = `${a.title} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${a.title} · ${tr(`${BRAND_EN.name}`)}`;
   const pub = a.status === "published";
-  $("#view").innerHTML = `<div class="wrap">${readerBar({ badge: pub ? `${a.category}${kindLabel(a) ? ` · ${kindLabel(a)}` : ""}` : `Preview · ${a.status}`, saveItem: { href: a.href, title: a.title, source: "Rashtrix" } })}
-  <div class="reader-layout"><article class="reader-article" data-lang="${a.lang || "bn"}" lang="${LANGUAGES[a.lang]?.locale || "bn-IN"}">
+  $("#view").innerHTML = `<div class="wrap">${readerBar({ badge: pub ? `${a.category}${kindLabel(a) ? ` · ${kindLabel(a)}` : ""}` : `Preview · ${a.status}`, saveItem: { href: a.href, title: a.title, source: `${BRAND_EN.short}` } })}
+  <div class="reader-layout"><article class="reader-article" data-lang="${a.lang || DEFAULT_LANG}" lang="${LANGUAGES[a.lang || DEFAULT_LANG]?.locale}">
     <div class="kicker"><a href="${deskHref(a.category)}">${esc(a.category)}</a>${kindLabel(a) ? ` · ${kindLabel(a)}` : ""}</div><h1>${esc(a.title)}</h1>${a.dek ? `<p class="dek">${esc(a.dek)}</p>` : ""}${translationNote(a)}
     ${a.correctedAt ? `<p class="correction-note"><b>Correction</b> · ${esc(a.correctionNote)} <time>${new Date(a.correctedAt).toLocaleString(LOCALE, { ...IST, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time></p>` : ""}
     <div class="reader-byline"><a href="/author/${w.key}" class="byline-link"><img src="${w.photo}" alt="" class="${w.isDesk ? "desk" : ""}"><span><b>${esc(w.name)}</b><span class="muted" style="display:block;font-size:13px">${esc(w.role)}</span></span></a><span class="grow"></span><span class="meta">${a.publishedAt ? editionDate(a.publishedAt) + " · " + clock(a.publishedAt) : "Not yet published"}${isWire(a) ? "" : ` · ${Math.max(1, Math.round(words / 200))} min read`}</span></div>
@@ -1063,7 +1066,7 @@ function openSharePop(title, url) {
     ${card ? `<div class="share-card-actions"><button class="btn btn-red" type="button" data-share-card>${SHARE_ICONS.share}<span>${esc(tr("Share with picture"))}</span></button><a class="btn" href="${esc(card)}" download="rashtrix-news.jpg">${esc(tr("Save picture"))}</a></div>` : ""}
     ${shareBlock(title, "", url).replace(/<button class="share-btn share-native"[^]*?<\/button>/, "")}`;
   if (card) {
-    fetch(card).then(r => r.ok ? r.blob() : null).then(b => { if (b && b.type.startsWith("image/")) pop._file = new File([b], "rashtrix-news.jpg", { type: "image/jpeg" }); }).catch(() => {});
+    fetch(card).then(r => r.ok ? r.blob() : null).then(b => { if (b && b.type.startsWith("image/")) pop._file = new File([b], `${SITE.id || "news"}-story.jpg`, { type: "image/jpeg" }); }).catch(() => {});
     pop.querySelector("[data-share-card]").onclick = async () => {
       const f = pop._file, link = tagged(url, "share");
       try {
@@ -1101,7 +1104,7 @@ function quoteShare() {
     const prose = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)?.closest(".reader-article .prose");
     const text = sel.toString().replace(/\s+/g, " ").trim();
     if (!prose || text.length < 12 || text.length > 400) return hide();
-    const title = $(".reader-article h1")?.textContent || "Rashtrix";
+    const title = $(".reader-article h1")?.textContent || `${BRAND_EN.short}`;
     const words = text.split(" "), frag = words.length > 8 ? `${encodeURIComponent(words.slice(0, 4).join(" "))},${encodeURIComponent(words.slice(-4).join(" "))}` : encodeURIComponent(text);
     const url = `${location.origin}${location.pathname}#:~:text=${frag}`, quote = `“${text.length > 240 ? text.slice(0, 237) + "…" : text}” — ${title}`;
     bubble.innerHTML = `<span class="meta">Share quote</span>${shareLinks(quote, url).filter(([k]) => k !== "mail").map(([k, label, link]) => `<a class="share-btn share-${k}" href="${link}" target="_blank" rel="noopener" aria-label="Share quote on ${label}">${SHARE_ICONS[k]}</a>`).join("")}<button class="share-btn" type="button" data-action="copy-quote" aria-label="Copy quote">${SHARE_ICONS.link}</button>`;
@@ -1174,7 +1177,7 @@ async function playNatural(slug, art) {
   speech.audio.onended = () => { speech.i++; playPart(); };
   speech.audio.onerror = () => { speech.i++; playPart(); };
   if ("mediaSession" in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: $("h1", art)?.innerText || "Rashtrix", artist: "Rashtrix 24×7 News", album: "Listen", artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: $("h1", art)?.innerText || `${BRAND_EN.short}`, artist: `${BRAND_EN.name}`, album: "Listen", artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }] });
     navigator.mediaSession.setActionHandler("play", () => { speech.audio.play(); setListenButton("playing"); });
     navigator.mediaSession.setActionHandler("pause", () => { speech.audio.pause(); setListenButton("paused"); });
     navigator.mediaSession.setActionHandler("nexttrack", () => { speech.i++; playPart(); });
@@ -1222,7 +1225,7 @@ async function toggleListening() {
     return;
   }
   const art = $(".reader-article"); if (!art) return;
-  speech.active = true; speech.i = 0; speech.lang = art.dataset.lang || "bn"; // the language the story is shown in
+  speech.active = true; speech.i = 0; speech.lang = art.dataset.lang || DEFAULT_LANG; // the language the story is shown in
   const pg = parseRoute(), slug = ["edition", "article"].includes(pg.page) ? pg.arg : null;
   if (slug && await ttsAvailable()) {
     setListenButton("loading");
@@ -1241,7 +1244,7 @@ function stopListening() {
 // Some browsers load their voice list late.
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
 
-/* ---------- Topics: tag pages and My Rashtrix ---------- */
+/* ---------- Topics: tag pages and My the site ---------- */
 function allTagsFromStories() {
   const m = new Map();
   for (const x of stories()) for (const t of x.tags || []) { const k = tagSlug(t); const c = m.get(k) || { name: t, slug: k, count: 0 }; c.count++; m.set(k, c); }
@@ -1253,8 +1256,8 @@ function viewTag(r) {
   const t = allTagsFromStories().find(x => x.slug === r.arg) || (CATEGORY_TOPICS.find(c => tagSlug(c) === r.arg) && { name: CATEGORY_TOPICS.find(c => tagSlug(c) === r.arg), slug: r.arg });
   if (!t) return viewNotFound();
   const list = stories().filter(x => (x.tags || []).some(y => tagSlug(y) === t.slug) || tagSlug(x.category || "") === t.slug);
-  document.title = `${t.name} · ${tr("Rashtrix 24×7 News")}`;
-  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Topic</div><h1>${esc(t.name)}</h1><p>${list.length} stor${list.length === 1 ? "y" : "ies"}, newest first. Follow the topic to see it on your own front page, My Rashtrix.</p></div>${followBtn(t.name)}</div>
+  document.title = `${t.name} · ${tr(`${BRAND_EN.name}`)}`;
+  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Topic</div><h1>${esc(t.name)}</h1><p>${list.length} stor${list.length === 1 ? "y" : "ies"}, newest first. Follow the topic to see it on your own front page, My ${BRAND_EN.short}.</p></div>${followBtn(t.name)}</div>
     <div class="archive-grid">${list.map(e => edCard(e, { dek: true })).join("") || `<div class="empty">No stories on this topic yet.</div>`}</div></div>`;
 }
 async function loadTopics() {
@@ -1268,14 +1271,14 @@ async function toggleFollow(name) {
     const r = await fetch(on ? `/api/topics/${encodeURIComponent(name)}` : "/api/topics", { method: on ? "DELETE" : "POST", headers: { "content-type": "application/json" }, body: on ? undefined : JSON.stringify({ topic: name }) });
     if (!r.ok) throw new Error();
     state.topics = on ? state.topics.filter(x => x !== name) : [...state.topics, name].sort();
-    toast(on ? `Stopped following ${tr(name)}.` : `Following ${tr(name)}. It’s on My Rashtrix.`);
+    toast(on ? `Stopped following ${tr(name)}.` : `Following ${tr(name)}. It’s on My ${BRAND_EN.short}.`);
     const pg = parseRoute(); if (pg.page === "tag") viewTag(pg); else if (pg.page === "my") viewMy();
   } catch { toast("That didn’t save. Try again."); }
 }
 async function viewMy() {
-  document.title = `${tr("My Rashtrix")} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${tr(`My ${BRAND_EN.short}`)} · ${tr(`${BRAND_EN.name}`)}`;
   if (!state.user) {
-    $("#view").innerHTML = `<div class="wrap"><section class="join-panel my-invite"><div class="join-copy"><span class="join-eyebrow"><span class="pulse"></span>My Rashtrix</span><h2>Your own front page.</h2><p class="join-lede">Follow the desks and topics you care about, from Kolkata to the world, and keep your saved stories on every device. Free for members.</p><div class="join-actions"><button class="btn btn-red" type="button" data-action="join">Create a free account</button><button class="btn btn-ghost" type="button" data-action="signin">Sign in</button></div></div></section></div>`;
+    $("#view").innerHTML = `<div class="wrap"><section class="join-panel my-invite"><div class="join-copy"><span class="join-eyebrow"><span class="pulse"></span>My ${BRAND_EN.short}</span><h2>Your own front page.</h2><p class="join-lede">Follow the desks and topics you care about, from Kolkata to the world, and keep your saved stories on every device. Free for members.</p><div class="join-actions"><button class="btn btn-red" type="button" data-action="join">Create a free account</button><button class="btn btn-ghost" type="button" data-action="signin">Sign in</button></div></div></section></div>`;
     return;
   }
   const followed = state.topics || [], fl = new Set(followed.map(x => x.toLowerCase()));
@@ -1283,7 +1286,7 @@ async function viewMy() {
   const suggest = [...CATEGORY_TOPICS.map(name => ({ name })), ...allTagsFromStories().slice(0, 18)].filter((x, i, arr) => arr.findIndex(y => y.name.toLowerCase() === x.name.toLowerCase()) === i);
   const saved = await savedItems();
   if (parseRoute().page !== "my") return;
-  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">My Rashtrix</div><h1>${esc(state.user.displayName.split(" ")[0])}’s front page</h1><p>Stories on the topics you follow, newest first, and your saved stories. Synced to your account.</p></div><button class="btn btn-light" type="button" data-action="alerts">${ICON_BELL} Alerts</button></div>
+  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">My ${BRAND_EN.short}</div><h1>${esc(state.user.displayName.split(" ")[0])}’s front page</h1><p>Stories on the topics you follow, newest first, and your saved stories. Synced to your account.</p></div><button class="btn btn-light" type="button" data-action="alerts">${ICON_BELL} Alerts</button></div>
     <section class="my-topics glass"><div class="kicker">Topics you follow</div><div class="chips">${suggest.map(x => `<button type="button" class="chip" data-action="follow" data-topic="${esc(x.name)}" aria-pressed="${fl.has(x.name.toLowerCase())}">${fl.has(x.name.toLowerCase()) ? "✓ " : "+ "}${esc(x.name)}</button>`).join("")}</div></section>
     ${followed.length ? `<section class="band"><div class="section-head"><h2>For you</h2></div><div class="archive-grid">${mine.slice(0, 12).map(e => edCard(e, { dek: true })).join("") || `<div class="empty">Nothing new on your topics yet.</div>`}</div></section>
 `
@@ -1300,7 +1303,7 @@ async function currentPush() { try { const reg = await navigator.serviceWorker.r
 // Alerts are on by default. Everyone gets them inside the site (the bell's inbox and a banner
 // for new ones); phone and desktop notifications need the reader's one-time "Allow", which
 // browsers require, so the site asks for it automatically and re-subscribes silently.
-const ALERT_TYPES = ["Major breaking news", "Live coverage as it starts", "New Rashtrix stories", "Morning brief at 9 am, evening wrap at 9 pm"];
+const ALERT_TYPES = ["Major breaking news", "Live coverage as it starts", `New ${BRAND_EN.short} stories`, "Morning brief at 9 am, evening wrap at 9 pm"];
 async function syncAlertsButton() {
   const on = pushSupported() && Notification.permission === "granted" && !!(await currentPush());
   state.pushOn = on;
@@ -1311,7 +1314,7 @@ async function syncAlertsButton() {
 async function enableAlerts({ silent = false } = {}) {
   if (!pushSupported()) {
     if (silent) return false;
-    if (isIOS() && !isStandalone()) { showInstallSheet({ force: true }); toast("On iPhone, add Rashtrix to your Home Screen, open it from there, and alerts will be offered."); }
+    if (isIOS() && !isStandalone()) { showInstallSheet({ force: true }); toast(`On iPhone, add ${BRAND_EN.short} to your Home Screen, open it from there, and alerts will be offered.`); }
     else toast("This browser can’t show notifications. You’ll still see alerts here on the site.");
     return false;
   }
@@ -1356,7 +1359,7 @@ function renderAlertsPanel() {
   try { (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch?.(() => {}); } catch { /* not supported */ }
   const panel = $("#alertsPanel"); if (!panel || panel.hidden) return;
   const device = state.pushOn ? ""
-    : `<div class="ap-device"><span><b>Get these on your ${isIOS() || /Android/i.test(navigator.userAgent) ? "phone" : "device"}</b><small>${pushSupported() ? "One tap to allow notifications." : isIOS() && !isStandalone() ? "Add Rashtrix to your Home Screen first." : "This browser can’t show notifications."}</small></span><button class="btn btn-red btn-sm" type="button" data-action="alerts-on">Turn on</button></div>`;
+    : `<div class="ap-device"><span><b>Get these on your ${isIOS() || /Android/i.test(navigator.userAgent) ? "phone" : "device"}</b><small>${pushSupported() ? "One tap to allow notifications." : isIOS() && !isStandalone() ? `Add ${BRAND_EN.short} to your Home Screen first.` : "This browser can’t show notifications."}</small></span><button class="btn btn-red btn-sm" type="button" data-action="alerts-on">Turn on</button></div>`;
   panel.innerHTML = `<div class="ap-head"><b>Alerts</b><button class="modal-close" type="button" data-action="alerts-close" aria-label="Close">×</button></div>${device}
     <ol class="ap-list">${(state.alerts || []).map(a => `<li class="${alertTime(a.createdAt) > store.get("rw-alerts-seen", 0) ? "unread" : ""}"><a href="${esc(a.url || "/")}" data-action="alerts-close"><b>${esc(a.title)}</b>${a.body ? `<span>${esc(a.body)}</span>` : ""}<small>${ago(alertTime(a.createdAt).toISOString())}</small></a></li>`).join("") || `<li class="ap-empty">No alerts yet. New stories, live coverage, briefings and the 9 am and 9 pm briefs will appear here.</li>`}</ol>
     ${state.pushOn ? `<p class="ap-foot">Notifications are on for this device · <button type="button" data-action="alerts-off">Turn off</button></p>` : ""}`;
@@ -1402,16 +1405,16 @@ function pageNote(p, legal) {
 async function viewAbout() {
   const p = await localPage("about", ABOUT);
   if (parseRoute().page !== "about") return;
-  document.title = `${p.title} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${p.title} · ${tr(`${BRAND_EN.name}`)}`;
   $("#view").innerHTML = docPage({ kicker: "About", title: `<span data-no-tr>${esc(p.title)}</span>`, html: pageNote(p) + `<div data-no-tr${p.lang === "en" ? ' lang="en"' : ""}>${p.html}</div>` });
 }
 async function viewLegal(r) {
   const doc = LEGAL[r.page];
   const p = await localPage(r.page, doc);
   if (parseRoute().page !== r.page) return;
-  document.title = `${p.title} · ${tr("Rashtrix 24×7 News")}`;
-  const nav = LEGAL_ORDER.map(([k, t]) => `<a href="/${k}"${k === r.page ? ' aria-current="page"' : ""}>${t}</a>`).join("") + `<a href="/about">About Rashtrix</a>`;
-  $("#view").innerHTML = docPage({ kicker: "Rashtrix", title: `<span data-no-tr>${esc(p.title)}</span>`, html: pageNote(p, true) + `<div data-no-tr${p.lang === "en" ? ' lang="en"' : ""}>${p.html}</div>`, nav, updated: LEGAL_UPDATED });
+  document.title = `${p.title} · ${tr(`${BRAND_EN.name}`)}`;
+  const nav = LEGAL_ORDER.map(([k, t]) => `<a href="/${k}"${k === r.page ? ' aria-current="page"' : ""}>${t}</a>`).join("") + `<a href="/about">About ${BRAND_EN.short}</a>`;
+  $("#view").innerHTML = docPage({ kicker: `${BRAND_EN.short}`, title: `<span data-no-tr>${esc(p.title)}</span>`, html: pageNote(p, true) + `<div data-no-tr${p.lang === "en" ? ' lang="en"' : ""}>${p.html}</div>`, nav, updated: LEGAL_UPDATED });
 }
 
 /* ---------- Writers ---------- */
@@ -1419,18 +1422,18 @@ function viewAuthor(r) {
   const w = WRITERS.find(x => x.key === r.arg);
   if (!w) return viewNotFound();
   const list = stories().filter(x => x.writer === w.key);
-  document.title = `${w.name} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${w.name} · ${tr(`${BRAND_EN.name}`)}`;
   $("#view").innerHTML = `<div class="wrap"><section class="author-hero glass">
     <img class="author-portrait${w.isDesk ? " desk" : ""}" src="${w.portrait}" alt="${w.isDesk ? "" : `Portrait of ${esc(w.name)}`}">
-    <div><span class="kicker">${w.isDesk ? "Desk" : "Writer"}</span><h1>${esc(w.name)}</h1><p class="author-role">${esc(w.role)}</p><p>${esc(w.bio)}</p><span class="meta">${list.length} stor${list.length === 1 ? "y" : "ies"} on Rashtrix</span></div></section>
+    <div><span class="kicker">${w.isDesk ? "Desk" : "Writer"}</span><h1>${esc(w.name)}</h1><p class="author-role">${esc(w.role)}</p><p>${esc(w.bio)}</p><span class="meta">${list.length} stor${list.length === 1 ? "y" : "ies"} on ${BRAND_EN.short}</span></div></section>
     <div class="archive-grid">${list.map(e => edCard(e, { dek: true })).join("") || `<div class="empty">No published stories yet.</div>`}</div></div>`;
 }
 
 /* ---------- Latest: every story, newest first, with live coverage on top ---------- */
 function viewLive(r) {
   if (r.page === "editions") history.replaceState(history.state, "", withLang("/live"));
-  document.title = `${tr("Latest news")} · ${tr("Rashtrix 24×7 News")}`;
-  $("#view").innerHTML = `<div class="wrap"><section id="liveNow" class="live-now" aria-label="Live now" hidden></section><div class="page-head"><div><div class="kicker" style="display:flex;align-items:center;gap:8px"><span class="dot-live"></span>Latest</div><h1>Latest news</h1><p>Everything from Rashtrix, newest first: our reporters’ stories, wire reports and briefs.</p></div></div>
+  document.title = `${tr("Latest news")} · ${tr(`${BRAND_EN.name}`)}`;
+  $("#view").innerHTML = `<div class="wrap"><section id="liveNow" class="live-now" aria-label="Live now" hidden></section><div class="page-head"><div><div class="kicker" style="display:flex;align-items:center;gap:8px"><span class="dot-live"></span>Latest</div><h1>Latest news</h1><p>Everything from ${BRAND_EN.short}, newest first: our reporters’ stories, wire reports and briefs.</p></div></div>
     <div class="chips" style="margin-top:20px"><a class="chip" href="/live" aria-pressed="true">All</a>${DESKS.map(d => `<a class="chip" href="${deskHref(d)}">${esc(d)}</a>`).join("")}<a class="chip" href="/briefs">Briefs</a></div>
     <div class="stream stream-page" id="liveList"></div></div>`;
   renderLiveNow(); renderLiveList();
@@ -1596,7 +1599,7 @@ async function ownerMenu(slug) {
   dlg.addEventListener("close", () => dlg.remove());
   dlg.showModal();
 }
-const OWN_LANGS = ["bn", "en", "hi"];
+const OWN_LANGS = SITE.languages.enabled;
 const OWN_LANG_LABEL = { bn: ["Hide in Bengali", "Show in Bengali"], en: ["Hide in English", "Show in English"], hi: ["Hide in Hindi", "Show in Hindi"] };
 async function ownerLang(slug, l, hide) {
   try { await ownerAPI(slug, "lang", { lang: l, hide }); } catch (e) { toast(tr(e.message)); return; }
@@ -1646,7 +1649,7 @@ function ownerEdit(x) {
     { name: "note", label: tr("Correction note for readers"), hint: tr("Leave empty to fix quietly."), maxlength: 500 }
   ], onSubmit: async v => { await ownerAPI(x.slug, "edit", v); toast(tr("Saved. TV reads the new text.")); ownerRefresh(x.slug); } });
   // The text is in the story's own language (Bengali for the wire), whatever the page's language.
-  $$("#formDialogFields input, #formDialogFields textarea").forEach(n => { n.setAttribute("data-no-tr", ""); n.lang = x.lang || "bn"; });
+  $$("#formDialogFields input, #formDialogFields textarea").forEach(n => { n.setAttribute("data-no-tr", ""); n.lang = x.lang || DEFAULT_LANG; });
 }
 // Long-press (phones) or right-click (computers) on any story in a list opens the tools.
 function ownerInit() {
@@ -1729,7 +1732,7 @@ function ownerHint() {
 /* ---------- Ticker, clock, live coverage ---------- */
 function renderClocks() {
   const host = $("#clocks"); if (!host) return;
-  host.innerHTML = `<span><b>${tr("Kolkata")}</b> ${digits(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }))}</span>`;
+  host.innerHTML = `<span>${SITE.region?.city ? `<b>${esc(tr(SITE.region.city))}</b> ` : ""}${digits(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }))}</span>`;
 }
 function renderTicker() {
   const host = $("#tickerMove"); if (!host) return;
@@ -1741,7 +1744,7 @@ function renderTicker() {
   const wire = pick.slice(0, 14).map(i => `<a class="ticker-item" href="${edHref(i)}"><time>${fresh.length ? clock(i.publishedAt) : ago(i.publishedAt)}</time>${esc(i.title)}</a>`);
   const label = $("#tickerLabel"); if (label) label.textContent = live.length || fresh.length ? "Breaking" : "Headlines";
   const items = [...live, ...wire];
-  if (!items.length) { host.innerHTML = `<span class="ticker-item muted">${articlesSettled ? "Rashtrix 24×7 News" : "Loading the latest news…"}</span>`; host.classList.remove("moving"); return; }
+  if (!items.length) { host.innerHTML = `<span class="ticker-item muted">${articlesSettled ? `${BRAND_EN.name}` : "Loading the latest news…"}</span>`; host.classList.remove("moving"); return; }
   // Two copies make the loop seamless; the second is hidden from assistive tech.
   host.innerHTML = `<div class="ticker-set">${items.join("")}</div><div class="ticker-set" aria-hidden="true">${items.join("").replaceAll("<a ", '<a tabindex="-1" ')}</div>`;
   host.style.setProperty("--ticker-duration", `${Math.max(24, items.length * 4.5)}s`);
@@ -1832,7 +1835,7 @@ async function viewCoverage(r) {
     if (parseRoute().page !== "coverage" || parseRoute().arg !== slug) return clearInterval(coverageTimer);
     if (!d) { if (first) $("#view").innerHTML = `<div class="wrap"><div class="blocked glass"><h1>This live coverage isn’t available</h1><p class="muted">It may have ended or been removed.</p><div class="blocked-actions"><a class="btn btn-dark" href="/live">See the latest news</a></div></div></div>`; return; }
     const isLive = d.item.status === "live";
-    document.title = `${isLive ? `${tr("Live")}: ` : ""}${d.item.title} · ${tr("Rashtrix 24×7 News")}`;
+    document.title = `${isLive ? `${tr("Live")}: ` : ""}${d.item.title} · ${tr(`${BRAND_EN.name}`)}`;
     $("#view").innerHTML = `<div class="wrap"><div class="coverage">
       <header class="coverage-head">${isLive ? `<span class="live-badge"><span class="pulse"></span>Live</span>` : `<span class="tag">Coverage ended</span>`}
         <h1>${esc(d.item.title)}</h1>${d.item.summary ? `<p class="dek">${esc(d.item.summary)}</p>` : ""}
@@ -1928,16 +1931,16 @@ const TOPICS = [...DESKS, "General"];
 function openDiscussionDialog(title = "") {
   openFormDialog({ kicker: "Community", title: "Start a discussion", submitLabel: "Publish discussion", fields: [
     { name: "title", label: "Title", required: true, minlength: 5, maxlength: 180, value: title.slice(0, 180) },
-    { name: "topic", label: "Topic", type: "select", options: TOPICS, value: "Kolkata" },
+    { name: "topic", label: "Topic", type: "select", options: TOPICS, value: TOPICS[0] },
     { name: "lang", label: "Language", type: "select", options: Object.entries(LANGUAGES).map(([k, x]) => [k, x.name]), value: lang },
     { name: "body", label: "Your opening post", type: "textarea", rows: 7, required: true, minlength: 10 }
   ], onSubmit: async v => { const d = await apiJSON("/api/community/posts", v); toast("Discussion published."); await loadCommunity(); navigate(`/discussion/${d.id}`); } });
 }
 // Avatars: initials on a colour picked from the name, so each member is recognisable.
-const AVATAR_COLOURS = ["#AA0404", "#0f5c8c", "#137a55", "#7a530f", "#6b3fa0", "#b4570e", "#1f6f78", "#8c2155"];
+const AVATAR_COLOURS = [SITE.palette.primary, "#0f5c8c", "#137a55", "#7a530f", "#6b3fa0", "#b4570e", "#1f6f78", "#8c2155"];
 const avatarColour = name => AVATAR_COLOURS[[...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATAR_COLOURS.length];
 const avatar = (name, cls = "") => `<span class="av ${cls}" style="--av:${avatarColour(name)}" aria-hidden="true">${esc(initials(name))}</span>`;
-const TOPIC_COLOURS = { Kolkata: "#AA0404", "West Bengal": "#A43F44", India: "#b4570e", "Probashi Bangali": "#6b3fa0", World: "#0f5c8c", Entertainment: "#a3166f", Sports: "#1d7a3a", Lifestyle: "#b8740a", General: "#596173" };
+const TOPIC_COLOURS = { ...DESK_TONE, General: "#596173" };
 const topicChip = t => `<span class="topic-chip" style="--tc:${TOPIC_COLOURS[t] || "#596173"}">${esc(t)}</span>`;
 // Discussions are held in English, Hindi or Bengali; the language shows on each one.
 const langChip = l => l && l !== "en" && LANGUAGES[l] ? `<span class="lang-chip" lang="${l}">${LANGUAGES[l].name}</span>` : "";
@@ -1964,8 +1967,8 @@ async function viewCommunity(r = parseRoute()) {
   const q = (o = {}) => { const p = new URLSearchParams(); const s_ = o.sort ?? sort, t = o.topic ?? topic, l = o.in ?? inLang; if (s_ === "top") p.set("sort", "top"); if (t) p.set("topic", t); if (l) p.set("in", l); const qs = p.toString(); return `/community${qs ? "?" + qs : ""}`; };
   const st = state.communityStats;
   $("#view").innerHTML = `<div class="wrap">
-    <section class="community-hero"><div><span class="join-eyebrow"><span class="pulse"></span>The Rashtrix community</span><h1>Your say</h1>
-      <p>Moderated discussions on the news from Kolkata, Bengal and beyond. Be specific, cite sources and keep it civil. <a href="/community-guidelines">Guidelines</a></p>
+    <section class="community-hero"><div><span class="join-eyebrow"><span class="pulse"></span>The ${BRAND_EN.short} community</span><h1>Your say</h1>
+      <p>Moderated discussions on the news. Be specific, cite sources and keep it civil. <a href="/community-guidelines">Guidelines</a></p>
       ${st ? `<div class="community-stats"><span><b>${st.discussions}</b> discussions</span><span><b>${st.replies}</b> replies</span>${st.members >= 25 ? `<span><b>${st.members}</b> members</span>` : ""}</div>` : ""}</div>
       <div class="hero-avatars" id="heroAvatars"></div></section>
     <div class="community-page"><div>
@@ -1990,7 +1993,7 @@ async function viewDiscussion(r) {
   try { const res = await fetch(`/api/community/posts/${encodeURIComponent(id)}`); d = res.ok ? await res.json() : null; } catch { d = null; }
   if (parseRoute().arg !== id) return;
   if (!d) { $("#view").innerHTML = `<div class="wrap"><div class="blocked glass"><h1>Discussion not found</h1><p class="muted">It may have been removed by a moderator.</p><div class="blocked-actions"><a class="btn btn-dark" href="/community">Back to the community</a></div></div></div>`; return; }
-  document.title = `${d.post.title} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${d.post.title} · ${tr(`${BRAND_EN.name}`)}`;
   const p = d.post;
   $("#view").innerHTML = `<div class="wrap"><div class="discussion">
     <a class="back-link" href="/community">← All discussions</a>
@@ -2026,7 +2029,7 @@ function downloadIcs(id) {
   const ev = (state.events || []).find(x => x.id === id); if (!ev) return;
   const end = new Date(new Date(ev.startsAt).getTime() + 60 * 60e3).toISOString();
   const text = (s = "") => String(s).replace(/[\\,;]/g, m => "\\" + m).replace(/\n/g, "\\n");
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Rashtrix//Events//EN", "BEGIN:VEVENT", `UID:${ev.id}@rashtrix`, `DTSTAMP:${icsDate(new Date().toISOString())}`,
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:-//${BRAND_EN.short}//Events//EN`, "BEGIN:VEVENT", `UID:${ev.id}@${SITE.id || "onair"}`, `DTSTAMP:${icsDate(new Date().toISOString())}`,
     `DTSTART:${icsDate(ev.startsAt)}`, `DTEND:${icsDate(end)}`, `SUMMARY:${text(ev.title)}`, `DESCRIPTION:${text(ev.description)}`, `URL:${location.origin}/events`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
@@ -2055,7 +2058,7 @@ async function loadYtShorts() {
 const ytThumb = s => s.thumb || `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
 let shortsObserver = null;
 async function viewShorts() {
-  document.title = `${tr("Shorts")} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${tr("Shorts")} · ${tr(`${BRAND_EN.name}`)}`;
   if (!state.ytShorts) await loadYtShorts();
   const list = state.ytShorts || [], want = parseRoute().params.get("v");
   $("#view").innerHTML = `<div class="shorts-page"><h1 class="sr-only">Shorts</h1>${list.length ? `<div class="shorts-feed" id="shortsFeed">${list.map(s => `<section class="sf-item" data-yt="${esc(s.id)}" id="s-${esc(s.id)}">
@@ -2082,7 +2085,7 @@ async function loadMedia() {
   // The channel's long YouTube videos sit with the desk's own videos, filed by desk.
   const yt = tv.filter(v => !v.short).map(v => ({ id: `yt-${v.id}`, title: v.title, mediaType: "video", mediaUrl: `https://www.youtube.com/watch?v=${v.id}`,
     thumbnailUrl: v.thumb || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, category: v.category, publishedAt: v.publishedAt, duration: v.duration, plays: 0, fromChannel: true }));
-  // (The channel's long YouTube videos play on Rashtrix TV only; the app lists none of them.)
+  // (The channel's long YouTube videos play on the TV channel only; the app lists none of them.)
   void yt; state.media = media;
   state.tvShorts = tv.filter(v => v.short);
   if (["tv", "watch"].includes(parseRoute().page)) viewWatch();
@@ -2104,8 +2107,8 @@ function videoCard(m) {
   return `<article class="vcard"><div class="vcard-media" data-video="${esc(m.id)}"><button class="vcard-play" type="button" data-action="play-video" data-id="${esc(m.id)}" aria-label="Play: ${esc(m.title)}">${thumbImg(m.thumbnailUrl)}<span class="play-badge" aria-hidden="true"></span></button></div>
     <div class="vcard-body"><span class="kicker">${esc(m.category || "Video")}</span><h3>${esc(m.title)}</h3>${m.description ? `<p>${esc(m.description)}</p>` : ""}${shareBtn(m.title, mediaUrl(m))}</div></article>`;
 }
-// The first bubble in the Shorts row opens the live Shorts channel (Rashtrix Shorts on the Watch page).
-const liveBubble = () => `<a class="short-bubble live-bubble" href="${withLang("/watch?ch=v")}" aria-label="Rashtrix Shorts live"><span class="short-ring"><span class="short-face"><img src="/brand/logo-sm.webp" alt=""></span></span><span class="live-pill" data-no-tr><i></i>LIVE</span><span class="short-name">Shorts live</span></a>`;
+// The first bubble in the Shorts row opens the live Shorts channel (the vertical channel on the Watch page).
+const liveBubble = () => `<a class="short-bubble live-bubble" href="${withLang("/watch?ch=v")}" aria-label="${BRAND_EN.shorts} live"><span class="short-ring"><span class="short-face"><img src="/brand/logo-sm.webp" alt=""></span></span><span class="live-pill" data-no-tr><i></i>LIVE</span><span class="short-name">Shorts live</span></a>`;
 function renderHomeMedia() {
   phShorts();
   const rail = $("#shortsRail"), band = $("#videoBand");
@@ -2240,7 +2243,7 @@ function wRow(key, title, items, extra = "") {
 function viewWatch() {
   { const want = parseRoute().params.get("ch"); if (want === "v" || want === "h") store.set("rw-tv-ch", want); }
   if (parseRoute().page === "tv") history.replaceState(history.state, "", withLang("/watch") + location.search + location.hash);
-  document.title = `${tr("Watch")} · ${tr("Rashtrix 24×7 News")}`;
+  document.title = `${tr("Watch")} · ${tr(`${BRAND_EN.name}`)}`;
   const all = state.media, sh = all ? shorts() : [], films = all ? all.filter(isFilm) : [], others = all ? all.filter(m => !isShort(m) && !isFilm(m)) : [];
   state.wLists = {}; state.wCat = "all";
   const prog = progressOf();
@@ -2259,18 +2262,18 @@ function viewWatch() {
   const oldTV = $("#tvWatch"), carry = oldTV && tvInstance && tvHost === oldTV && "moveBefore" in Element.prototype;
   if (carry) document.body.moveBefore(oldTV, null);
   $("#view").innerHTML = `<div class="watch">
-    <div class="wrap"><section class="tv-watch"><div class="tv-watch-head"><div><div class="kicker"><span class="dot-live"></span> Rashtrix TV</div><h1>Watch live</h1></div>
-      <div class="pill-tabs" role="tablist" aria-label="Channel">${[["h", "Rashtrix TV"], ["v", "Rashtrix Shorts"]].map(([k, l]) => `<button type="button" role="tab" data-action="tv-ch" data-ch="${k}" aria-selected="${k === tvChannel()}">${l}</button>`).join("")}</div></div>
+    <div class="wrap"><section class="tv-watch"><div class="tv-watch-head"><div><div class="kicker"><span class="dot-live"></span> ${BRAND_EN.tv}</div><h1>Watch live</h1></div>
+      <div class="pill-tabs" role="tablist" aria-label="Channel">${[["h", `${BRAND_EN.tv}`], ["v", `${BRAND_EN.shorts}`]].map(([k, l]) => `<button type="button" role="tab" data-action="tv-ch" data-ch="${k}" aria-selected="${k === tvChannel()}">${l}</button>`).join("")}</div></div>
       <div class="tv-watch-player ${tvChannel() === "v" ? "is-v" : ""}" id="tvWatch" data-no-tr></div><div id="tvInteract" class="tv-interact"></div></section>
-      <div class="page-head"><div><div class="kicker">Watch</div><h2>On demand</h2><p>Shorts from Rashtrix.</p></div></div>
+      <div class="page-head"><div><div class="kicker">Watch</div><h2>On demand</h2><p>Shorts from ${BRAND_EN.short}.</p></div></div>
       ${all == null ? `<div class="skeleton" style="height:260px;margin-top:30px"></div>` : `
       <div class="w-tools">
         <label class="w-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="wSearch" placeholder="Search videos" aria-label="Search videos"></label></div>
       <div id="wRows">
         ${sh.length ? `<section class="w-row w-shorts" data-group="shorts" id="shorts"><div class="w-row-head"><h2>Shorts</h2><span class="meta">${sh.length}</span></div><div class="w-rail">${sh.map((m, i) => `<button class="w-short" type="button" data-action="short" data-index="${i}" aria-label="Play: ${esc(m.title)}">${thumbImg(m.thumbnailUrl, i < 5)}<span class="play-badge" aria-hidden="true"></span><b>${esc(m.title)}</b></button>`).join("")}</div></section>` : ""}
-        ${(state.tvShorts || []).length ? `<section class="w-row w-shorts" data-group="shorts" data-row="ytshorts"><div class="w-row-head"><h2>Rashtrix Shorts</h2><a class="link-gold" href="${withLang("/shorts")}">All shorts →</a></div><div class="w-rail">${state.tvShorts.slice(0, 30).map(v => `<a class="w-short" href="${withLang(`/shorts?v=${encodeURIComponent(v.id)}`)}"><span class="w-short-face"><img src="${esc(v.thumb || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`)}" alt="" loading="lazy"></span><b data-no-tr>${esc(v.title)}</b></a>`).join("")}</div></section>` : ""}
+        ${(state.tvShorts || []).length ? `<section class="w-row w-shorts" data-group="shorts" data-row="ytshorts"><div class="w-row-head"><h2>${BRAND_EN.shorts}</h2><a class="link-gold" href="${withLang("/shorts")}">All shorts →</a></div><div class="w-rail">${state.tvShorts.slice(0, 30).map(v => `<a class="w-short" href="${withLang(`/shorts?v=${encodeURIComponent(v.id)}`)}"><span class="w-short-face"><img src="${esc(v.thumb || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`)}" alt="" loading="lazy"></span><b data-no-tr>${esc(v.title)}</b></a>`).join("")}</div></section>` : ""}
       </div><div id="wResults" class="w-results" hidden></div>
-      <div class="w-yt"><a class="btn w-yt-btn" href="https://www.youtube.com/@rashtrixnews" target="_blank" rel="noopener"><svg width="22" height="16" viewBox="0 0 24 17" aria-hidden="true"><rect width="24" height="17" rx="4" fill="#ff0000"/><path d="M9.6 4.8v7.4l6.3-3.7z" fill="#fff"/></svg>Watch more videos on YouTube</a></div>
+      ${SITE.social?.youtube ? `<div class="w-yt"><a class="btn w-yt-btn" href="${esc(SITE.social.youtube)}" target="_blank" rel="noopener"><svg width="22" height="16" viewBox="0 0 24 17" aria-hidden="true"><rect width="24" height="17" rx="4" fill="#ff0000"/><path d="M9.6 4.8v7.4l6.3-3.7z" fill="#fff"/></svg>Watch more videos on YouTube</a></div>` : ""}
       ${!sh.length && !(state.tvShorts || []).length && !others.length ? `<div class="skeleton" style="height:200px;margin-top:20px"></div>` : ""}`}
     </div></div>`;
   $("#wSearch")?.addEventListener("input", e => filterWatch(e.target.value));
@@ -2287,10 +2290,10 @@ function viewWatch() {
   if (carry) { const fresh = $("#tvWatch"); if (fresh) { oldTV.className = fresh.className; fresh.parentNode.moveBefore(oldTV, fresh); fresh.remove(); } else oldTV.remove(); }
   mountWatchTV();
 }
-// Rashtrix TV in the app: the channel's own player (not the YouTube page of the stream).
+// the TV channel in the app: the channel's own player (not the YouTube page of the stream).
 const tvChannel = () => store.get("rw-tv-ch", "h") === "v" ? "v" : "h";
 let tvInstance = null, homeTV = null, homeTVv = null, tvHost = null, tvHostCh = "";
-// The home page's live player (desktop): Rashtrix TV, muted until its sound button is tapped.
+// The home page's live player (desktop): the TV channel, muted until its sound button is tapped.
 // The home page is drawn again when new stories come in: its live players are kept playing
 // (moved aside and back, where the browser can move a player without reloading it) rather than
 // started again from black.
@@ -2313,12 +2316,12 @@ function mountHomeTV() {
   }
   homeTV?.destroy(); homeTV = null; homeTVv?.destroy(); homeTVv = null;
   const host = $("#homeTV"), hostV = $("#homeTVv"); if (!host) return;
-  // Rashtrix TV (muted): on phones the first of the swipe cards, on wider screens under them;
-  // Rashtrix Shorts beside it on laptops and desktops.
+  // the TV channel (muted): on phones the first of the swipe cards, on wider screens under them;
+  // the vertical channel beside it on laptops and desktops.
   // A page that was closed by the phone (out of memory) twice in a few minutes does not start the
   // channel by itself the next time: the reader taps to watch, and the news is readable meanwhile.
   if (tvCrashGuard()) {
-    host.innerHTML = `<button class="tv-safe-start" type="button"><span>▶</span> ${tr("Watch Rashtrix TV")}</button>`;
+    host.innerHTML = `<button class="tv-safe-start" type="button"><span>▶</span> ${tr(`Watch ${BRAND_EN.tv}`)}</button>`;
     host.querySelector("button").onclick = () => { tvBoots(true); host.innerHTML = ""; homeTV = mountTV(host, { channel: "h", muted: true, tapUnmute: false }); };
     if (hostV) hostV.closest(".home-live").hidden = true;
     return;
@@ -2357,7 +2360,7 @@ function mountWatchTV() {
   // A page the phone closed twice in a few minutes (out of memory) does not start the channel by
   // itself again: the reader taps to watch, so the page never goes round in a crash loop.
   if (tvCrashGuard()) {
-    host.innerHTML = `<button class="tv-safe-start" type="button"><span>▶</span> ${tr("Watch Rashtrix TV")}</button>`;
+    host.innerHTML = `<button class="tv-safe-start" type="button"><span>▶</span> ${tr(`Watch ${BRAND_EN.tv}`)}</button>`;
     host.querySelector("button").onclick = () => { tvBoots(true); host.innerHTML = ""; tvInstance = mountTV(host, { channel: tvChannel() }); tvHost = host; tvHostCh = tvChannel(); };
     tvHost = host; tvHostCh = tvChannel(); drawTvInteract(); return;
   }
@@ -2374,7 +2377,7 @@ async function drawTvInteract() {
   box.innerHTML = `${p ? `<div class="tvi-poll glass"><span class="kicker">Poll</span><b data-no-tr>${esc(p.question)}</b>
       <div class="tvi-opts">${p.options.map((o, i) => voted[p.id] != null ? `<div class="tvi-res"><span data-no-tr>${esc(o)}</span><i style="width:${total ? Math.round(100 * p.counts[i] / total) : 0}%"></i><em>${digits(total ? Math.round(100 * p.counts[i] / total) : 0)}%</em></div>` : `<button type="button" class="btn btn-sm" data-vote="${i}" data-no-tr>${esc(o)}</button>`).join("")}</div>
       <small class="muted">Not a scientific survey. One vote per device a day.</small></div>` : ""}
-    <form class="tvi-comment glass" id="tviC"><span class="kicker">Comment on the channel</span>${state.user ? `<div class="tvi-row"><input name="text" maxlength="300" placeholder="Write a comment for Rashtrix TV" required><button class="btn btn-dark btn-sm">Send</button></div><small class="muted">The newsroom reads every comment; some are shown on screen with your name.</small>` : `<p class="muted">Sign in to send a comment to the channel.</p><button class="btn btn-dark btn-sm" type="button" data-action="join">Sign in</button>`}</form>`;
+    <form class="tvi-comment glass" id="tviC"><span class="kicker">Comment on the channel</span>${state.user ? `<div class="tvi-row"><input name="text" maxlength="300" placeholder="Write a comment for ${BRAND_EN.tv}" required><button class="btn btn-dark btn-sm">Send</button></div><small class="muted">The newsroom reads every comment; some are shown on screen with your name.</small>` : `<p class="muted">Sign in to send a comment to the channel.</p><button class="btn btn-dark btn-sm" type="button" data-action="join">Sign in</button>`}</form>`;
   box.querySelectorAll("[data-vote]").forEach(b => b.addEventListener("click", async () => {
     try { await apiJSON(`/api/polls/${p.id}/vote`, { choice: Number(b.dataset.vote) }); voted[p.id] = Number(b.dataset.vote); store.set("rw-voted", voted); toast("Thank you. Your vote is counted."); drawTvInteract(); } catch (e) { toast(e.message); }
   }));
@@ -2558,7 +2561,7 @@ function setAuthMode(mode) {
   $("#nameField input").required = mode === "register";
   $("#authForm input[name=password]").autocomplete = mode === "login" ? "current-password" : "new-password";
   $("#authSubmit").textContent = mode === "login" ? "Sign in" : "Create free account";
-  $("#authSwitchText").textContent = mode === "login" ? "New to Rashtrix?" : "Already have an account?";
+  $("#authSwitchText").textContent = mode === "login" ? `New to ${BRAND_EN.short}?` : "Already have an account?";
   $("#consentNote").hidden = mode === "login";
   $("#authSwitch").textContent = mode === "login" ? "Create an account" : "Sign in instead";
   $("#authMessage").textContent = "";
@@ -2574,7 +2577,7 @@ function showUser() {
   $("#avatarBtn").setAttribute("aria-label", `Account: ${u.displayName}`);
   const staff = ["admin", "editor"].includes(u.role);
   $("#accountMenu").innerHTML = `<div class="account-head"><b>${esc(u.displayName)}</b><span class="meta">${esc(u.role)}</span></div>
-    <a role="menuitem" href="/my">My Rashtrix</a><a role="menuitem" href="/saved">Saved stories</a><a role="menuitem" href="/account">My account</a><button role="menuitem" type="button" data-action="alerts">Breaking-news alerts</button>${staff ? `<a role="menuitem" href="/admin.html">Control room</a>` : ""}
+    <a role="menuitem" href="/my">My ${BRAND_EN.short}</a><a role="menuitem" href="/saved">Saved stories</a><a role="menuitem" href="/account">My account</a><button role="menuitem" type="button" data-action="alerts">Breaking-news alerts</button>${staff ? `<a role="menuitem" href="/admin.html">Control room</a>` : ""}
     ${isStandalone() ? "" : `<button role="menuitem" type="button" data-action="install">Install the app</button>`}
     <button role="menuitem" type="button" data-action="signout">Sign out</button>`;
 }
@@ -2690,20 +2693,20 @@ function showInstallSheet({ force = false } = {}) {
   // iPhone: the two steps are the whole card (Safari has no install button to press).
   button.hidden = installed || ios;
   openButton.hidden = !installed;
-  $("#installTitle").textContent = tr(installed ? "Your Rashtrix app is ready" : "Get the Rashtrix app");
+  $("#installTitle").textContent = tr(installed ? `Your ${BRAND_EN.short} app is ready` : `Get the ${BRAND_EN.short} app`);
   $("#installSheet").hidden = false;
 }
 function openInstalledPWA() {
-  if (isIOS()) return toast("Open Rashtrix from its home-screen icon to launch the app.");
+  if (isIOS()) return toast(`Open ${BRAND_EN.short} from its home-screen icon to launch the app.`);
   // Re-open the same origin in a fresh top-level tab. Android browsers that support
   // installed-web-app link capture can hand this URL to the installed app.
   const target = new URL(location.href);
   const opened = window.open(target.href, "_blank", "noopener");
-  if (!opened) toast("If the app doesn't open automatically, launch Rashtrix from your app list.");
-  else toast("Opening Rashtrix. If it stays in the browser, use the app icon.");
+  if (!opened) toast(`If the app doesn't open automatically, launch ${BRAND_EN.short} from your app list.`);
+  else toast(`Opening ${BRAND_EN.short}. If it stays in the browser, use the app icon.`);
 }
 async function installPWA() {
-  if (isStandalone()) return toast("Rashtrix is already installed on this device.");
+  if (isStandalone()) return toast(`${BRAND_EN.short} is already installed on this device.`);
   if (store.get("rw-installed", false)) return openInstalledPWA();
   if (isIOS()) {
     showInstallSheet({ force: true });
@@ -2731,7 +2734,7 @@ window.addEventListener("beforeinstallprompt", e => {
 window.addEventListener("appinstalled", () => {
   if (!store.get("rw-installed", false)) { store.set("rw-installed", true); beacon({ t: "install", platform: platformOf() }); }
   $("#installSheet").hidden = true;
-  toast("Rashtrix is installed. Find it on your home screen.");
+  toast(`${BRAND_EN.short} is installed. Find it on your home screen.`);
 });
 // Offer installation on every supported device/browser, not just iOS or browsers that fire
 // beforeinstallprompt. Native installation is used where available; otherwise the sheet explains
@@ -2774,12 +2777,12 @@ function setLanguagePreference(l) { store.set("rw-lang", l); }
 // Bengali readers' phones are set to English, and the site is Bengali first.)
 function maybeSuggestLanguage() {
   if (lang !== DEFAULT_LANG || store.get("rw-lang", null)) return;
-  const want = (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => ["bn", "hi"].includes(x));
+  const want = (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => SITE.languages.enabled.includes(x) && x !== "en");
   if (want !== "hi") return;
   const box = $("#langSuggest"), here = stripLang(location.pathname) + location.search;
   box.innerHTML = want === "hi"
-    ? `<span lang="hi-IN"><b>राष्ट्रिक्स अब हिन्दी में भी</b><small>पूरी साइट और खबरें हिन्दी में पढ़ें।</small></span><a class="btn btn-red btn-sm lang-link" href="${withLang(here, "hi")}" data-lang="hi" lang="hi-IN">हिन्दी में पढ़ें</a>`
-    : `<span lang="en-IN"><b>Rashtrix is also in English</b><small>Read the whole site and its stories in English.</small></span><a class="btn btn-red btn-sm lang-link" href="${withLang(here, "en")}" data-lang="en" lang="en-IN">Read in English</a>`;
+    ? `<span lang="hi-IN"><b>${esc(brandWords("hi").short)} अब हिन्दी में भी</b><small>पूरी साइट और खबरें हिन्दी में पढ़ें।</small></span><a class="btn btn-red btn-sm lang-link" href="${withLang(here, "hi")}" data-lang="hi" lang="hi-IN">हिन्दी में पढ़ें</a>`
+    : `<span lang="en-IN"><b>${BRAND_EN.short} is also in English</b><small>Read the whole site and its stories in English.</small></span><a class="btn btn-red btn-sm lang-link" href="${withLang(here, "en")}" data-lang="en" lang="en-IN">Read in English</a>`;
   box.setAttribute("data-no-tr", "");
   box.insertAdjacentHTML("beforeend", `<button class="ub-close" type="button" data-action="lang-later" aria-label="Close">${ICON_X}</button>`);
   setTimeout(() => { box.hidden = false; }, 2500);

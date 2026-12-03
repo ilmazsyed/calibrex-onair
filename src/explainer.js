@@ -16,6 +16,7 @@ import { sourceText } from "./feeds.js";
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { tvVoice, voiceRate, voiceBudget, chargeVoice } from "./bulletinvoice.js";
 import { noDots } from "./sentences.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const TYPES = ["kinetic", "number", "versus", "bars", "timeline", "list", "quote", "doc", "map", "photo", "video", "byte"];
 const STYLES = ["politics", "crime", "govt", "soft"];
@@ -68,7 +69,7 @@ const SHOT_SCHEMA = { type: "OBJECT", properties: {
   media: { type: "NUMBER" }
 }, required: ["t", "say"] };
 const SCHEMA = { type: "OBJECT", properties: { title: { type: "STRING" }, kicker: { type: "STRING" }, shots: { type: "ARRAY", items: SHOT_SCHEMA }, unusable: { type: "BOOLEAN" }, reason: { type: "STRING" } }, required: ["title", "shots"] };
-const SYSTEM = `You are the senior explainer producer of Rashtrix 24×7 News, a Bengali news channel in Kolkata. You turn a news report into the shot list of a Vox-style video explainer, read by one Bengali newsreader.
+const SYSTEM = `You are the senior explainer producer of ${BRAND_EN.name}, a Bengali news channel in Kolkata. You turn a news report into the shot list of a Vox-style video explainer, read by one Bengali newsreader.
 Rules, in order:
 1. Facts only from the source. Never add a fact, number, name, date, place or quote it does not contain. Numbers on screen must be exactly the source's.
 2. Never name other news outlets. Attribute claims to the people or bodies who made them.

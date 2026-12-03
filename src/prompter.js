@@ -6,6 +6,7 @@
 import "./control.css";
 import { englishOnly } from "./crshell.js";
 import { esc } from "./crshell.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const q = new URLSearchParams(location.search), ch = q.get("ch") === "v" ? "v" : "h";
 const P = { ctl: null, scripts: {}, rundownId: null, y: 0, speed: Number(localStorage.getItem("rx-pspeed")) || 60, run: true, size: Number(localStorage.getItem("rx-psize")) || (matchMedia("(max-width: 760px)").matches ? 34 : 64), mirror: localStorage.getItem("rx-pmirror") === "1", last: 0 };
@@ -50,7 +51,7 @@ function controls() {
   const c = document.querySelector(".pctl");
   c.innerHTML = `<button class="btn" data-a="run">${P.run ? "Pause" : "Run"} (Space)</button><button class="btn" data-a="slower">Slower ↓</button><span class="muted">Speed ${P.speed}</span><button class="btn" data-a="faster">Faster ↑</button>
     <button class="btn" data-a="prev">◀ Story</button><button class="btn" data-a="next">Story ▶</button><button class="btn" data-a="smaller">A−</button><button class="btn" data-a="bigger">A+</button>
-    <button class="btn ${P.mirror ? "on" : ""}" data-a="mirror">Mirror (M)</button><button class="btn" data-a="hide">Hide (H)</button><a class="btn" href="?ch=${ch === "h" ? "v" : "h"}">${ch === "h" ? "Rashtrix Shorts" : "Rashtrix TV"}</a>`;
+    <button class="btn ${P.mirror ? "on" : ""}" data-a="mirror">Mirror (M)</button><button class="btn" data-a="hide">Hide (H)</button><a class="btn" href="?ch=${ch === "h" ? "v" : "h"}">${ch === "h" ? `${BRAND_EN.shorts}` : `${BRAND_EN.tv}`}</a>`;
   c.querySelectorAll("[data-a]").forEach(b => b.onclick = () => act(b.dataset.a));
   document.querySelector(".scroll").style.fontSize = `${P.size}px`;
   document.querySelector(".prompter").classList.toggle("mirror", P.mirror);

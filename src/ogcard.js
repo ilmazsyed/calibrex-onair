@@ -1,6 +1,6 @@
 // The share card: the picture a story shows when it is shared on WhatsApp, Facebook or X. A
 // 1200×630 card with the story's photo (or, for wire copy and stories without one, its desk's
-// colours), the headline in its own script, the desk and the full Rashtrix logo.
+// colours), the headline in its own script, the desk and the full the site logo.
 //
 // Social apps need a real picture (not HTML or SVG), and Bengali needs proper shaping, so the
 // card is drawn as a web page (/og/card/<slug>) and photographed once by Cloudflare's headless
@@ -13,7 +13,7 @@ import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML } from "./ogcar
 import { tvSettings } from "./tvchannel.js";
 import { bulletinRank } from "./labels.js";
 
-// ---- The site's own card (/og/site.jpg): Rashtrix TV live as the hero, with what is on now. It
+// ---- The site's own card (/og/site.jpg): the TV channel live as the hero, with what is on now. It
 // is the picture for the home page, the desks, Watch and every page without its own card.
 const SITE_SLUG = "__site";
 async function siteData(env) {

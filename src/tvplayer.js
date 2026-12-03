@@ -1,4 +1,4 @@
-// The Rashtrix TV player in the reader app. The program engine (src/engine.js) and its graphics
+// The the TV channel player in the reader app. The program engine (src/engine.js) and its graphics
 // (src/tv.css) are about 370 KB: they load only when a player is about to come on screen, so a
 // reader who opens a story never downloads them. A player starts when it scrolls into view
 // (or 300 px before). With `offscreen` set (the home page's players), one that has been out of

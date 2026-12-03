@@ -1,4 +1,4 @@
-// Rashtrix TV program engine. One renderer for every screen:
+// the TV channel program engine. One renderer for every screen:
 //   - the OBS / vMix outputs (tv.html?ch=h|v&key=…): the clean picture, with sound;
 //   - the PCR's preview and program monitors (a given scene, or what is on air, muted);
 //   - the app's own player (Watch), muted until the viewer taps;
@@ -15,6 +15,7 @@
 // On-air graphics are in Bengali whatever the reader's language.
 import "./tv.css";
 import { LAYOUTS } from "./scenes.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1006,7 +1007,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // a story with no recording yet gets the time it takes to read its lines at news pace.
   const avoVoiceLen = x => { const v = Number(x?.secs) || 0; if (v > 0) return Math.max(8, Math.round((v + 0.15 * Math.max(0, (x.voice?.length || 1) - 1) + 2) * 10) / 10);
     const n = (x?.lines || []).join(" ").length || String(x?.title || "").length; return Math.max(10, Math.min(40, Math.round(n / 14))); };
-  // (AVO + byte: each byte plays in full after the reading, the Rashtrix wipe before it)
+  // (AVO + byte: each byte plays in full after the reading, the the site wipe before it)
   const BYTE_WIPE = 1.2, bytesLen = x => (x?.bytes || []).reduce((n, b) => n + BYTE_WIPE + Math.max(3, Number(b.secs) || 30), 0);
   // An AVO story's parts, in the order the desk set (src/avo.js cleanExtra): the story (its reading
   // over its pictures, never more than 45 seconds), the bytes, the reporter's phone-in.
@@ -1725,7 +1726,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     `<svg class="cid-art lines" viewBox="0 0 1920 1080" preserveAspectRatio="none"><g stroke-width="10" stroke-linecap="round">${Array.from({ length: 14 }, (_, i) => `<line x1="${-400 + i * 160}" y1="1180" x2="${400 + i * 160}" y2="-100" stroke="${i % 3 ? "rgba(255,255,255,.12)" : "rgba(242,193,78,.5)"}" style="--i:${i}"/>`).join("")}</g></svg>`
   ];
   const identHTML = () => { const n = (st.cidN = ((st.cidN ?? Math.floor(Math.random() * 5)) + 1) % 5); return `<div class="cid cid-v${n}${channel === "v" ? " v" : ""}">${CID_ART[n]}<i class="cid-beam b1"></i><i class="cid-beam b2"></i><i class="cid-ring"></i><i class="cid-ring r2"></i><i class="cid-ring r3"></i>
-    <div class="cid-logo"><img src="${LOGO}" alt="Rashtrix 24x7 News"><i class="cid-shine"></i></div>
+    <div class="cid-logo"><img src="${LOGO}" alt="${BRAND_EN.short} 24x7 News"><i class="cid-shine"></i></div>
     <div class="cid-tag">দেশ প্রথম । বলিদান পরম ধর্ম</div><i class="cid-line"></i><div class="cid-sub" data-no-tr>LIVE · 24×7 · KOLKATA</div></div>`; };
   function graphic(sc) {
     const g = sc.graphic, el = document.createElement("div"); el.className = "tvp-pkg";
@@ -1749,7 +1750,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
           ? `<div class="nu-set nu-wide"><div class="nu-head"><span>শিরোনাম</span><b>সর্বশেষ</b><small data-no-tr>HEADLINES</small><i style="--d:${(sc.dur || 8) - 1.4}s"></i></div><ol>${pick.map((h, n) => `<li style="--n:${n}"><em>${bnDigits(n + 1)}</em><div><small>${esc(DESK_BN[h.desk] || h.desk || "খবর")}</small><span>${esc(h.text)}</span></div></li>`).join("")}</ol></div>`
           : wrapV(setHTML("শিরোনাম", "সর্বশেষ", pick.map(h => h.text), sc.dur || 10), "শিরোনাম");
       }
-    } else if (g.kind === "ident") {   // the channel ID: the Rashtrix logo, five seconds
+    } else if (g.kind === "ident") {   // the channel ID: the the site logo, five seconds
       el.innerHTML = identHTML();
       if (!st.muted && loud) identSig(st.audio);
     } else if (g.kind === "upnext") {   // the coming video, in one Bengali line
@@ -1801,7 +1802,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         ...(M.losers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top losers", "সবচেয়ে বেশি কমেছে")}<div class="sg-list">${M.losers.map(mover).join("")}</div></div>` }] : []),
         { d: 3.5, h: () => `<div class="sg-screen">${head("Commodities", "পণ্য")}<div class="sg-row n3">${tile(M.crude, ["$", "$"], 0)}${tile(M.gold, ["$", "$"], 1)}${tile(M.silver, ["$", "$"], 2)}</div><div class="sg-note">${flip("Rupee values at the international rate, before Indian duties and taxes", "টাকার দর আন্তর্জাতিক দামে, ভারতের শুল্ক ও কর ছাড়া", "mnote")}</div></div>` },
         { d: 3, h: () => `<div class="sg-screen">${head("Rupee", "টাকা")}<div class="sg-row n3">${tile(M.usd, ["₹", "₹"], 0)}${tile(M.gbp, ["₹", "₹"], 1)}${tile(M.eur, ["₹", "₹"], 2)}</div></div>` },
-        { d: 2, h: () => segOpen("MARKET", "বাজারের খবর", "রাষ্ট্রিক্সের সঙ্গে থাকুন · Stay with Rashtrix") }
+        { d: 2, h: () => segOpen("MARKET", "বাজারের খবর", `রাষ্ট্রিক্সের সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`) }
       ];
       const sum = screens.reduce((n, x) => n + x.d, 0), scale = total / sum;
       let at = 0; screens.forEach(x => { x.d *= scale; x.at = at; at += x.d; });
@@ -1834,7 +1835,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         <div class="sg-body"><div class="wc-temp">${flip(`${p.temp}<sup>°C</sup>`, `${bnDigits(p.temp)}<sup>°সে</sup>`, "wt")}</div>
         <div class="wc-kind">${flip(esc(p.kindEn), esc(p.kindBn), "wk")}</div>
         <div class="wc-facts"><span>${flip(`High ${p.hi}° · Low ${p.lo}°`, `সর্বোচ্চ ${bnDigits(p.hi)}° · সর্বনিম্ন ${bnDigits(p.lo)}°`, "wf")}</span><span>${flip(`Humidity ${p.hum}% · Wind ${p.wind} km/h`, `আর্দ্রতা ${bnDigits(p.hum)}% · হাওয়া ${bnDigits(p.wind)} কিমি`, "wf")}</span></div></div></div>`;
-      const screenHTML = x => x.t === "open" ? segOpen("WEATHER", "আবহাওয়ার খবর", esc(day), sky("sun")) : x.t === "close" ? segOpen("WEATHER", "আবহাওয়ার খবর", "রাষ্ট্রিক্সের সঙ্গে থাকুন · Stay with Rashtrix", sky("sun"))
+      const screenHTML = x => x.t === "open" ? segOpen("WEATHER", "আবহাওয়ার খবর", esc(day), sky("sun")) : x.t === "close" ? segOpen("WEATHER", "আবহাওয়ার খবর", `রাষ্ট্রিক্সের সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`, sky("sun"))
         : x.t === "sec" ? `<div class="sg-sec"><b data-no-tr>${ZONE[x.zone][0]}</b><span>${ZONE[x.zone][1]}</span><i></i></div>`
         : `<div class="sg-screen">${segHead(ZONE[x.zone][0], ZONE[x.zone][1], st.tv?.weatherAt)}<div class="sg-row n${x.c.length}">${x.c.map(card).join("")}</div></div>`;
       let shownW = -1;
@@ -2178,7 +2179,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         <small class="avo-credit"></small>
         <div class="avo-steps">${list.map((_, j) => `<i class="${j < k ? "done" : j === k ? "on" : ""}" style="--d:${lens[j]}s"></i>`).join("")}</div></div>`;
       // The newsreader: the story's recordings one after the other, through the music's sound engine.
-      // AVO + byte: after the reading, each byte in turn, the Rashtrix wipe before it; the person's
+      // AVO + byte: after the reading, each byte in turn, the the site wipe before it; the person's
       // name (and title) on screen; the reading and the music stop while a byte plays.
       const byteStep = (x, k, t) => {
         const bl = x.bytes; let bi = 0, acc = 0;
@@ -2256,7 +2257,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         // (whatever happens, the stinger never stays longer than five seconds)
         setTimeout(lift, 5000);
       };
-      // The reporter's phone-in: the Rashtrix wipe, then the call on screen over the story's own
+      // The reporter's phone-in: the the site wipe, then the call on screen over the story's own
       // pictures (muted, moving): the reporter's picture with rings pulsing to the voice, ফোনে, the name
       // and place, the call's running time, a moving sound wave and, when given, the transcript line
       // by line as it is spoken. The music and the newsreader stop while the call plays.
@@ -2761,7 +2762,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         else if (left > 0 && left <= 25 && (q.sinceAvo ?? 0) + 1 > avoEvery() - 1 && avoBlock().length) tease = { k: "এরপর", b: "এই মুহূর্তের বড় খবর" };
       }
     }
-    // The poll band (Rashtrix TV only, never on Shorts): the poll the On-air desk has put on air,
+    // The poll band (the TV channel only, never on Shorts): the poll the On-air desk has put on air,
     // or else the newest open poll, as a straight band down the left that squeezes the YouTube
     // video on air to the right (as the L-band does), once every three minutes for ten seconds. It never shares the screen with the automatic L-band (it waits
     // while one is on, and the L-band sits out its turn while the poll is up), a promo or an ad.
@@ -2846,7 +2847,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     autoLband(sc, !!sc && !sc.off && !sc.standby && !fullGfx && !!(sc.sources || []).length && !sc.graphic && sc.layout !== "lband" && (sc.sources || []).length === 1 && sc.layout !== "pip" && !splitOf(sc), L);
     const sp = splitOf(sc); drawSplit(sp);
     if (!sc || sc.off || sc.standby || mode === "scene" && !sc.sources?.length && !sc.graphic) { put(".tvp-gfx", ""); put(".tvp-ovl", ""); return; }
-    // The explainer AVO keeps the tickers running under it (the headlines and, on Rashtrix TV, the markets).
+    // The explainer AVO keeps the tickers running under it (the headlines and, on the TV channel, the markets).
     if (exOn) {
       const tk = [...(c.ticker || []), ...(L.weather && s.weather ? [s.weather] : []), ...(s.ticker || [])];
       const bar = L.ticker ? (channel === "h" ? `<div class="tv-ticker"><span class="tk-label">শিরোনাম</span><div class="tk-track">${tickerHTML(tk)}</div></div>` : `<div class="tv-ticker v"><span class="tk-label">খবর</span><div class="tk-track">${tickerHTML(tk)}</div></div>`) : "";
@@ -2882,7 +2883,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     fillAds();
   }
   /* ---------- the live split (Breaking desk) ----------
-     A YouTube live on air with the split on: the live at 60 (left on Rashtrix TV, top on Shorts)
+     A YouTube live on air with the split on: the live at 60 (left on the TV channel, top on Shorts)
      and the desk's pointers at 40, three at a time; the sets put live take turns on screen. */
   function splitOf(sc) {
     const sp = st.ctl?.split || st.tv?.split;

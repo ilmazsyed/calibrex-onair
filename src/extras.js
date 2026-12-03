@@ -3,7 +3,7 @@
 // comments to curate for the screen (app; YouTube live chat and Facebook when their keys are set),
 // sponsors for the ad box (rotated by weight; proof of play from the as-run log), the বঙ্গাব্দ
 // date and Kolkata weather for the clock and ticker, the audit-log report, and stories imported
-// from the Rashtrix Command Centre (NRCS) into rundowns.
+// from the the site Command Centre (NRCS) into rundowns.
 import { ytCall, ytReady } from "./youtube.js";
 import { control } from "./controlroom.js";
 import { marketForScreens } from "./markets.js";
@@ -150,7 +150,7 @@ async function fetchFacebook(env, liveId) {
   return n;
 }
 
-/* ---------- Rashtrix Command Centre (self-hosted NRCS): approved stories ---------- */
+/* ---------- the site Command Centre (self-hosted NRCS): approved stories ---------- */
 async function nrcsToken(env, fresh = false) {
   const t = await getSetting(env, "nrcs_token");
   if (t && !fresh && Date.now() - t.at < 20 * 864e5) return t.token;

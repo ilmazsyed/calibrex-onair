@@ -1,5 +1,6 @@
 import { breakingOf } from "./breakingof.js";
-// Realtime control for Rashtrix TV: one Durable Object per channel ("ctl:h", "ctl:v") and one per
+import { BRAND_EN } from "./site/runtime.js";
+// Realtime control for the TV channel: one Durable Object per channel ("ctl:h", "ctl:v") and one per
 // live-studio room ("room:<id>"). Screens connect over WebSocket and get every change in about a
 // second: the OBS/vMix outputs, the PCR, the producer, the app's players and the studio's guests.
 //
@@ -218,14 +219,14 @@ export class TvControl {
     const outs = Object.entries(this.health).filter(([, h]) => h.role === "output" && !h.closed);
     const stalled = outs.find(([, h]) => t - h.seen < 30000 && h.stalledFor >= 10);
     const silent = outs.find(([, h]) => t - h.seen >= 30000 && t - h.seen < 120000);
-    if (stalled && !s.standby.on) { s.standby = { on: true, auto: true, reason: "A source stopped for 10 seconds" }; changed = true; this.alertStaff(`Rashtrix TV ${this.channel}: standby slate is up`, `A source stopped on output ${stalled[0]}.`); }
+    if (stalled && !s.standby.on) { s.standby = { on: true, auto: true, reason: "A source stopped for 10 seconds" }; changed = true; this.alertStaff(`${BRAND_EN.tv} ${this.channel}: standby slate is up`, `A source stopped on output ${stalled[0]}.`); }
     if (!stalled && s.standby.on && s.standby.auto) { s.standby = { on: false, auto: false, reason: "" }; changed = true; }
     // An output that went quiet only matters when no other output of the channel is on (a reload
     // or a restart comes back as a new one at once): then staff get one alert, in plain words.
     const alive = outs.some(([, h]) => t - h.seen < 30000);
     if (silent && !this.health[silent[0]].alerted) {
       this.health[silent[0]].alerted = true;
-      if (!alive) { const name = this.channel === "v" ? "Rashtrix Shorts" : "Rashtrix TV"; this.alertStaff(`${name}: the broadcast output stopped`, `The ${name} output page (OBS or the streaming machine) has not reported for 30 seconds. Check that it is open and online.`); }
+      if (!alive) { const name = this.channel === "v" ? `${BRAND_EN.shorts}` : `${BRAND_EN.tv}`; this.alertStaff(`${name}: the broadcast output stopped`, `The ${name} output page (OBS or the streaming machine) has not reported for 30 seconds. Check that it is open and online.`); }
     }
     for (const [id, h] of Object.entries(this.health)) if (t - h.seen > 6 * 3600e3) delete this.health[id];
     this.ctx.storage.put("health", this.health);

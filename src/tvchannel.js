@@ -10,11 +10,11 @@ import { headsSettings, buildHeads, headVoices } from "./headlines.js";
 import { lrdForScreens } from "./liverundown.js";
 import { xplForScreens } from "./explainer.js";
 import { ownTicker } from "./headlines.js";
-// Rashtrix TV, Phase 2: two channels, each on or off, each with its own secret output address
+// the TV channel, Phase 2: two channels, each on or off, each with its own secret output address
 // for OBS / vMix.
 //   h  horizontal 1920×1080: long videos, with the full designable jacket (bug, LIVE, clock,
 //      lower third, ad box, ticker), the L-band, full-screen breaking with music, and News
-//      Update / Bulletin packages made from the latest Rashtrix headlines.
+//      Update / Bulletin packages made from the latest the site headlines.
 //   v  vertical 1080×1920: Shorts (they carry their own jacket; our graphics stay in its safe
 //      zones), app-made items in an app-drawn jacket in the same positions, and full-screen 9:16
 //      promo cards with their own repeat rule.
@@ -214,7 +214,7 @@ export function buildLoop(s, videos, cards = []) {
   }
   if (!videos.length && cards.length && s.promosOn) cards.forEach(p => loop.push({ type: "promo", id: p.id, image: p.image, title: p.title, dur: p.seconds }));
   if (!loop.length) loop.push({ type: "flash", dur: FLASH_SECONDS, n: 0 });
-  // The Rashtrix stinger between every video: going into the flash after it and into the next.
+  // The the site stinger between every video: going into the flash after it and into the next.
   loop.forEach((x, i) => { x.sting = x.type === "flash" || x.type === "video" ? true : x.type === "promo" ? hash(`${x.id}:${i}`) % 3 === 0 : false; });
   return loop;
 }

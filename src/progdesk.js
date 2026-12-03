@@ -3,9 +3,10 @@
 // or deleted (src/progs.js).
 import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { digits } from "./i18n.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { list: [], tab: "all", archived: false, open: null, edit: null, segNames: {} };
-const CH = { h: "Rashtrix TV", v: "Rashtrix Shorts" };
+const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
 const SEG = { world: "দুনিয়ার খবর", sports: "খেলার খবর", entertainment: "বিনোদন", lifestyle: "লাইফস্টাইল", kolkata10: "শহরের দশ", bangladesh: "বাংলাদেশ", numbers: "খবরের অঙ্ক", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", markets: "বাজার", weather: "আবহাওয়া" };
 const when = t => { try { return istClock(Date.parse(t), false); } catch { return ""; } };
 const dayOf = t => new Date(Date.parse(t) + 5.5 * 3600e3).toISOString().slice(0, 10);

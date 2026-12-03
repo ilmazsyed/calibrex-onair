@@ -1,4 +1,5 @@
 // The share card's page (1200×630), drawn as HTML and photographed by src/ogcard.js.
+import { BRAND_EN } from "./site/runtime.js";
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 const DESK = {
@@ -73,7 +74,7 @@ ${photo ? `<img class="bg" src="${esc(photo)}" alt="">` : `<div class="rays"></d
 }
 
 
-// The site's own share card (src/ogcard.js renderSiteCard): Rashtrix TV live, 24×7, as the hero:
+// The site's own share card (src/ogcard.js renderSiteCard): the TV channel live, 24×7, as the hero:
 // a TV screen showing the channel now (the newest story's checked photo, or the studio), with
 // the channel's own graphics on it (the logo bug, LIVE and the time, the lower third with the top
 // headline, the ticker with the next ones), and beside it the full logo, "২৪×৭ লাইভ টিভি", the
@@ -165,6 +166,6 @@ body{background:radial-gradient(ellipse at 50% 18%,#3a0b0e 0%,#14070a 45%,#07070
 .band .go{margin-left:auto;padding:12px 20px;border-radius:10px;background:#fff;color:#AA0404;font:900 20px Inter,sans-serif;white-space:nowrap}
 </style></head><body>
 <div class="pages">${pg("bn", 0, "বাংলা")}${pg("en", 1, "English")}${pg("hi", 2, "हिन्दी")}</div>
-<div class="band"><img src="/brand/logo-sm.webp" alt="Rashtrix 24×7 News"><div><b>Today's Rashtrix News e-papers</b><em>Bengali · English · Hindi. Morning and evening editions, free to read.</em></div><span class="go">rashtrix.live/epaper</span></div>
+<div class="band"><img src="/brand/logo-sm.webp" alt="${BRAND_EN.name}"><div><b>Today's ${BRAND_EN.short} News e-papers</b><em>Bengali · English · Hindi. Morning and evening editions, free to read.</em></div><span class="go">rashtrix.live/epaper</span></div>
 </body></html>`;
 }

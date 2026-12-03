@@ -1,5 +1,5 @@
-// The TV audience for the control room (the Audience and Overview tabs): who is watching Rashtrix
-// TV (h) and Rashtrix Shorts (v) now, today and over the days chosen, when, on what, on which
+// The TV audience for the control room (the Audience and Overview tabs): who is watching the site
+// TV (h) and the vertical channel (v) now, today and over the days chosen, when, on what, on which
 // devices and with the sound on or off. The players send one beat a minute (src/engine.js audTick);
 // the channel's control server adds them up and writes the day's totals once a minute
 // (src/control.js audBeat, metrics_daily). Only totals are kept: nothing identifies a viewer.
@@ -13,9 +13,10 @@
 //   tvpeak   ch             the most watching at once in the day
 import { istDay } from "./audience.js";
 import { ctlStub } from "./controlroom.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const CHS = ["h", "v"];
-export const TV_NAME = { h: "Rashtrix TV", v: "Rashtrix Shorts" };
+export const TV_NAME = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
 
 // Watching now: the players that sent a beat in the last 90 seconds, from each channel's server.
 export async function tvLive(env) {

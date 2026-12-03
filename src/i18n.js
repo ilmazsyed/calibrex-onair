@@ -9,8 +9,10 @@ export const LANGUAGES = {
   en: { name: "English", short: "EN", locale: "en-IN" },
   hi: { name: "हिन्दी", short: "हिं", locale: "hi-IN" }
 };
-export const DEFAULT_LANG = "bn";
-const PREFIX = /^\/(en|hi)(?=\/|$)/;
+import { SITE, pick, DEFAULT_LANG, SITE_LANGS, DESK_LIST, brandWords, BRAND_EN, fillBrand, brandPattern } from "./site/runtime.js";
+export { DEFAULT_LANG };
+// The default language lives at the bare addresses; every other enabled language under /<code>.
+const PREFIX = new RegExp(`^/(${SITE_LANGS.filter(l => l !== DEFAULT_LANG).join("|") || "none"})(?=/|$)`);
 export const langOf = path => path.match(PREFIX)?.[1] || DEFAULT_LANG;
 export let lang = langOf(location.pathname);
 export let LOCALE = LANGUAGES[lang].locale;
@@ -134,8 +136,14 @@ export async function loadLanguage() {
     document.head.append(link);
   }
   const mod = await (lang === "hi" ? import("./i18n/hi.js") : import("./i18n/bn.js"));
-  dict = new Map(Object.entries(mod.default).map(([k, v]) => [norm(k), v]));
-  patterns = mod.patterns || [];
+  // Dictionaries name the site as {name}, {short}, {tv}, {shorts}: English names in the keys,
+  // this language's names in the values.
+  const words = brandWords(lang);
+  dict = new Map(Object.entries(mod.default).map(([k, v]) => [norm(fillBrand(k, BRAND_EN)), typeof v === "string" ? fillBrand(v, words) : v]));
+  // The site's desks (and its city) in this language.
+  for (const d of DESK_LIST) dict.set(norm(d.category), pick(d.name, lang));
+  if (SITE.region?.city) { const c = SITE.region.city; if (typeof c === "object") dict.set(norm(c.en || ""), pick(c, lang)); }
+  patterns = (mod.patterns || []).map(([re, fn]) => [brandPattern(re), (...a) => { const r = fn(...a); return typeof r === "string" ? fillBrand(r, words) : r; }]);
 }
 
 // The language menu: same page, other language.

@@ -1,12 +1,23 @@
-// Rashtrix 24×7 News brand marks. The Rashtrix logo is a trademark: it is always shown whole
-// (the gold R with RASHTRIX / 24X7 NEWS in its frame), never cropped or redrawn. Bitmaps from
-// the owner's logo (rashtrix/brand/logo.png → public/brand/).
+// The customer's brand, from the site configuration (src/site/). The customer's logo is always
+// shown whole, as uploaded: never cropped or redrawn. Until one is uploaded, a plain wordmark
+// drawn from the name is used (/brand/logo.svg).
+import { SITE, pick } from "./site/runtime.js";
+
+const lang = SITE.languages.default;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
 export const BRAND = {
-  name: "Rashtrix 24×7 News", short: "Rashtrix", nameBn: "রাষ্ট্রিক্স ২৪×৭ নিউজ", nameHi: "राष्ट्रिक्स 24×7 न्यूज़",
-  owner: "Rashtrix 24×7 News", founder: "Ilmaz Syed", poweredBy: "Calibrex", tagline: "দেশ প্রথম । বলিদান পরম ধর্ম",
-  // The brand line (the tagline above is now the sub-line under it).
-  line: "খবর দেখুন, শুনুন, পড়ুন",
-  red: "#AA0404", maroon: "#A43F44", gold: "#D4A017", ink: "#111111"
+  name: pick(SITE.name, "en"), short: pick(SITE.short, "en"),
+  nameIn: l => pick(SITE.name, l), shortIn: l => pick(SITE.short, l),
+  owner: SITE.owner, editor: SITE.editor, poweredBy: SITE.poweredBy,
+  tagline: pick(SITE.tagline, lang), taglineIn: l => pick(SITE.tagline, l),
+  red: SITE.palette.primary, maroon: SITE.palette.secondary, gold: SITE.palette.accent, ink: SITE.palette.ink,
+  lang
 };
-export const brandMark = (cls = "brand-mark") => `<span class="${cls}" aria-hidden="true"><img src="/brand/logo-xs.webp" alt="" width="120" height="172" decoding="async"></span>`;
-export const fullLogo = (cls = "full-logo") => `<img class="${cls}" src="/brand/logo.webp" alt="Rashtrix 24×7 News" width="240" height="344" decoding="async">`;
+
+const logo = SITE.logo;
+const icon = SITE.icon || { src: "/brand/icon.svg" };
+export const brandMark = (cls = "brand-mark") => `<span class="${cls}" aria-hidden="true"><img src="${esc(icon.src)}" alt="" width="64" height="64" decoding="async"></span>`;
+export const fullLogo = (cls = "full-logo") => `<img class="${cls}" src="${esc(logo.src)}" alt="${esc(logo.alt || BRAND.name)}" width="${logo.width}" height="${logo.height}" decoding="async">`;
+// A tagline split into its phrases (by ।, | or ·) for layouts that stack them.
+export const taglineParts = (l = lang) => pick(SITE.tagline, l).split(/\s*[।|·]\s*/).filter(Boolean);

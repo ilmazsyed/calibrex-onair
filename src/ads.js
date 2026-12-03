@@ -6,10 +6,11 @@
 //   - forced: at the next break, once.
 // An ad never cuts what is on air: the channel's running order (src/engine.js localSeg) plays it
 // in the next break, when the item on air has ended. Ads the app made itself (origin "app", like
-// the Rashtrix brand film) cannot be deleted, only rescheduled or switched off; the channel's own
+// the the site brand film) cannot be deleted, only rescheduled or switched off; the channel's own
 // ads can be deleted.
 import { ytCall, isoSeconds } from "./youtube.js";
 import { markClipUsed } from "./clips.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const int = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -24,7 +25,7 @@ const ytOf = u => (String(u || "").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/
 // the clip store by the cron, and put on rotation twice in every 30 minutes on the TV channel.
 // (720p at about 1.5 Mbit/s: it starts at once and plays without stalling on a phone's mobile data;
 //  the first copy, full HD at twice that, is replaced by it)
-export const BRAND_FILM = { id: "brand-film-1", title: "Rashtrix brand film", secs: 93, key: "clips/brand/rashtrix-brand-film-720.mp4", oldKey: "clips/brand/rashtrix-brand-film.mp4",
+export const BRAND_FILM = { id: "brand-film-1", title: `${BRAND_EN.short} brand film`, secs: 93, key: "clips/brand/rashtrix-brand-film-720.mp4", oldKey: "clips/brand/rashtrix-brand-film.mp4",
   src: "https://raw.githubusercontent.com/ilmazsyed/Raisina-Wire/rashtrix/seed/rashtrix-brand-film-720.mp4" };
 
 const row = r => {

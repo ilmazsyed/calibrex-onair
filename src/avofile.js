@@ -7,7 +7,7 @@
 //
 // The file's own order: the NEWS NOW opener (3 s); the story (its pictures and uploaded videos
 // moving slowly, the headline, then each line of the script as a caption while it is read); each
-// byte in full with its name super; the Rashtrix end card.
+// byte in full with its name super; the the site end card.
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from "mp4-muxer";
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget } from "webm-muxer";
 import { newsBed, stingerSound } from "./engine.js";

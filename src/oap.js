@@ -1,12 +1,13 @@
 // The OAP desk's graphics engine: animated show promos, news infographics, market price boards,
 // daily commodity prices, weather boards and tile graphics, horizontal (1920×1080) and vertical
 // (1080×1920), drawn on a canvas in the channel's look (its reds and golds, its fonts, the full
-// Rashtrix logo). draw(ctx, spec, t) paints the frame at time t (seconds) of a graphic `spec.dur`
+// the site logo). draw(ctx, spec, t) paints the frame at time t (seconds) of a graphic `spec.dur`
 // seconds long; the desk plays it, and records it into a video file (src/oapdesk.js).
+import { BRAND_EN } from "./site/runtime.js";
 
 // The styles the desk offers, each inside the channel's look.
 export const STYLES = {
-  red: { name: "Rashtrix red", bg: ["#2a0405", "#5a0a10", "#120203"], acc: "#c8100f", gold: "#D4A017", hi: "#f2c14e", ink: "#ffffff", sub: "rgba(255,255,255,.78)", card: "rgba(0,0,0,.34)", line: "rgba(242,193,78,.55)", dots: "rgba(242,193,78,.16)" },
+  red: { name: `${BRAND_EN.short} red`, bg: ["#2a0405", "#5a0a10", "#120203"], acc: "#c8100f", gold: "#D4A017", hi: "#f2c14e", ink: "#ffffff", sub: "rgba(255,255,255,.78)", card: "rgba(0,0,0,.34)", line: "rgba(242,193,78,.55)", dots: "rgba(242,193,78,.16)" },
   gold: { name: "Royal gold", bg: ["#17110a", "#2b1d08", "#0b0703"], acc: "#AA0404", gold: "#f2c14e", hi: "#ffe08a", ink: "#fff7e3", sub: "rgba(255,240,205,.8)", card: "rgba(242,193,78,.08)", line: "rgba(242,193,78,.7)", dots: "rgba(242,193,78,.2)" },
   night: { name: "Night blue", bg: ["#071226", "#0d2a4a", "#040a16"], acc: "#c8100f", gold: "#D4A017", hi: "#f2c14e", ink: "#ffffff", sub: "rgba(220,232,255,.8)", card: "rgba(255,255,255,.06)", line: "rgba(242,193,78,.5)", dots: "rgba(160,200,255,.16)" },
   paper: { name: "Paper white", bg: ["#fbf7ef", "#f1e9da", "#e9dfcb"], acc: "#c4121a", gold: "#AA7A04", hi: "#c4121a", ink: "#1a0405", sub: "rgba(26,4,5,.72)", card: "rgba(196,18,26,.06)", line: "rgba(170,122,4,.55)", dots: "rgba(170,4,4,.12)" },
@@ -100,7 +101,7 @@ function specks(ctx, S, W, H, t) {
   }
   ctx.restore();
 }
-// The full Rashtrix logo (never a crop), with a soft gold edge.
+// The full the site logo (never a crop), with a soft gold edge.
 function logo(ctx, img, x, y, h, alpha = 1) {
   if (!img?.naturalWidth) return 0;
   const w = h * img.naturalWidth / img.naturalHeight;

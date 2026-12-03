@@ -1,7 +1,7 @@
 import { getCharter, charterPrompt, fixFacts } from "./charter.js";
 import { noDots } from "./sentences.js";
 import { bnLine, tidyLine } from "./bnline.js";
-// The Rashtrix wire desk. It reads the outlets the owner has approved (control room → Wire
+// The the site wire desk. It reads the outlets the owner has approved (control room → Wire
 // sources), groups items about the same story, and writes a new report in our own words with
 // Gemini (Google AI Studio, free tier): a Bengali rewrite when the sources are Bengali, a
 // 100-word Bengali brief when they are in another language. Each report also gets an English
@@ -17,8 +17,9 @@ import { bnLine, tidyLine } from "./bnline.js";
 //     (the free tier resets at midnight Pacific time, 13:30 India time) and carries on.
 import { parseFeed, sourceText, categorize, DESKS, PLACE_DESKS, SUBJECT_DESKS, subjectDesk, placeDesk, scriptLang } from "./feeds.js";
 import { textHash, splitTags } from "./store.js";
+import { BRAND_EN } from "./site/runtime.js";
 
-const UA = "Mozilla/5.0 (compatible; RashtrixWire/1.0; +https://rashtrix.live)";
+const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short}Wire/1.0; +https://rashtrix.live)`;
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 const setting = async (env, key, fallback) => (await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first())?.value ?? fallback;
@@ -222,7 +223,7 @@ export const BENGALI_STYLE = `Bengali house style (follow strictly):
 - Bengali digits (০–৯) for every number in the Bengali text; dates like ৭ নভেম্বর, times like সকাল ১০টা।
 - Headline: a short sentence in the present or past tense with a comma pause, as in Anandabazar headlines (e.g. “নিউ টাউনে বস্তিতে আগুন, পুড়ল একাধিক ঝুপড়ি”), no full stop at the end.`;
 
-const RULES = `You are a senior sub-editor at Rashtrix 24×7 News, a Bengali news channel in Kolkata. You write original news reports from the source reports you are given.
+const RULES = `You are a senior sub-editor at ${BRAND_EN.name}, a Bengali news channel in Kolkata. You write original news reports from the source reports you are given.
 Rules, in order of importance:
 1. Use only facts that appear in the sources. Never add facts, numbers, names, places, quotes or background that the sources do not contain. Do not guess or speculate.
 2. Where there are several sources, combine them, and prefer facts that more than one source reports. If the sources disagree on a fact, either leave it out or say plainly that the accounts differ.
@@ -437,7 +438,7 @@ export async function wireDeskReport(env) {
 export { scriptLang };
 
 /* ---------- One-line Bengali titles for the TV's videos ---------- */
-// The "up next" card on Rashtrix TV names the coming video in one Bengali line. The desk writes
+// The "up next" card on the TV channel names the coming video in one Bengali line. The desk writes
 // it from the video's YouTube title and description, fifteen videos to a call, only while the
 // day's free quota has room to spare; until then (or if it fails) the line is taken from the
 // title itself (src/bnline.js).

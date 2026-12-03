@@ -11,6 +11,7 @@ import { STYLES, SHOT_TYPES, timeline, playExplainer, makeExplainerFile, xplHasY
 // (for the desk's own checks: ?rxdebug exposes the drawing engine)
 if (/[?&]rxdebug/.test(location.search)) window.__xpl = { loadAssets, film };
 import "./xpldesk.css";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { grp: savedTab("xpl"),  list: [], cfg: {}, cur: null, dirty: false, media: [], orient: "h", pv: null, stories: null, form: { style: "politics", minutes: 2, sex: "f" } };
 const ago = t => { const h = (Date.now() - Date.parse(String(t).replace(" ", "T") + (/[zZ]$/.test(t) ? "" : "Z"))) / 3600e3; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
@@ -46,7 +47,7 @@ function drawList() {
       <label>Working headline (optional)<input id="nTitle" value="${esc(f.title || "")}" data-no-tr></label>
       <label>Paste the report's text<textarea id="nText" rows="6" placeholder="The full text of the report, notes, figures…" data-no-tr>${esc(f.text || "")}</textarea></label>
       <label>Or links to articles (one a line)<textarea id="nLinks" rows="2" placeholder="https://…" data-no-tr>${esc(f.links || "")}</textarea></label>
-      <label>Or a published Rashtrix story<div class="row"><input id="nStoryQ" placeholder="Search stories" value="${esc(f.storyQ || "")}"><button class="btn sm" type="button" id="nStoryFind">Find</button></div></label>
+      <label>Or a published ${BRAND_EN.short} story<div class="row"><input id="nStoryQ" placeholder="Search stories" value="${esc(f.storyQ || "")}"><button class="btn sm" type="button" id="nStoryFind">Find</button></div></label>
       <div id="nStories" class="xd-stories">${f.story ? `<div class="xd-pick on"><b data-no-tr>${esc(f.story.title)}</b><button class="btn sm" type="button" id="nStoryX">✕</button></div>` : ""}</div>
       <div class="xd-styles">${Object.entries(STYLES).map(([k, s]) => `<button type="button" class="xd-style${f.style === k ? " on" : ""}" data-style="${k}" style="--a:${s.acc};--b:${s.bg};--i:${s.ink}"><i></i><b>${esc(s.name)}</b></button>`).join("")}</div>
       <div class="row xd-opts"><label>Length<select id="nMin">${[1.5, 2, 2.5].map(m => `<option value="${m}" ${f.minutes == m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>

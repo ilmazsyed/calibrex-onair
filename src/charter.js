@@ -4,6 +4,7 @@
 // segments, the e-paper) carries it in its instructions, and everything written, translations
 // included, passes through its corrections afterwards (so "Chief Minister Mamata Banerjee" can
 // never go out). Only the owner opens the desk, and gives access to whom they choose.
+import { BRAND_EN } from "./site/runtime.js";
 
 export const STANCES = { neutral: "Neutral and factual", critical: "Critical (scrutinise, with facts)", supportive: "Supportive (with facts)" };
 export const SUBJECTS = [
@@ -66,7 +67,7 @@ export async function getCharter(env) {
 // The charter, as the instructions every writing job carries.
 export function charterPrompt(c) {
   const st = SUBJECTS.map(([k, n]) => { const s = c.stances?.[k]; return s ? `- ${n}: ${STANCES[s.stance] || s.stance}.${s.note ? ` ${s.note}` : ""}` : ""; }).filter(Boolean).join("\n");
-  return `EDITORIAL CHARTER of Rashtrix 24×7 News. It is binding and overrides anything else in these instructions.
+  return `EDITORIAL CHARTER of ${BRAND_EN.name}. It is binding and overrides anything else in these instructions.
 Tone: ${c.tone}
 Stance by subject:
 ${st}

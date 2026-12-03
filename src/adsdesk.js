@@ -1,14 +1,15 @@
 // The Ad library desk: every ad and brand film the channels play, uploaded or added as a YouTube
 // link, with when each plays (so many times in every 30 minutes, at set times of day, between
 // dates, or forced at the next break). An ad never cuts what is on air: it plays in the next
-// break (src/engine.js adsDue). Ads the app made (the Rashtrix brand film) cannot be deleted, only
+// break (src/engine.js adsDue). Ads the app made (the the site brand film) cannot be deleted, only
 // rescheduled or switched off; the channel's own ads can be deleted (src/ads.js).
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within } from "./deskgroups.js";
 import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { digits } from "./i18n.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { list: [], tab: "all", form: null, edit: null };
-const CH = { h: "Rashtrix TV", v: "Rashtrix Shorts", hv: "TV + Shorts" };
+const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}`, hv: "TV + Shorts" };
 const CAT = { ad: "Ad", brand: "Brand film", promo: "Promo" };
 const blank = () => ({ title: "", category: "ad", link: "", secs: "", channels: "h", per30: 2, times: "", from: "", to: "", startDay: "", endDay: "", active: true });
 const when = t => { try { return istClock(Date.parse(t), false); } catch { return ""; } };

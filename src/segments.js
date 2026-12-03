@@ -19,6 +19,7 @@
 // weather, and Bengali Wikipedia's "on this day" page for আজকের দিনে (fetched once a day).
 import { sentencesIn } from "./sentences.js";
 import { labelsOf } from "./labels.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 export const SEG_NAMES = { city: "শহরের খবর", kolkata10: "কলকাতা ১০", bangladesh: "বাংলাদেশ ডেস্ক", world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", entertainment: "বিনোদনের খবর", lifestyle: "জীবনধারা" };
 // Slots a (:08 and :38) and b (:22 and :52) rotate half-hour by half-hour; slot c follows the
@@ -63,7 +64,7 @@ async function onThisDay(env) {
   let items = [];
   try {
     const page = `${bnNum(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}`;
-    const r = await fetch(`https://bn.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&redirects=1&page=${encodeURIComponent(page)}`, { headers: { "user-agent": "RashtrixTV/1.0 (news channel; on-this-day card)" }, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`https://bn.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&redirects=1&page=${encodeURIComponent(page)}`, { headers: { "user-agent": `${BRAND_EN.short}TV/1.0 (news channel; on-this-day card)` }, signal: AbortSignal.timeout(8000) });
     const text = (await r.json())?.parse?.wikitext?.["*"] || "";
     const sec = text.split(/\n==+\s*/).find(s => /^(ঘটনা|ঘটনাবলী|ঘটনাবলি)/.test(s)) || "";
     for (const line of sec.split("\n")) {

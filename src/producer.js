@@ -6,6 +6,7 @@ import { shell, api, toast, fail, esc, $, $$, fmt, parseTime, istDay, istClock, 
 import { ITEM_TYPES, LAYOUTS, timings, autopilotOn } from "./scenes.js";
 import { digits } from "./i18n.js";
 import { libraryPicker } from "./libpick.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { ch: "h", day: istDay(), list: [], rd: null, sel: null, clips: [], templates: [], onair: null, archive: false };
 const main = $("main");
@@ -75,7 +76,7 @@ async function avoDialog() {
 // Stories: every video playing on the channel now, to pick into the open rundown.
 async function storiesDialog() {
   if (!S.rd) return toast("Open a rundown first.");
-  const d = dialog(`<h3>Channel videos: add as stories</h3><p class="muted">Every video now playing on ${S.ch === "h" ? "Rashtrix TV" : "Rashtrix Shorts"}. Add any to the rundown, then drag to arrange.</p><div id="sl" class="clips-list"><p class="muted">Loading…</p></div>`);
+  const d = dialog(`<h3>Channel videos: add as stories</h3><p class="muted">Every video now playing on ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`}. Add any to the rundown, then drag to arrange.</p><div id="sl" class="clips-list"><p class="muted">Loading…</p></div>`);
   try {
     const tv = await api(`/api/tv/${S.ch}`), vids = (tv.loop || []).filter(x => x.type === "video");
     $("#sl", d).innerHTML = vids.map(v => `<div class="clip"><img src="https://i.ytimg.com/vi/${esc(v.ytId)}/mqdefault.jpg" alt="" style="width:120px;border-radius:6px"><div style="flex:1"><b data-no-tr>${esc(v.line || v.title)}</b><br><small>${digits(fmt(v.dur || 0))}</small></div><button class="btn sm" data-add="${esc(v.ytId)}">Add</button></div>`).join("") || `<p class="muted">No videos on the channel right now.</p>`;
@@ -87,7 +88,7 @@ async function storiesDialog() {
 /* ---------- left: the day's rundowns ---------- */
 function drawList() {
   const L = $(".pr-list");
-  L.innerHTML = `<button class="ap-switch" id="apSwitch" type="button" style="margin-bottom:8px"><i></i><span><b>AUTOPILOT</b><small id="apState">…</small></span></button><button class="ap-switch" id="avoSwitch" type="button" style="margin-bottom:10px"><i></i><span><b>AVO ENGINE</b><small id="avoState">…</small></span></button><div class="chtabs"><button class="btn ${S.ch === "h" ? "on" : ""}" data-ch="h">Rashtrix TV</button><button class="btn ${S.ch === "v" ? "on" : ""}" data-ch="v">Rashtrix Shorts</button></div>
+  L.innerHTML = `<button class="ap-switch" id="apSwitch" type="button" style="margin-bottom:8px"><i></i><span><b>AUTOPILOT</b><small id="apState">…</small></span></button><button class="ap-switch" id="avoSwitch" type="button" style="margin-bottom:10px"><i></i><span><b>AVO ENGINE</b><small id="avoState">…</small></span></button><div class="chtabs"><button class="btn ${S.ch === "h" ? "on" : ""}" data-ch="h">${BRAND_EN.tv}</button><button class="btn ${S.ch === "v" ? "on" : ""}" data-ch="v">${BRAND_EN.shorts}</button></div>
     <div class="row" style="margin-bottom:8px">${S.archive
       ? `<label>From<input type="date" id="aFrom" value="${S.from || istDay(Date.now() - 30 * 864e5)}"></label><label>To<input type="date" id="aTo" value="${S.to || istDay()}"></label>`
       : `<label style="flex:1">Day<input type="date" id="day" value="${S.day}"></label>`}</div>
@@ -200,7 +201,7 @@ async function moveBy(id, d) {
 // The library: the Content Library's YouTube videos and AVO stories (its 36 hours, and what is kept).
 function libraryDialog() {
   if (!S.rd) return toast("Open a rundown first.");
-  libraryPicker({ title: "Add from the Content Library", note: `${S.ch === "h" ? "Rashtrix TV" : "Rashtrix Shorts"}: it goes in after the selected item.`, types: ["video", "avo", "xpl"], channel: S.ch, keepOpen: true,
+  libraryPicker({ title: "Add from the Content Library", note: `${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`}: it goes in after the selected item.`, types: ["video", "avo", "xpl"], channel: S.ch, keepOpen: true,
     onPick: (x, b) => x.type === "video"
       ? addFromLib(b, { type: "video", title: x.title.slice(0, 200), duration: x.dur || 60, data: { ytId: x.id } })
       : x.type === "xpl" ? addFromLib(b, { type: "explainer", title: x.title.slice(0, 200), duration: Math.ceil(x.dur || 120) + 1, data: { xplId: x.id } })
@@ -307,7 +308,7 @@ async function saveItem(it, F) {
 /* ---------- print (the browser's PDF) ---------- */
 function printRundown() {
   const r = S.rd, t = timings(r.items, r.slot_minutes * 60), start = r.startsAt ? Date.parse(r.startsAt) : null;
-  printDoc(`${r.title} · ${r.day}${r.slot_start ? ` · ${r.slot_start}` : ""} · ${r.channel === "h" ? "Rashtrix TV" : "Rashtrix Shorts"}`,
+  printDoc(`${r.title} · ${r.day}${r.slot_start ? ` · ${r.slot_start}` : ""} · ${r.channel === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`}`,
     `<p>Total ${fmt(t.total)} · Slot ${fmt(t.slot)} · ${t.over > 0 ? `Over ${fmt(t.over)}` : t.over < 0 ? `Under ${fmt(t.over)}` : "On time"}</p>
     <table><thead><tr><th>#</th><th>Type</th><th>Item</th><th>Length</th><th>From top</th><th>Starts</th></tr></thead><tbody>${r.items.map((it, i) => `<tr><td>${i + 1}</td><td>${ITEM_TYPES[it.type]}</td><td><b>${esc(it.title)}</b>${it.data.lowerThird ? `<br>${esc(it.data.lowerThird)} — ${esc(it.data.lowerTitle || "")}` : ""}${it.script ? `<div class="script">${esc(it.script)}</div>` : ""}</td><td>${fmt(t.rows[i].dur)}</td><td>${fmt(t.rows[i].start)}</td><td>${start ? istClock(start + t.rows[i].backStart * 1000) : ""}</td></tr>`).join("")}</tbody></table>`);
 }
@@ -350,7 +351,7 @@ async function templatesDialog() {
   S.templates = (await api("/api/admin/templates")).templates;
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const d = dialog(`<h3>Rundown templates</h3><p class="muted">At midnight (India time) each active template makes that day's rundown. Save a rundown as a template from its page.</p><div class="clips-list"></div>`);
-  const draw = () => { $(".clips-list", d).innerHTML = S.templates.map(t => `<div class="clip"><div><b data-no-tr>${esc(t.title)}</b><br><small>${t.channel === "h" ? "Rashtrix TV" : "Rashtrix Shorts"} · ${esc(t.slot_start || "any time")} · ${digits(t.items)} items · ${[...t.weekdays].map(x => DAYS[x]).join(" ")}</small></div><div class="row"><button class="btn sm" data-act="${t.id}">${t.active ? "Pause" : "Resume"}</button><button class="btn sm" data-del="${t.id}">Delete</button></div></div>`).join("") || `<p class="muted">No templates yet.</p>`;
+  const draw = () => { $(".clips-list", d).innerHTML = S.templates.map(t => `<div class="clip"><div><b data-no-tr>${esc(t.title)}</b><br><small>${t.channel === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${esc(t.slot_start || "any time")} · ${digits(t.items)} items · ${[...t.weekdays].map(x => DAYS[x]).join(" ")}</small></div><div class="row"><button class="btn sm" data-act="${t.id}">${t.active ? "Pause" : "Resume"}</button><button class="btn sm" data-del="${t.id}">Delete</button></div></div>`).join("") || `<p class="muted">No templates yet.</p>`;
     $$("[data-act]", d).forEach(b => b.onclick = async () => { const t = S.templates.find(x => x.id === b.dataset.act); await api(`/api/admin/templates/${t.id}`, { method: "PUT", body: { active: !t.active, weekdays: t.weekdays, title: t.title } }).catch(fail); S.templates = (await api("/api/admin/templates")).templates; draw(); drawList(); });
     $$("[data-del]", d).forEach(b => b.onclick = async () => { if (!confirm("Delete this template?")) return; await api(`/api/admin/templates/${b.dataset.del}`, { method: "DELETE" }).catch(fail); S.templates = (await api("/api/admin/templates")).templates; draw(); drawList(); }); };
   draw();
@@ -360,10 +361,10 @@ async function asrunDialog() {
   let rows = [];
   const load = async () => { rows = (await api(`/api/admin/asrun?day=${$("#ad", d).value}&channel=${S.ch}`)).asrun; $("#al", d).innerHTML = rows.map(r => `<div class="clip" data-no-tr><div><b data-no-tr>${esc(r.title || r.type)}</b><br><small>${digits(istClock(Date.parse(r.at)))} · ${esc(r.type)} · ${esc(r.how)}</small></div><small>${digits(fmt(r.actual || r.planned))}</small></div>`).join("") || `<p class="muted">Nothing logged.</p>`; };
   $("#ad", d).onchange = () => load().catch(fail); await load().catch(fail);
-  $("#aPrint", d).onclick = () => printDoc(`As-run log · ${S.ch === "h" ? "Rashtrix TV" : "Rashtrix Shorts"} · ${$("#ad", d).value}`, `<table><thead><tr><th>Time (IST)</th><th>What</th><th>Type</th><th>How</th><th>Planned</th><th>Actual</th></tr></thead><tbody>${rows.map(r => `<tr><td>${istClock(Date.parse(r.at))}</td><td>${esc(r.title)}</td><td>${esc(r.type)}</td><td>${esc(r.how)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.actual)}</td></tr>`).join("")}</tbody></table>`);
+  $("#aPrint", d).onclick = () => printDoc(`As-run log · ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${$("#ad", d).value}`, `<table><thead><tr><th>Time (IST)</th><th>What</th><th>Type</th><th>How</th><th>Planned</th><th>Actual</th></tr></thead><tbody>${rows.map(r => `<tr><td>${istClock(Date.parse(r.at))}</td><td>${esc(r.title)}</td><td>${esc(r.type)}</td><td>${esc(r.how)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.actual)}</td></tr>`).join("")}</tbody></table>`);
 }
 async function nrcsDialog() {
-  const d = dialog(`<h3>Import from Rashtrix Command Centre</h3><div id="nl" class="clips-list"><p class="muted">Loading stories…</p></div>`);
+  const d = dialog(`<h3>Import from ${BRAND_EN.short} Command Centre</h3><div id="nl" class="clips-list"><p class="muted">Loading stories…</p></div>`);
   try {
     const { stories, configured } = await api("/api/admin/nrcs/stories");
     if (!configured) { $("#nl", d).innerHTML = `<p class="muted">The Command Centre is not connected yet. Set its address (NRCS_URL), user name (NRCS_USERNAME) and password (NRCS_PASSWORD secret): see the README.</p>`; return; }

@@ -3,10 +3,11 @@
 // screen, sponsors for the ad box with the proof-of-play report, and the audit log report.
 import { shell, api, toast, fail, esc, $, $$, istDay, printDoc } from "./crshell.js";
 import { digits } from "./i18n.js";
+import { BRAND_EN } from "./site/runtime.js";
 
 const TABS = { polls: "Polls", results: "Results", comments: "Comments", sponsors: "Sponsors", reports: "Reports" };
 let tab = new URLSearchParams(location.search).get("tab") || "polls";
-const CH = { h: "Rashtrix TV", v: "Rashtrix Shorts" };
+const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
 const ctl = (ch, cmd, args) => api(`/api/ctl/${ch}/cmd`, { method: "POST", body: { cmd, args } });
 const chButtons = (attr, id, label) => Object.entries(CH).map(([c, n]) => `<button class="btn sm" data-${attr}="${id}" data-ch="${c}">${label} · ${n}</button>`).join("");
 
@@ -28,7 +29,7 @@ const VIEWS = {
         <small class="muted">${digits(total)} votes</small><div class="row" style="margin-top:6px"><button class="btn sm" data-pollbar="${p.id}" data-ch="h" title="Shows as a band on the left over YouTube videos, 10 seconds every 3 minutes. Without this, the newest open poll is used.">Put this poll on the band · ${CH.h}</button><button class="btn sm" data-pollfull="${p.id}" data-ch="h">Full screen now · ${CH.h}</button><button class="btn sm" data-polloff="h">Back to the newest poll · ${CH.h}</button>
         <button class="btn sm" data-pollst="${p.id}" data-st="${p.status === "open" ? "closed" : "open"}">${p.status === "open" ? "Close voting" : "Reopen"}</button><button class="btn sm" data-polldel="${p.id}">Delete</button></div></div>`; }).join("") || `<p class="muted">No polls yet.</p>`}</div>`;
     $("#pf").onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { await api("/api/admin/polls", { method: "POST", body: { question: f.q, options: [f.o1, f.o2, f.o3, f.o4, f.o5] } }); toast("The poll is open in the app."); draw(); } catch (x) { fail(x); } };
-    $$("[data-pollbar]").forEach(b => b.onclick = () => ctl(b.dataset.ch, "overlay", { poll: b.dataset.pollbar }).then(() => toast("On air: the poll shows on Rashtrix TV over YouTube videos, 10 seconds every 3 minutes.")).catch(fail));
+    $$("[data-pollbar]").forEach(b => b.onclick = () => ctl(b.dataset.ch, "overlay", { poll: b.dataset.pollbar }).then(() => toast(`On air: the poll shows on ${BRAND_EN.tv} over YouTube videos, 10 seconds every 3 minutes.`)).catch(fail));
     $$("[data-polloff]").forEach(b => b.onclick = () => ctl(b.dataset.polloff, "overlay", { poll: null }).then(() => toast("The band shows the newest open poll.")).catch(fail));
     $$("[data-pollfull]").forEach(b => b.onclick = () => { if (confirm("Cut to the full-screen poll now? AUTO in the PCR goes back.")) ctl(b.dataset.ch, "take", { scene: { layout: "graphic", sources: [], graphic: { kind: "poll", id: b.dataset.pollfull }, label: "Poll" } }).catch(fail); });
     $$("[data-pollst]").forEach(b => b.onclick = () => api(`/api/admin/polls/${b.dataset.pollst}`, { method: "PUT", body: { status: b.dataset.st } }).then(draw).catch(fail));

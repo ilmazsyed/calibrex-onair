@@ -1,17 +1,18 @@
-// The people and desks that write for Rashtrix. Shared by the site and the Worker (bylines,
+// The people and desks that write for the site. Shared by the site and the Worker (bylines,
 // author pages, structured data). The desks are fixed here; reporters and guest writers are
 // added in the control room (Writers) and joined onto this list at run time.
+import { BRAND_EN } from "./site/runtime.js";
 export const WRITERS = [
   {
-    key: "rashtrix-desk", name: "Rashtrix News Desk", role: "The Rashtrix newsroom, Kolkata",
+    key: "rashtrix-desk", name: `${BRAND_EN.short} News Desk`, role: `The ${BRAND_EN.short} newsroom, Kolkata`,
     photo: "/icon-192.png", portrait: "/icon-512.png", isDesk: true,
-    bio: "News from the Rashtrix 24×7 News desk in Kolkata: Kolkata, West Bengal, India, Bengalis abroad and the world.",
+    bio: `News from the ${BRAND_EN.name} desk in Kolkata: Kolkata, West Bengal, India, Bengalis abroad and the world.`,
     sameAs: ["https://www.youtube.com/@rashtrixnews", "https://www.facebook.com/rashtrix.news", "https://x.com/rashtrixnews", "https://www.instagram.com/rashtrixnews"]
   },
   {
-    key: "rashtrix-wire", name: "Rashtrix Wire", role: "Wire desk",
+    key: "rashtrix-wire", name: `${BRAND_EN.short} Wire`, role: "Wire desk",
     photo: "/icon-192.png", portrait: "/icon-512.png", isDesk: true, isWire: true,
-    bio: "Short reports written by the Rashtrix wire desk from several published sources, checked against each other.",
+    bio: `Short reports written by the ${BRAND_EN.short} wire desk from several published sources, checked against each other.`,
     sameAs: []
   }
 ];
