@@ -1,0 +1,24 @@
+{
+  "name": "rashtrix-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "node scripts/check-migrations.mjs && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "dev:worker": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "sim": "node scripts/playout-sim.mjs"
+  },
+  "devDependencies": {
+    "vite": "^6.4.1",
+    "wrangler": "^4.40.0"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "1.4.0",
+    "hls.js": "^1.5.17",
+    "mp4-muxer": "^5.2.2",
+    "webm-muxer": "^5.1.4"
+  }
+}
