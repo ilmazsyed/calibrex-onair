@@ -1,4 +1,4 @@
-/* Rashtrix TV on-air graphics. Laid out in the channel's own pixels (1920×1080 or 1080×1920)
+/* On-air graphics. Laid out in the channel's own pixels (1920×1080 or 1080×1920)
    and scaled to fit, so the OBS output and the app's player match exactly.
    Horizontal look: white and red, frosted glass, black on white, white on red, gold only as thin
    accents, a slow animated background (dot grid drift, rotating thin arcs, a light sheen).
@@ -233,7 +233,7 @@ body.tv-output #tvHost,body.tv-output .tvp-fit{width:100vw;height:100vh}
 /* While a tap is needed, the poster is lifted so YouTube's own play button shows. */
 .tvp.yt-tap .tvs-poster{display:none}
 
-/* The Rashtrix stinger: a red panel wipes up over the picture with the logo, then off the top. */
+/* The stinger: a red panel wipes up over the picture with the logo, then off the top. */
 .tvp-stinger{background:linear-gradient(165deg,#d10a0a 0%,var(--red) 55%,#6e0000 100%);animation:tvsting2 1.4s cubic-bezier(.7,0,.3,1) both}
 .tvp-stinger:before{content:"";position:absolute;left:0;right:0;top:50%;height:6px;background:var(--gold);transform:scaleX(0);animation:tvstingline .9s .25s cubic-bezier(.2,.8,.2,1) both}
 .tvp-stinger img{position:relative}
@@ -1363,7 +1363,7 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
 @keyframes swzoom{from{transform:scale(1.12)}to{transform:scale(1)}}
 
 /* ---------- The AVO's explainer look (political and world stories; src/engine.js exSlides) ----------
-   Paper, serif type, one idea per shot, in Rashtrix red and gold: a headline built word by word,
+   Paper, serif type, one idea per shot, in the site's colours: a headline built word by word,
    taped photo clippings, big counting numbers, figures side by side, quotes on torn paper, the map,
    the story's lines with key words marked, and the photo full frame to close. */
 .avo.ex{--paper:#f3eee4;--ink:#17110f;--exr:var(--red);--hl:#f7d65a;background:var(--paper);color:var(--ink)}
@@ -1910,7 +1910,7 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
 .avo-byte.over{background-size:cover;background-position:center}
 .avo-byte.over video,.avo-byte.over iframe,.avo-byte.over .byte-hold{opacity:0;transition:opacity .3s}
 /* AVO bytes (Nov 2026): no studio photo. While a byte loads, between bytes and after one ends, the
-   channel's red with the logo; the wipe into a byte is the short Rashtrix stinger. */
+   channel's red with the logo; the wipe into a byte is the short stinger. */
 .avo-byte .byte-hold{background:linear-gradient(165deg,#d10a0a 0%,var(--red) 55%,#6e0000 100%);display:grid;place-items:center}
 .avo-byte .byte-hold img{position:static;width:auto;height:34%;object-fit:contain;background:#fff;padding:2%;border-radius:18px;box-shadow:0 0 0 4px var(--gold),0 20px 50px rgba(0,0,0,.35)}
 .avo-byte.over video,.avo-byte.over iframe{opacity:0;transition:opacity .3s}
@@ -1922,7 +1922,7 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
 @keyframes bughalo{0%,100%{box-shadow:0 0 0 3px var(--gold,var(--gold)),0 0 0 6px rgb(var(--red-rgb) / .0),0 0 18px 4px rgb(var(--red-rgb) / .35),0 14px 30px rgba(0,0,0,.25)}50%{box-shadow:0 0 0 3px var(--gold,var(--gold)),0 0 0 10px rgb(var(--red-rgb) / .55),0 0 46px 16px rgb(var(--red-rgb) / .65),0 14px 30px rgba(0,0,0,.25)}}
 @media(prefers-reduced-motion:reduce){.tv-bug{animation:none}}
 /* The channel logo turns round in its corner: the logo, then (for six seconds in every 24) an
-   animated "Download the App · rashtrix.live", then the logo again. The halo pulses all the while. */
+   animated "Download the App · <site address>", then the logo again. The halo pulses all the while. */
 .tv-bug-fixed{perspective:900px}
 .tv-bug .bug-flip{position:relative;transform-style:preserve-3d;animation:bugturn 24s cubic-bezier(.65,0,.35,1) 6s infinite}
 .tv-bug .bug-front{display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -2128,7 +2128,7 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
 .tv-dt .dt-time,.tv-dt .dt-flip.t .ff.b,.tv-dt .dt-flip.t .ff small,.wx-mini b,.tv-liveclock .tv-clock,.tvp-v .tv-clock.v{font-family:var(--display)}
 .tv-dt .dt-bn,.tv-dt .dt-flip.d .ff.b,.tvp-h .tv-dt .dt-sub .dt-bn,.tvp-h .tv-dt .dt-sub .dt-flip.d .ff.b,.wx-mini .wm-n{font-family:var(--display);letter-spacing:0}
 
-/* ---------- The poll band (Rashtrix TV, over YouTube videos): a straight band down the left,
+/* ---------- The poll band (the TV channel, over YouTube videos): a straight band down the left,
    ten seconds every three minutes (src/engine.js drawCues). The picture eases right to 70.8%
    (1360 x 765, set in the middle of the space above the ticker), like the L-band; dark frame
    strips fill above and below it, the call to vote in the lower one. Never on Shorts. ---------- */

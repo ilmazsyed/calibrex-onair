@@ -1,6 +1,6 @@
 /* The e-paper (epaper.html, src/epaperview.js): a broadsheet on white coated paper, 1240 × 2010,
-   in the reader's language: Daily Rashtrix, দৈনিক রাষ্ট্রিক্স, दैनिक राष्ट्रिक्स. */
-:root{--ink:#0b0b0c;--ink2:#2b2b2e;--grey:#6b6b70;--red:#c8101c;--gold:#b88a2a;--paper:#fdfdfb;--rule:#151517;--screen:#f1f1ee}
+   in the reader's language, with the paper's name from the site. The red and gold are the site's. */
+:root{--ink:#0b0b0c;--ink2:#2b2b2e;--grey:#6b6b70;--paper:#fdfdfb;--rule:#151517;--screen:#f1f1ee}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d5 100%);min-height:100vh;color:var(--ink);font-family:Inter,"Noto Sans Bengali","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:hidden}
@@ -321,5 +321,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* a picture that could not be had: the paper's own plate (the crest, faint, on newsprint) */
 .ph.nopic,.mh .ear .eph.nopic{background:#ece6d8}
 .ph.nopic > i,.ph.nopic > video,.eph.nopic > i,.eph.nopic > video{display:none}
-.ph.nopic::after,.eph.nopic::after{content:"";position:absolute;inset:0;background:url(/brand/epaper-crest.webp) center/auto 58% no-repeat;opacity:.16;filter:grayscale(1)}
+.ph.nopic::after,.eph.nopic::after{content:"";position:absolute;inset:0;background:var(--badge-url) center/auto 58% no-repeat;opacity:.16;filter:grayscale(1)}
 .ph.nopic .lv,.ph.nopic .play,.ph.nopic .snd{display:none}
+
+/* The nameplate is type: the paper's name in the site's headline face (src/epaperview.js). */
+.mht{display:block;font:800 1.18em/1 var(--serif);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.np .w.d .mht{font-weight:600;font-size:.8em;color:var(--red)}

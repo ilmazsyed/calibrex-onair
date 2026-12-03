@@ -1,7 +1,7 @@
 import "./style.css";
 import { mountTV } from "./tvplayer.js";
 import { brandMark, fullLogo, BRAND, taglineParts } from "./brand.js";
-import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG } from "./site/runtime.js";
+import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC } from "./site/runtime.js";
 import { WRITERS, writer, setGuestWriters } from "./writers.js";
 import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { lang, LOCALE, LANGUAGES, DEFAULT_LANG, stripLang, withLang, tr, ago, digits, loadLanguage, startTranslator, languageLinks } from "./i18n.js";
@@ -623,7 +623,7 @@ function phShorts() {
     .sort((a, b) => b.t - a.t).slice(0, 20);
   host.hidden = false;
   host.innerHTML = `<div class="ph-sec-head"><h2>Shorts</h2><a href="${withLang("/shorts")}">See all</a></div>
-    <div class="ph-short-row"><a class="ph-short live" href="${withLang("/watch?ch=v")}" aria-label="${BRAND_EN.shorts} live"><img src="/brand/logo-sm.webp" alt="" class="ph-short-logo"><span class="ph-live" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.shorts}, live now</b></a>${items.map(x => x.html).join("")}</div>`;
+    <div class="ph-short-row"><a class="ph-short live" href="${withLang("/watch?ch=v")}" aria-label="${BRAND_EN.shorts} live"><img src="${BADGE_SRC}" alt="" class="ph-short-logo"><span class="ph-live" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.shorts}, live now</b></a>${items.map(x => x.html).join("")}</div>`;
 }
 function phLive() {
   const host = $("#phLive"); if (!host) return;
@@ -752,8 +752,8 @@ function phPromo() {
   const host = $("#phPromo"); if (!host) return;
   const e = state.homeX?.epaper, fronts = e?.fronts || [];
   const cards = [
-    `<a class="hpr-card hpr-tv" href="${withLang("/watch")}"><img src="/brand/studio-wide.webp" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.tv}, live round the clock</b><span>Bulletins, HEADLINES and the news as it happens</span><span class="hpr-go">Watch now →</span></span></a>`,
-    `<a class="hpr-card hpr-shorts" href="${withLang("/watch?ch=v")}"><span class="hpr-phone" aria-hidden="true"><img src="/brand/logo-sm.webp" alt=""><i></i></span><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.shorts}, live</b><span>Short videos and the news on a vertical screen</span><span class="hpr-go">Watch Shorts →</span></span></a>`,
+    `<a class="hpr-card hpr-tv" href="${withLang("/watch")}"><img src="${PROMO_SRC}" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.tv}, live round the clock</b><span>Bulletins, HEADLINES and the news as it happens</span><span class="hpr-go">Watch now →</span></span></a>`,
+    `<a class="hpr-card hpr-shorts" href="${withLang("/watch?ch=v")}"><span class="hpr-phone" aria-hidden="true"><img src="${BADGE_SRC}" alt=""><i></i></span><span class="hpr-body"><span class="hpr-tag" data-no-tr><i></i>LIVE</span><b>${BRAND_EN.shorts}, live</b><span>Short videos and the news on a vertical screen</span><span class="hpr-go">Watch Shorts →</span></span></a>`,
     ...(fronts.length ? ["bn", "en", "hi"].filter(l => fronts.includes(l)).map(l => `<a class="hpr-card hpr-ep" href="${epHref(l, e)}"><img src="/og/epaper-${l}.jpg?v=${encodeURIComponent(`${e.day}${e.slot}${e.fv?.[l] || ""}`)}" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag gold">E-paper</span><b>${tr(`${EP_LANG[l]} e-paper`)}</b><span>Today's paper, morning and evening</span><span class="hpr-go">Read today's paper →</span></span></a>`)
       : [`<a class="hpr-card hpr-ep" href="${withLang("/epaper")}"><img src="/og/epaper.jpg" alt="" loading="lazy"><span class="hpr-body"><span class="hpr-tag gold">E-paper</span><b>${BRAND_EN.short} e-papers</b><span>Bengali, English and Hindi, morning and evening</span><span class="hpr-go">Read today's paper →</span></span></a>`])
   ];
@@ -2108,7 +2108,7 @@ function videoCard(m) {
     <div class="vcard-body"><span class="kicker">${esc(m.category || "Video")}</span><h3>${esc(m.title)}</h3>${m.description ? `<p>${esc(m.description)}</p>` : ""}${shareBtn(m.title, mediaUrl(m))}</div></article>`;
 }
 // The first bubble in the Shorts row opens the live Shorts channel (the vertical channel on the Watch page).
-const liveBubble = () => `<a class="short-bubble live-bubble" href="${withLang("/watch?ch=v")}" aria-label="${BRAND_EN.shorts} live"><span class="short-ring"><span class="short-face"><img src="/brand/logo-sm.webp" alt=""></span></span><span class="live-pill" data-no-tr><i></i>LIVE</span><span class="short-name">Shorts live</span></a>`;
+const liveBubble = () => `<a class="short-bubble live-bubble" href="${withLang("/watch?ch=v")}" aria-label="${BRAND_EN.shorts} live"><span class="short-ring"><span class="short-face"><img src="${BADGE_SRC}" alt=""></span></span><span class="live-pill" data-no-tr><i></i>LIVE</span><span class="short-name">Shorts live</span></a>`;
 function renderHomeMedia() {
   phShorts();
   const rail = $("#shortsRail"), band = $("#videoBand");

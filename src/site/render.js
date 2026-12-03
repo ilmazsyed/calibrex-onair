@@ -67,7 +67,8 @@ export function siteCss(site) {
     "--sans": stack(fam.body, "system-ui,-apple-system,'Segoe UI',sans-serif"),
     "--display": stack(fam.display, "Arial,sans-serif"),
     "--mono": stack(fam.display, "ui-sans-serif,sans-serif"),
-    "--radius": `${Number(site.layout.radius) || 0}px`
+    "--radius": `${Number(site.layout.radius) || 0}px`,
+    "--badge-url": `url("${(site.badge?.src || "/brand/badge.svg").replace(/["\\]/g, "")}")`
   };
   const body = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
   return `@import url("${googleFontsUrl(site)}");\n:root{${body}}\n`;
@@ -76,7 +77,7 @@ export function siteCss(site) {
 // What the browser code reads (window.SITE). Only what pages need: never secrets.
 export function sitePublic(site) {
   const { schema, id, style, name, short, tagline, description, owner, editor, poweredBy, url, languages, region, desks, palette, layout, onair, social, contact, features } = site;
-  return { schema, id, style, name, short, tagline, description, owner, editor, poweredBy, url, languages, region, desks, palette, layout, onair, social, contact, features, logo: logoInfo(site), icon: site.icon || { src: "/brand/icon.svg" } };
+  return { schema, id, style, name, short, tagline, description, owner, editor, poweredBy, url, languages, region, desks, palette, layout, onair, social, contact, features, logo: logoInfo(site), icon: site.icon || { src: "/brand/icon.svg" }, badge: site.badge || { src: "/brand/badge.svg", width: 240, height: 300 }, promo: site.promo || { src: "/brand/promo.svg" } };
 }
 export function siteJs(site) {
   return `window.SITE=${JSON.stringify(sitePublic(site))};document.documentElement.dataset.layout=${JSON.stringify(`${site.layout.home} ${site.layout.header} ${site.layout.cards} ${site.layout.density}`)};\n`;
@@ -101,6 +102,26 @@ export function wordmarkSvg(site) {
 export function iconSvg(site) {
   const p = site.palette, letter = (pick(site.short, "en") || pick(site.name, "en")).trim()[0]?.toUpperCase() || "N";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${p.primary}"/><rect x="40" y="40" width="432" height="432" rx="84" fill="none" stroke="${p.accent}" stroke-width="10"/><text x="256" y="350" text-anchor="middle" font-family="${esc(site.fonts.display)},Arial,sans-serif" font-weight="800" font-size="300" fill="${onColour(p.primary, p.ink)}">${esc(letter)}</text></svg>`;
+}
+
+// An upright badge (the mark over the short name): TV bugs, jackets, cards, until one is uploaded.
+export function badgeSvg(site) {
+  const p = site.palette, short = (pick(site.short, "en") || pick(site.name, "en")).toUpperCase();
+  const letter = short.trim()[0] || "N", fs = Math.max(22, Math.min(46, Math.floor(210 / (0.66 * Math.max(short.length, 4)))));
+  const fit = short.length * fs * 0.66 > 210 ? ` textLength="210" lengthAdjust="spacingAndGlyphs"` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="300" viewBox="0 0 240 300"><rect x="45" y="18" width="150" height="150" rx="34" fill="${p.primary}"/><rect x="57" y="30" width="126" height="126" rx="26" fill="none" stroke="${p.accent}" stroke-width="4"/><text x="120" y="132" text-anchor="middle" font-family="${esc(site.fonts.display)},Arial,sans-serif" font-weight="800" font-size="104" fill="${onColour(p.primary, p.ink)}">${esc(letter)}</text><text x="120" y="${222 + fs * 0.35}" text-anchor="middle"${fit} font-family="${esc(site.fonts.display)},Arial,sans-serif" font-weight="800" font-size="${fs}" fill="${p.ink}">${esc(short)}</text><rect x="70" y="${262}" width="100" height="5" rx="2.5" fill="${p.accent}"/></svg>`;
+}
+
+// A wide picture for the TV promo cards, until the customer uploads one.
+export function promoSvg(site) {
+  const p = site.palette, short = esc((pick(site.short, "en") || pick(site.name, "en")).toUpperCase());
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.secondary}"/><stop offset="1" stop-color="${p.primary}"/></linearGradient><pattern id="d" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="2" fill="#fff" fill-opacity=".12"/></pattern></defs><rect width="1600" height="900" fill="url(#g)"/><rect width="1600" height="900" fill="url(#d)"/><circle cx="1320" cy="180" r="420" fill="none" stroke="${p.accent}" stroke-opacity=".35" stroke-width="3"/><circle cx="1320" cy="180" r="300" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><rect x="120" y="610" width="160" height="10" fill="${p.accent}"/><text x="120" y="740" font-family="${esc(site.fonts.display)},Arial,sans-serif" font-weight="800" font-size="110" fill="#fff">${short}</text></svg>`;
+}
+
+// The top strip of the vertical jacket (app-drawn items), in the site's second colour.
+export function jacketStripSvg(site) {
+  const p = site.palette;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="250" viewBox="0 0 1080 250"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(p.secondary, "#000000", 0.25)}"/><stop offset="1" stop-color="${p.secondary}"/></linearGradient></defs><rect width="1080" height="250" fill="url(#g)"/><rect y="236" width="1080" height="14" fill="${p.primary}"/><rect x="0" y="232" width="1080" height="4" fill="${p.accent}"/></svg>`;
 }
 
 export function manifest(site) {
@@ -154,5 +175,8 @@ export function renderSiteFiles(input) {
   };
   if (!site.logo) files["brand/logo.svg"] = wordmarkSvg(site);
   if (!site.icon) files["brand/icon.svg"] = iconSvg(site);
+  if (!site.badge) files["brand/badge.svg"] = badgeSvg(site);
+  if (!site.promo) files["brand/promo.svg"] = promoSvg(site);
+  files["brand/jacket-strip.svg"] = jacketStripSvg(site);
   return { site, files };
 }

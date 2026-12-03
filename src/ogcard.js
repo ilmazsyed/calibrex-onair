@@ -12,6 +12,7 @@ import { getBySlug, isPublic } from "./store.js";
 import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML } from "./ogcard-html.js";
 import { tvSettings } from "./tvchannel.js";
 import { bulletinRank } from "./labels.js";
+import { PROMO_SRC, BRAND_BN, BRAND_HI } from "./site/runtime.js";
 
 // ---- The site's own card (/og/site.jpg): the TV channel live as the hero, with what is on now. It
 // is the picture for the home page, the desks, Watch and every page without its own card.
@@ -28,7 +29,7 @@ async function siteData(env) {
   const id = top[0]?.id;
   const avo = id ? await env.DB.prepare("SELECT article_id FROM avo_stories WHERE article_id=? AND json_array_length(images)>0").bind(id).first().catch(() => null) : null;
   const bimg = id && !avo ? await env.DB.prepare("SELECT article_id FROM bulletin_images WHERE article_id=? AND url<>''").bind(id).first().catch(() => null) : null;
-  const photo = avo ? `/api/tv/aimg/${encodeURIComponent(id)}/0` : bimg ? `/api/tv/bimg/${encodeURIComponent(id)}` : "/brand/studio-wide.webp";
+  const photo = avo ? `/api/tv/aimg/${encodeURIComponent(id)}/0` : bimg ? `/api/tv/bimg/${encodeURIComponent(id)}` : PROMO_SRC;
   return { headlines: top.map(x => x.t), photo };
 }
 // The card's version (its time), for the address pages give it: share previews are cached by
@@ -150,7 +151,7 @@ async function renderSlugs(env, origin, rows, { headers, wait = 0, viewport = { 
         // stand-in font.
         for (const f of page.frames()) if (f !== page.mainFrame()) await Promise.race([f.evaluate(async () => {
           const want = ['900 116px "Noto Serif Bengali"', '700 40px "Noto Serif Bengali"', '400 118px "Tiro Devanagari Hindi"', '400 20px "Tiro Bangla"', '800 26px "Noto Sans Bengali"', '700 14px "Noto Sans Devanagari"'];
-          await Promise.all(want.map(s => document.fonts.load(s, "দৈনিক রাষ্ট্রিক্স दैनिक राष्ट्रिक्स").catch(() => null)));
+          await Promise.all(want.map(s => document.fonts.load(s, `${`দৈনিক ${BRAND_BN.short}`} ${`दैनिक ${BRAND_HI.short}`}`).catch(() => null)));
           await document.fonts.ready;
         }).catch(() => null), new Promise(r => setTimeout(r, 9000))]);
         // (and until every picture on the page has arrived: src/epaperview.js says so)

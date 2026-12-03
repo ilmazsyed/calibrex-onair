@@ -7,7 +7,7 @@ import { digits, setLang } from "./i18n.js";
 export function englishOnly() { setLang("en"); document.documentElement.lang = "en"; document.documentElement.dataset.lang = "en"; }
 englishOnly();
 import { mountPhoneNav, foldPanels } from "./crmobile.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, LOGO_SRC } from "./site/runtime.js";
 
 export const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const $ = (s, el = document) => el.querySelector(s);
@@ -78,7 +78,7 @@ export const parseTime = v => { const p = String(v || "").trim().split(":").map(
 // Print a document (the browser's own PDF): Bengali is shaped correctly because the browser draws it.
 export function printDoc(title, html) {
   let box = $(".print-only"); if (!box) { box = document.createElement("div"); box.className = "print-only"; document.body.append(box); }
-  box.innerHTML = `<header><h1>${esc(title)}</h1><img src="/brand/logo-sm.webp" alt="${BRAND_EN.name}"></header>${html}<p style="font-size:8pt;color:#666;margin-top:14px">${BRAND_EN.name} · ${esc(new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))} IST</p>`;
+  box.innerHTML = `<header><h1>${esc(title)}</h1><img src="${LOGO_SRC}" alt="${BRAND_EN.name}"></header>${html}<p style="font-size:8pt;color:#666;margin-top:14px">${BRAND_EN.name} · ${esc(new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))} IST</p>`;
   const img = $("img", box);
   const go = () => { const old = document.title; document.title = title; window.print(); document.title = old; };
   img.complete ? go() : (img.onload = img.onerror = go);

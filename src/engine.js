@@ -15,16 +15,16 @@
 // On-air graphics are in Bengali whatever the reader's language.
 import "./tv.css";
 import { LAYOUTS } from "./scenes.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, BRAND_BN, SITE_HOST, siteTagline, SHADES } from "./site/runtime.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 const DESK_BN = { Kolkata: "কলকাতা", "West Bengal": "পশ্চিমবঙ্গ", India: "ভারত", "Probashi Bangali": "প্রবাসী বাঙালি", World: "বিশ্ব", Entertainment: "বিনোদন", Sports: "খেলা", Lifestyle: "জীবনধারা" };
 const SIZE = { h: [1920, 1080], v: [1080, 1920] };
-const LOGO = "/brand/logo.webp";
+const LOGO = BADGE_SRC;
 // The studio pictures (the channel's face, the full logo in the set behind): the square one in the
 // L-band; the wide one in the ad box (four seconds in every twenty) and, full screen, as an image wipe.
-const STUDIO_WIDE = "/brand/studio-wide.webp", STUDIO_SQUARE = "/brand/studio-square.webp";
+const STUDIO_WIDE = PROMO_SRC, STUDIO_SQUARE = PROMO_SRC;
 
 // Slot rectangles (percent of the frame: x, y, w, h) for each layout and orientation.
 // On the horizontal channel, layouts with several pictures sit in the clear band between the
@@ -473,7 +473,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       ${mode === "app" ? `<div class="tvp-ytlayer" hidden><div class="tvs-ytwrap"><div class="tvs-yt"></div></div><div class="tvp-ythold on"><img alt=""><i class="tvp-ytspin"></i><span class="tvp-yttap"><b>▶</b>ভিডিও চালু করতে ছুঁয়ে দিন</span></div><div class="tvp-shield"></div></div>` : ""}
       <div class="tvp-stage"></div>
       <div class="tvp-lbl"></div><div class="tvp-split" hidden></div><div class="tvp-gfx"></div><div class="tvp-ovl"></div><div class="tvp-cd" hidden></div><div class="tvp-tease" hidden></div><div class="tvp-promo" hidden></div><div class="tvp-cm" hidden></div><div class="tvp-pollb" hidden></div>
-      <div class="tv-bug tv-bug-fixed"><div class="bug-flip"><img class="bug-front" src="${LOGO}" alt=""><div class="bug-back" data-no-tr><i class="bug-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M4.5 17.5v2h15v-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><b>DOWNLOAD<br>THE APP</b><small>rashtrix.live</small></div></div></div>
+      <div class="tv-bug tv-bug-fixed"><div class="bug-flip"><img class="bug-front" src="${LOGO}" alt=""><div class="bug-back" data-no-tr><i class="bug-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M4.5 17.5v2h15v-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><b>DOWNLOAD<br>THE APP</b><small>${SITE_HOST}</small></div></div></div>
       <div class="tv-mkt" hidden><span class="mkt-label" data-no-tr>MARKETS</span><div class="mkt-track"></div></div>
       <div class="tvp-standby" hidden><img src="${LOGO}" alt=""><b>অনুষ্ঠান একটু পরেই</b><small>আমাদের সঙ্গে থাকুন</small></div>
       <div class="tvp-off" hidden><img src="${LOGO}" alt=""><b>শিগগির ফিরছি</b></div>
@@ -676,7 +676,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     if (d && likeBtn.dataset.id === id) likeBtn.querySelector("span").textContent = bnDigits(d.likes || 0);
   });
   shareBtn?.addEventListener("click", async () => {
-    const url = `${location.origin}/watch`, title = st.nowYt?.title ? `${st.nowYt.title} · রাষ্ট্রিক্স টিভি` : "রাষ্ট্রিক্স টিভি · লাইভ";
+    const url = `${location.origin}/watch`, title = st.nowYt?.title ? `${st.nowYt.title} · ${BRAND_BN.tv}` : `${BRAND_BN.tv} · লাইভ`;
     try { if (navigator.share) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); const lb = shareBtn.querySelector("b"); lb.textContent = "লিংক কপি হয়েছে"; setTimeout(() => { lb.textContent = "শেয়ার করুন"; }, 2000); } } catch { /* cancelled */ }
   });
 
@@ -1620,7 +1620,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const home = P(88.4, 22.6), cities = T === "asia" ? DECO_CITIES.filter(c => c[1] > 60 && c[1] < 100) : DECO_CITIES;
       const arcs = cities.filter(c => !c[3]).map(([, lon, lat], i) => { const [x, y] = P(lon, lat), mx = (home[0] + x) / 2, my = Math.min(home[1], y) - Math.abs(x - home[0]) * 0.22 - (T === "asia" ? 8 : 30); return `<path d="M${home[0].toFixed(0)} ${home[1].toFixed(0)} Q${mx.toFixed(0)} ${my.toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)}" style="--i:${i}"/>`; }).join("");
       const pins = cities.map(([n, lon, lat, h], i) => { const [x, y] = P(lon, lat); return `<i class="nd-pin${h ? " home" : ""}" style="left:${(x / 19.2).toFixed(2)}%;top:${(y / 9).toFixed(2)}%;--i:${i}"><b>${n}</b></i>`; }).join("");
-      art = `<div class="nd-map"><div class="nd-pan"><img src="/brand/worldmap-dots.webp" alt=""><svg viewBox="0 0 1920 900" preserveAspectRatio="none">${arcs}</svg>${pins}</div></div>
+      art = `<div class="nd-map"><div class="nd-pan"><img src="/tv/worldmap-dots.svg" alt=""><svg viewBox="0 0 1920 900" preserveAspectRatio="none">${arcs}</svg>${pins}</div></div>
         <svg class="nd-globe" viewBox="-110 -110 220 220"><circle r="100"/><ellipse rx="100" ry="34"/><ellipse rx="100" ry="70"/><line x1="-100" x2="100"/><g class="spin"><ellipse rx="34" ry="100"/><ellipse rx="70" ry="100"/><line y1="-100" y2="100"/></g></svg>
         <div class="nd-sig"><i></i><i></i><i></i></div>`;
     } else if (T === "sports") {
@@ -1645,7 +1645,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         ${[0, 1, 2, 3].map(i => `<svg class="nd-cloud" style="--i:${i};top:${10 + i * 20}%" viewBox="0 0 200 100"><path d="M40 80 Q10 80 15 60 Q15 38 45 42 Q55 15 90 22 Q120 5 140 35 Q180 30 180 60 Q185 82 155 80 Z"/></svg>`).join("")}
         <div class="nd-rain">${Array.from({ length: 30 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--i:${i}"></i>`).join("")}</div>`;
     } else if (T === "radar") {
-      art = `<div class="nd-radar"><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="sweep"></i><i class="blip" style="--x:30%;--y:40%"></i><i class="blip" style="--x:65%;--y:28%;--i:1"></i><i class="blip" style="--x:55%;--y:70%;--i:2"></i></div><div class="nd-map"><div class="nd-pan"><img src="/brand/worldmap-dots.webp" alt=""></div></div>`;
+      art = `<div class="nd-radar"><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="sweep"></i><i class="blip" style="--x:30%;--y:40%"></i><i class="blip" style="--x:65%;--y:28%;--i:1"></i><i class="blip" style="--x:55%;--y:70%;--i:2"></i></div><div class="nd-map"><div class="nd-pan"><img src="/tv/worldmap-dots.svg" alt=""></div></div>`;
     }
     return `<div class="nd nd-t-${T}" aria-hidden="true">${words}${art}</div>`;
   }
@@ -1707,7 +1707,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   const adBox = ad => plainAd(ad);
   // Nothing until the ad (or the "your ad here" lines) has arrived: never an empty box.
   const plainAd = ad => !ad || (!ad.image && !ad.line1) ? "" : ad.image ? `<div class="tv-ad img"><img src="${esc(ad.image)}" alt=""></div>` : `<div class="tv-ad"><b>${esc(ad?.line1 || "")}</b><hr><small>${esc(ad?.line2 || "")}</small><hr><small>${esc(ad?.line3 || "")}</small></div>`;
-  const vJacket = (inner, band) => `<div class="vj"><img class="vj-strip" src="/brand/jacket-strip.webp" alt=""><div class="vj-logo"><img src="${LOGO}" alt=""></div><div class="vj-frame">${inner}</div><div class="vj-band"><b>${esc(band)}</b><div class="tv-adslot"></div></div></div>`;
+  const vJacket = (inner, band) => `<div class="vj"><img class="vj-strip" src="${JACKET_STRIP_SRC}" alt=""><div class="vj-logo"><img src="${LOGO}" alt=""></div><div class="vj-frame">${inner}</div><div class="vj-band"><b>${esc(band)}</b><div class="tv-adslot"></div></div></div>`;
   const sponsorAd = () => st.ctl?.sponsor ? { image: st.ctl.sponsor.image, line1: st.ctl.sponsor.line1, line2: st.ctl.sponsor.line2, line3: st.ctl.sponsor.line3 } : st.tv?.ad;
   function headlineSets() {
     const Hs = st.tv?.headlines || [], sets = [], used = new Set();
@@ -1727,7 +1727,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   ];
   const identHTML = () => { const n = (st.cidN = ((st.cidN ?? Math.floor(Math.random() * 5)) + 1) % 5); return `<div class="cid cid-v${n}${channel === "v" ? " v" : ""}">${CID_ART[n]}<i class="cid-beam b1"></i><i class="cid-beam b2"></i><i class="cid-ring"></i><i class="cid-ring r2"></i><i class="cid-ring r3"></i>
     <div class="cid-logo"><img src="${LOGO}" alt="${BRAND_EN.short} 24x7 News"><i class="cid-shine"></i></div>
-    <div class="cid-tag">দেশ প্রথম । বলিদান পরম ধর্ম</div><i class="cid-line"></i><div class="cid-sub" data-no-tr>LIVE · 24×7 · KOLKATA</div></div>`; };
+    <div class="cid-tag">${siteTagline("bn")}</div><i class="cid-line"></i><div class="cid-sub" data-no-tr>LIVE · 24×7 · KOLKATA</div></div>`; };
   function graphic(sc) {
     const g = sc.graphic, el = document.createElement("div"); el.className = "tvp-pkg";
     const wrapV = (inner, band) => channel === "v" ? vJacket(inner, band) : inner;
@@ -1786,7 +1786,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const ICON = {
         gold: () => `<div class="mk-ico gold">${bar("g")}</div>`,
         silver: () => `<div class="mk-ico silver">${bar("s")}</div>`,
-        crude: () => `<div class="mk-ico crude"><svg viewBox="0 0 120 140"><rect x="22" y="14" width="76" height="104" rx="10" fill="#2b2b33" stroke="#8a8a96" stroke-width="3"/><rect x="18" y="40" width="84" height="8" rx="3" fill="#55555f"/><rect x="18" y="84" width="84" height="8" rx="3" fill="#55555f"/><rect x="34" y="56" width="52" height="20" rx="4" fill="#D4A017"/><text x="60" y="71" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="900" font-size="13" fill="#1a0405">OIL</text><circle cx="48" cy="20" r="5" fill="#18181d"/></svg><i class="mk-drop"></i><i class="mk-pool"></i></div>`,
+        crude: () => `<div class="mk-ico crude"><svg viewBox="0 0 120 140"><rect x="22" y="14" width="76" height="104" rx="10" fill="#2b2b33" stroke="#8a8a96" stroke-width="3"/><rect x="18" y="40" width="84" height="8" rx="3" fill="#55555f"/><rect x="18" y="84" width="84" height="8" rx="3" fill="#55555f"/><rect x="34" y="56" width="52" height="20" rx="4" fill="#c99a1e"/><text x="60" y="71" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="900" font-size="13" fill="#1a0405">OIL</text><circle cx="48" cy="20" r="5" fill="#18181d"/></svg><i class="mk-drop"></i><i class="mk-pool"></i></div>`,
         usd: () => `<div class="mk-ico coin"><b>$</b></div>`,
         gbp: () => `<div class="mk-ico coin"><b>£</b></div>`,
         eur: () => `<div class="mk-ico coin"><b>€</b></div>`
@@ -1802,7 +1802,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         ...(M.losers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top losers", "সবচেয়ে বেশি কমেছে")}<div class="sg-list">${M.losers.map(mover).join("")}</div></div>` }] : []),
         { d: 3.5, h: () => `<div class="sg-screen">${head("Commodities", "পণ্য")}<div class="sg-row n3">${tile(M.crude, ["$", "$"], 0)}${tile(M.gold, ["$", "$"], 1)}${tile(M.silver, ["$", "$"], 2)}</div><div class="sg-note">${flip("Rupee values at the international rate, before Indian duties and taxes", "টাকার দর আন্তর্জাতিক দামে, ভারতের শুল্ক ও কর ছাড়া", "mnote")}</div></div>` },
         { d: 3, h: () => `<div class="sg-screen">${head("Rupee", "টাকা")}<div class="sg-row n3">${tile(M.usd, ["₹", "₹"], 0)}${tile(M.gbp, ["₹", "₹"], 1)}${tile(M.eur, ["₹", "₹"], 2)}</div></div>` },
-        { d: 2, h: () => segOpen("MARKET", "বাজারের খবর", `রাষ্ট্রিক্সের সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`) }
+        { d: 2, h: () => segOpen("MARKET", "বাজারের খবর", `${BRAND_BN.short}-এর সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`) }
       ];
       const sum = screens.reduce((n, x) => n + x.d, 0), scale = total / sum;
       let at = 0; screens.forEach(x => { x.d *= scale; x.at = at; at += x.d; });
@@ -1835,7 +1835,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         <div class="sg-body"><div class="wc-temp">${flip(`${p.temp}<sup>°C</sup>`, `${bnDigits(p.temp)}<sup>°সে</sup>`, "wt")}</div>
         <div class="wc-kind">${flip(esc(p.kindEn), esc(p.kindBn), "wk")}</div>
         <div class="wc-facts"><span>${flip(`High ${p.hi}° · Low ${p.lo}°`, `সর্বোচ্চ ${bnDigits(p.hi)}° · সর্বনিম্ন ${bnDigits(p.lo)}°`, "wf")}</span><span>${flip(`Humidity ${p.hum}% · Wind ${p.wind} km/h`, `আর্দ্রতা ${bnDigits(p.hum)}% · হাওয়া ${bnDigits(p.wind)} কিমি`, "wf")}</span></div></div></div>`;
-      const screenHTML = x => x.t === "open" ? segOpen("WEATHER", "আবহাওয়ার খবর", esc(day), sky("sun")) : x.t === "close" ? segOpen("WEATHER", "আবহাওয়ার খবর", `রাষ্ট্রিক্সের সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`, sky("sun"))
+      const screenHTML = x => x.t === "open" ? segOpen("WEATHER", "আবহাওয়ার খবর", esc(day), sky("sun")) : x.t === "close" ? segOpen("WEATHER", "আবহাওয়ার খবর", `${BRAND_BN.short}-এর সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`, sky("sun"))
         : x.t === "sec" ? `<div class="sg-sec"><b data-no-tr>${ZONE[x.zone][0]}</b><span>${ZONE[x.zone][1]}</span><i></i></div>`
         : `<div class="sg-screen">${segHead(ZONE[x.zone][0], ZONE[x.zone][1], st.tv?.weatherAt)}<div class="sg-row n${x.c.length}">${x.c.map(card).join("")}</div></div>`;
       let shownW = -1;
@@ -1868,7 +1868,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         if (x.k === "map") return `<div class="so-beat so-map"><div class="so-mapbox"><svg preserveAspectRatio="xMidYMid meet"></svg></div>${x.line ? `<p class="so-cap">${wordsOf(x.line, x.d0)}</p>` : ""}</div>`;
         if (x.k === "quote") return `<div class="so-beat so-quote"><b class="q">“</b><p>${wordsOf(x.quote, 4.5)}</p><small>প্রতিবেদন থেকে</small></div>`;
         if (x.k === "tl") return `<div class="so-beat so-tl">${tag("এখনও পর্যন্ত", "gold")}<ol>${x.timeline.map((r, j) => `<li style="--i:${j}"><em>${esc(tIST(r.at))}</em><span>${esc(r.t)}</span></li>`).join("")}<li class="now" style="--i:${x.timeline.length}"><em>এখন</em><span>${esc(x.t)}</span></li></ol></div>`;
-        if (x.k === "end") return `<div class="so-beat so-end"><img src="${LOGO}" alt=""><div><b>আরও খবর আসছে</b><span>দেখতে থাকুন রাষ্ট্রিক্স ২৪×৭</span></div></div>`;
+        if (x.k === "end") return `<div class="so-beat so-end"><img src="${LOGO}" alt=""><div><b>আরও খবর আসছে</b><span>দেখতে থাকুন ${BRAND_BN.short}</span></div></div>`;
         return "";
       };
       el.innerHTML = `<div class="so${v ? " v" : ""}" data-tone="0" style="--o:${head}s"><i class="so-bg"></i><i class="so-stripes"></i><div class="so-wm">${icon}</div>
@@ -1932,7 +1932,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       };
       const score = name === "sports" && st.tv?.segs?.score ? `<div class="sx-score"><span>স্কোর</span><b>${esc(st.tv.segs.score)}</b></div>` : "";
       el.innerHTML = `<div class="sx sx-${esc(name)}${v}"><i class="sx-bg"></i>${newsDeco(name)}<div class="sx-stage"></div>
-        <div class="sx-title"><small>রাষ্ট্রিক্স ২৪×৭</small><b>${esc(title)}</b><span>${esc(kick)}</span><i></i></div>${score}
+        <div class="sx-title"><small>${BRAND_BN.short}</small><b>${esc(title)}</b><span>${esc(kick)}</span><i></i></div>${score}
         <div class="sx-strap"><b>${esc(title)}</b><div class="sx-steps">${items.map((x, j) => `<i style="--d:${x.d0}s"></i>`).join("")}</div><img src="${LOGO}" alt=""></div></div>`;
       let shownI = -1, tok = {};
       // An item's line (or, for the story of the hour, its recordings one after the other).
@@ -2153,7 +2153,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const slideHTML = (x, sl, d = 5) => {
         if (calm(x) && !sl.ex && !sl.g && !sl.img && !sl.fact && !sl.pts) {
           const vid = imgsOf(x).find(i => i.video), bg = vid ? null : bgOf(x), look = vid ? "vid" : bg ? "img" : "plain";
-          return `<div class="avo-slide"><div class="avo-brk calm ${look}">${vid ? `<div class="brk-v">${mediaTag(vid)}</div><i class="tint"></i>` : bg ? `<div class="brk-p"><img class="bg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="in"><span class="brk-tag">বিস্তারিত</span><small data-no-tr>RASHTRIX NEWS</small><b>${esc(x.title)}</b></div></div></div>`;
+          return `<div class="avo-slide"><div class="avo-brk calm ${look}">${vid ? `<div class="brk-v">${mediaTag(vid)}</div><i class="tint"></i>` : bg ? `<div class="brk-p"><img class="bg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="in"><span class="brk-tag">বিস্তারিত</span><small data-no-tr>${BRAND_EN.short.toUpperCase()} NEWS</small><b>${esc(x.title)}</b></div></div></div>`;
         }
         if (sl.ex) return exHTML(x, sl, d);
         if (sl.g) return gHTML(x, sl, d);
@@ -2462,7 +2462,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       if (output && !g.stories && list.length) progRecord("bulletin", "", bslot, list, short);
       const at = new Date(sc.playAt || sc.startAt || now()), when = slotWords(new Date(bslot)), day = bnDate(at);
       const opening = () => `<div class="nb${channel === "v" ? " v" : ""}">${newsDeco()}<i class="nb-ray"></i><i class="nb-ray r2"></i><i class="nb-ring"></i><i class="nb-ring b"></i>
-        <div class="nb-logo"><img src="${LOGO}" alt="রাষ্ট্রিক্স"></div>
+        <div class="nb-logo"><img src="${LOGO}" alt="${BRAND_BN.short}"></div>
         <div class="nb-word" data-no-tr><b class="w1">NEWS</b><b class="w2">BULLETIN</b></div><i class="nb-line"></i>
         <div class="nb-bn">${short ? "খবর সংক্ষেপে" : "সংবাদ বুলেটিন"} · ${esc(when)}</div><div class="nb-when"><span>${esc(day)}</span></div></div>`;
       // A story with a photo (free-licence, from Wikimedia Commons) shows it wiping in beside the
@@ -2514,7 +2514,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const clockBn = `${slotWords(d0).split(" ")[0]} ${bnDigits(h12)}`;
       const word = "HEADLINES".split("").map((c, i) => `<b style="--i:${i}">${c}</b>`).join("");
       const opening = () => `<div class="hx-open${V}"><i class="hx-o-bg"></i>${newsDeco()}<i class="hx-streak s1"></i><i class="hx-streak s2"></i><i class="hx-streak s3"></i><i class="hx-o-ring"></i>
-        <div class="hx-o-in"><img class="hx-o-logo" src="${LOGO}" alt="রাষ্ট্রিক্স"><div class="hx-o-word" data-no-tr>${word}</div><i class="hx-o-line"></i>
+        <div class="hx-o-in"><img class="hx-o-logo" src="${LOGO}" alt="${BRAND_BN.short}"><div class="hx-o-word" data-no-tr>${word}</div><i class="hx-o-line"></i>
         <div class="hx-o-bn">এক নজরে শিরোনাম</div><div class="hx-o-when"><span data-no-tr>${esc(en)} IST</span><em>${esc(clockBn)}</em></div></div><i class="hx-flash"></i></div>`;
       const media = x => x.video ? `<video class="hx-vid" src="${esc(x.video)}" muted autoplay playsinline loop preload="auto"></video>` : x.image ? `<img class="hx-pic" src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">` : "";
       const story = (x, k) => `<div class="hx${V}${x.image || x.video ? " has-m" : ""}" style="--d:${plan[k].d}s">
@@ -2558,7 +2558,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const stop = setInterval(() => { if (!el.isConnected) { clearInterval(stop); p.destroy(); } }, 500);
       })();
     } else if (g.kind === "slate") {
-      el.innerHTML = g.image ? `<div class="tv-promo"><img src="${esc(g.image)}" alt=""></div>` : wrapV(`<div class="nu-title${channel === "v" ? " v" : ""}"><img src="${LOGO}" alt=""><b>${esc(g.text || "রাষ্ট্রিক্স")}</b></div>`, g.text || "");
+      el.innerHTML = g.image ? `<div class="tv-promo"><img src="${esc(g.image)}" alt=""></div>` : wrapV(`<div class="nu-title${channel === "v" ? " v" : ""}"><img src="${LOGO}" alt=""><b>${esc(g.text || `${BRAND_BN.short}`)}</b></div>`, g.text || "");
     } else if (g.kind === "promo") {
       el.innerHTML = `<div class="tv-promo"><img src="${esc(g.image)}" alt=""></div>`;
     } else if (g.kind === "ads") {   // an ad break: each card for its seconds
@@ -2572,14 +2572,14 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         ? `<div class="lb-side"><span class="lb-kicker">শিরোনাম</span>${lines.map(t => `<p>${esc(t)}</p>`).join("")}</div><div class="lb-bottom"><b>${esc(g.text || lines[0] || "")}</b><div class="tv-adslot"></div></div>`
         : `<div class="lbv-bottom"><b>${esc(g.text || lines[0] || "")}</b>${lines.slice(0, 3).map(t => `<p>${esc(t)}</p>`).join("")}</div>`;
     } else if (g.kind === "results") el.innerHTML = resultsHTML(g.id, true);
-    else if (g.kind === "poll") el.innerHTML = g.res === undefined ? pollHTML(g.id, true) : `<div class="poll-auto${channel === "v" ? " v" : ""}"><i class="sx-bg"></i><div class="poll-head">${g.res ? "জনমতের ফলাফল" : "জনমত · রাষ্ট্রিক্স অ্যাপে ভোট দিন"}</div>${pollHTML(g.id, true)}</div>`;
+    else if (g.kind === "poll") el.innerHTML = g.res === undefined ? pollHTML(g.id, true) : `<div class="poll-auto${channel === "v" ? " v" : ""}"><i class="sx-bg"></i><div class="poll-head">${g.res ? "জনমতের ফলাফল" : `জনমত · ${BRAND_BN.short} অ্যাপে ভোট দিন`}</div>${pollHTML(g.id, true)}</div>`;
     return el;
   }
   function resultsHTML(id, full) {
     const b = (st.tv?.boards || []).find(x => x.id === id); if (!b) return "";
     if (b.blackout) return full ? `<div class="res-full"><div class="res-head"><b>${esc(b.title)}</b></div><p class="res-block">ফল প্রকাশের সময় হয়নি। নির্বাচন কমিশনের নির্দেশ অনুযায়ী এখন কোনও ফল বা বুথফেরত সমীক্ষা দেখানো যাবে না।</p></div>` : "";
     const max = Math.max(1, ...b.rows.map(r => (r.won || 0) + (r.leading || 0)));
-    const rows = b.rows.map(r => `<li style="--c:${esc(r.colour || "#AA0404")}"><b>${esc(r.party)}</b><span class="res-bar"><i style="width:${100 * ((r.won || 0) + (r.leading || 0)) / max}%"></i></span><em>${bnDigits(r.won || 0)}${b.kind === "seats" ? ` <small>+${bnDigits(r.leading || 0)}</small>` : ""}</em></li>`).join("");
+    const rows = b.rows.map(r => `<li style="--c:${esc(r.colour || SHADES.primary)}"><b>${esc(r.party)}</b><span class="res-bar"><i style="width:${100 * ((r.won || 0) + (r.leading || 0)) / max}%"></i></span><em>${bnDigits(r.won || 0)}${b.kind === "seats" ? ` <small>+${bnDigits(r.leading || 0)}</small>` : ""}</em></li>`).join("");
     return `<div class="${full ? "res-full" : "res-bar-ovl"}"><div class="res-head"><b>${esc(b.title)}</b><small>${b.kind === "seats" ? `জয়ী + এগিয়ে · মোট আসন ${bnDigits(b.total)}` : "প্রাপ্ত ভোট"}</small></div><ol>${rows}</ol><p class="res-src">সূত্র: ${esc(b.source || "নির্বাচন কমিশন")} · শুধু সরকারি তথ্য</p></div>`;
   }
   // The poll on the band: the one the desk has put on air, else the newest open poll.
@@ -2600,7 +2600,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         <small class="pb-total">মোট ${bnDigits(total)} ভোট · এটি বৈজ্ঞানিক সমীক্ষা নয়</small>
         <div class="pb-logo"><img src="${LOGO}" alt=""><i></i></div>
         <i class="pb-timer"></i></div>
-      <div class="pb-cta"><b>আপনার মত জানান</b><span>রাষ্ট্রিক্স অ্যাপে ভোট দিন · rashtrix.live</span></div></div>`;
+      <div class="pb-cta"><b>আপনার মত জানান</b><span>${BRAND_BN.short} অ্যাপে ভোট দিন · ${SITE_HOST}</span></div></div>`;
   }
   function pollHTML(id, full) {
     const p = (st.tv?.polls || []).find(x => x.id === id); if (!p) return "";
@@ -2784,7 +2784,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const cms = st.tv?.comments || [], showCm = onVideo && cms.length && (q.n % 2 === 0);
       const into = q ? (t - q.start) / 1000 : 0;
       let html = "";
-      if (showCm && into >= 15 && into < 47) { const c = cms[Math.floor(into / 8 + q.n) % cms.length]; html = `<div class="cm-one"><span>দর্শকের কথা</span><p><b>${esc(c.author)}</b>${esc(c.text)}</p><small>${c.platform === "youtube" ? "ইউটিউব" : c.platform === "facebook" ? "ফেসবুক" : "রাষ্ট্রিক্স অ্যাপ"}</small></div>`; }
+      if (showCm && into >= 15 && into < 47) { const c = cms[Math.floor(into / 8 + q.n) % cms.length]; html = `<div class="cm-one"><span>দর্শকের কথা</span><p><b>${esc(c.author)}</b>${esc(c.text)}</p><small>${c.platform === "youtube" ? "ইউটিউব" : c.platform === "facebook" ? "ফেসবুক" : `${BRAND_BN.short} অ্যাপ`}</small></div>`; }
       if (pb.dataset.h !== html) { pb.dataset.h = html; pb.hidden = !html; pb.innerHTML = html; }
     }
     if (cd.dataset.t !== cdText) { cd.dataset.t = cdText; cd.hidden = !cdText; cd.innerHTML = cdText ? `<i class="lt-pulse"></i>${esc(cdText)}` : ""; }
@@ -2869,7 +2869,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     } else {
       const flash = s.band || (s.headlines || [])[st.flash % Math.max(1, (s.headlines || []).length)]?.text || "";
       gfx = `
-        ${isVideo && L.lower && !sp ? `<div class="v-flash"><i class="vf-wipe"></i><span>${strap ? "রাষ্ট্রিক্স" : s.band ? "রাষ্ট্রিক্স" : "শিরোনাম"}</span><b>${esc(strap ? `${strap.name}${strap.title ? ` · ${strap.title}` : ""}` : flash)}</b></div>` : ""}
+        ${isVideo && L.lower && !sp ? `<div class="v-flash"><i class="vf-wipe"></i><span>${strap ? `${BRAND_BN.short}` : s.band ? `${BRAND_BN.short}` : "শিরোনাম"}</span><b>${esc(strap ? `${strap.name}${strap.title ? ` · ${strap.title}` : ""}` : flash)}</b></div>` : ""}
         ${L.live ? `<div class="tv-live v"><i></i>LIVE</div>` : ""}${L.clock ? `<div class="tv-clock v">${ist()}</div>` : ""}
         ${L.ticker ? `<div class="tv-ticker v"><span class="tk-label">খবর</span><div class="tk-track">${tickerHTML(ticker)}</div></div>` : ""}`;
     }
@@ -2877,7 +2877,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     // picture moves up and right for 7 seconds and the headlines fill the L around it.
     // Overlays: poll bar, results bar, curated comments.
     const o = c.overlay || {};
-    ovl = `<div class="ovl-right">${o.results ? resultsHTML(o.results, false) : ""}${o.comments?.length ? `<div class="cm-box">${o.comments.slice(0, 3).map(x => `<p><b>${esc(x.author)}</b><span>${esc(x.text)}</span><small>${x.platform === "youtube" ? "ইউটিউব" : x.platform === "facebook" ? "ফেসবুক" : "রাষ্ট্রিক্স অ্যাপ"}</small></p>`).join("")}</div>` : ""}</div>`;
+    ovl = `<div class="ovl-right">${o.results ? resultsHTML(o.results, false) : ""}${o.comments?.length ? `<div class="cm-box">${o.comments.slice(0, 3).map(x => `<p><b>${esc(x.author)}</b><span>${esc(x.text)}</span><small>${x.platform === "youtube" ? "ইউটিউব" : x.platform === "facebook" ? "ফেসবুক" : `${BRAND_BN.short} অ্যাপ`}</small></p>`).join("")}</div>` : ""}</div>`;
 
     put(".tvp-gfx", gfx); put(".tvp-ovl", ovl);
     fillAds();

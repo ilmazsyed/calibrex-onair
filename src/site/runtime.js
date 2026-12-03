@@ -53,3 +53,29 @@ const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const fillBrand = (text, words) => String(text).replace(/\{(name|short|tv|shorts)\}/g, (_, k) => words[k]);
 // A dictionary pattern written with \{short\} etc. → one that matches the English names.
 export const brandPattern = re => new RegExp(re.source.replace(/\\\{(name|short|tv|shorts)\\\}/g, (_, k) => escRe(BRAND_EN[k])), re.flags);
+
+// The site's pictures: uploaded ones, or the ones drawn from its name and colours (render.js).
+export const LOGO_SRC = SITE.logo?.src || "/brand/logo.svg";
+export const ICON_SRC = SITE.icon?.src || "/brand/icon.svg";
+export const BADGE_SRC = SITE.badge?.src || "/brand/badge.svg";
+export const PROMO_SRC = SITE.promo?.src || "/brand/promo.svg";
+export const JACKET_STRIP_SRC = "/brand/jacket-strip.svg";
+
+// Names in Bengali and Hindi, for on-air text written in those languages.
+export const BRAND_BN = brandWords("bn");
+export const BRAND_HI = brandWords("hi");
+// The site's public address without the scheme ("news.example.com"), for on-air and print lines.
+export const SITE_HOST = (() => { try { return new URL(SITE.url).host; } catch { return globalThis.location?.host || ""; } })();
+export const siteTagline = (lang = DEFAULT_LANG) => pick(SITE.tagline, lang);
+export const siteCity = (lang = DEFAULT_LANG) => pick(SITE.region?.city, lang);
+
+// The site's colours as plain hex, for canvas drawing and generated pictures (CSS uses the
+// variables in /site.css instead).
+const _rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+export const mixHex = (a, b, t) => "#" + _rgb(a).map((v, i) => Math.round(v + (_rgb(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+const P = SITE.palette;
+export const SHADES = {
+  primary: P.primary, primaryDeep: mixHex(P.primary, "#000000", 0.26), primaryBright: mixHex(P.primary, "#ffffff", 0.25),
+  secondary: P.secondary, secondaryDeep: mixHex(P.secondary, "#000000", 0.45), secondaryNight: mixHex(P.secondary, "#000000", 0.8),
+  accent: P.accent, accentLight: mixHex(P.accent, "#ffffff", 0.4), ink: P.ink, bg: P.bg
+};

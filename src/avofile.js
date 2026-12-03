@@ -11,12 +11,13 @@
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from "mp4-muxer";
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget } from "webm-muxer";
 import { newsBed, stingerSound } from "./engine.js";
+import { BADGE_SRC, SITE_HOST, SHADES } from "./site/runtime.js";
 
 // (some browsers give the first chunk no colour space; the MP4 needs one: the usual HD one)
 const fixMeta = m => { if (m?.decoderConfig && !m.decoderConfig.colorSpace?.primaries) m = { ...m, decoderConfig: { ...m.decoderConfig, colorSpace: { primaries: "bt709", transfer: "bt709", matrix: "bt709", fullRange: false } } }; return m; };
 const FPS = 30, SR = 48000, INTRO = 3, WIPE = 0.8, OUTRO = 2.8;
 const BN = "'Hind Siliguri', 'Noto Serif Bengali', sans-serif", SERIF = "'Noto Serif Bengali', 'Hind Siliguri', serif", LAT = "Montserrat, 'Hind Siliguri', sans-serif";
-const RED = "#c8100f", GOLD = "#D4A017", HI = "#f2c14e";
+const RED = SHADES.primary, GOLD = SHADES.accent, HI = SHADES.accentLight;
 const REGION = { bengal: "পশ্চিমবঙ্গ", kolkata: "কলকাতা", india: "ভারত", world: "বিশ্ব", bangladesh: "বাংলাদেশ", sports: "খেলা", entertainment: "বিনোদন", lifestyle: "জীবনধারা", diaspora: "প্রবাসী বাঙালি" };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), pr = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
 const eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -170,7 +171,7 @@ function build(x, A, V) {
       const a = eo(pr(lt2, .3, 1)), cx = W / 2, lh = V ? 430 : 380;
       logoAt(c, A.logo, cx - lh * (A.logo ? A.logo.naturalWidth / A.logo.naturalHeight : .7) / 2, H / 2 - lh * .72 + (1 - a) * 30, lh, a);
       c.textAlign = "center"; c.globalAlpha = eo(pr(lt2, .7, 1.3)); font(c, 800, V ? 64 : 68, SERIF); c.fillStyle = "#fff"; c.fillText("খবর দেখুন, শুনুন, পড়ুন", cx, H / 2 + lh * .36);
-      c.globalAlpha = eo(pr(lt2, 1.1, 1.7)); font(c, 800, V ? 36 : 38, LAT); c.fillStyle = HI; c.fillText("rashtrix.live", cx, H / 2 + lh * .36 + (V ? 110 : 110));
+      c.globalAlpha = eo(pr(lt2, 1.1, 1.7)); font(c, 800, V ? 36 : 38, LAT); c.fillStyle = HI; c.fillText(`${SITE_HOST}`, cx, H / 2 + lh * .36 + (V ? 110 : 110));
       c.globalAlpha = 1; c.fillStyle = GOLD; const lw = W * .4 * eo(pr(lt2, .8, 1.8)); c.fillRect(cx - lw / 2, H / 2 + lh * .36 + (V ? 86 : 88), lw, 4);
       if (tt > total - .4) { c.globalAlpha = pr(tt, total - .4, total); c.fillStyle = "#000"; c.fillRect(0, 0, W, H); }
     }
@@ -213,7 +214,7 @@ export async function makeAvoFile(x, { orient = "h", onProgress = () => {}, canc
   await Promise.all(['800 40px "Noto Serif Bengali"', '700 40px "Hind Siliguri"', '600 40px "Hind Siliguri"', '900 40px Montserrat'].map(f => document.fonts.load(f, "অআকখ RX").catch(() => {})));
   const dec = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR });
   const [logo, map, imgs, vids, voices, bytes] = await Promise.all([
-    loadImg("/brand/logo.webp"), loadImg("/brand/worldmap-dots.webp"),
+    loadImg(BADGE_SRC), loadImg("/tv/worldmap-dots.svg"),
     Promise.all((x.images || []).map(async i => { const im = await loadImg(i.src); if (im) im.credit = i.credit || ""; return im; })),
     Promise.all((x.videos || []).filter(v => v.kind !== "yt").map(v => loadVideo(v.url))),
     Promise.all((x.voice || []).map(u => decode(dec, u))),

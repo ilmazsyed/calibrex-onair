@@ -9,7 +9,7 @@ import "./tv.css";
 import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
 import { hasYouTube, makeAvoFile } from "./avofile.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, SITE } from "./site/runtime.js";
 
 const id = new URLSearchParams(location.search).get("id") || "";
 const S = { story: null, ch: "h", rec: null, tv: null };
@@ -59,7 +59,7 @@ function filePanel() {
     const btn = $("#rMake"), bar = $("#rBar"); btn.disabled = true; bar.hidden = false; $("#rOut").innerHTML = "";
     try {
       const t0 = Date.now(), r = await makeAvoFile(x, { orient: S.ch, onProgress: (k, label) => { $("i", bar).style.width = `${Math.round(k * 100)}%`; $("#rMsg").textContent = `${label} · ${digits(Math.round(k * 100))}%`; } });
-      const url = URL.createObjectURL(r.blob), name = `rashtrix-avo-${S.ch === "v" ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${r.ext}`;
+      const url = URL.createObjectURL(r.blob), name = `${SITE.id || "onair"}-avo-${S.ch === "v" ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${r.ext}`;
       $("#rOut").innerHTML = `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn green" href="${url}" download="${name}">⬇ Download the video</a><small class="muted"><span data-no-tr>${esc(name)}</span> · <span data-no-tr>${clock(r.seconds)} · ${digits((r.blob.size / 1048576).toFixed(1))} MB</span></small></div>
         <video src="${url}" controls playsinline style="width:100%;max-height:420px;margin-top:8px;background:#000;border-radius:8px"></video>`;
       $("#rMsg").textContent = ""; toast("The video is ready."); void t0;
@@ -101,7 +101,7 @@ async function record() {
   await done;
   try { S.tv?.destroy(); } catch { /* gone */ } S.tv = null; stream.getTracks().forEach(t => t.stop()); stage.remove(); document.body.classList.remove("rec-on");
   const ext = type.startsWith("video/mp4") ? "mp4" : "webm", blob = new Blob(chunks, { type: type.split(";")[0] }), url = URL.createObjectURL(blob);
-  const name = `rashtrix-avo-${V ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
+  const name = `${SITE.id || "onair"}-avo-${V ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
   panel();
   $("#rOut").innerHTML = `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn green" href="${url}" download="${name}">⬇ Download the video</a><small class="muted"><span data-no-tr>${esc(name)}</span> · <span data-no-tr>${digits((blob.size / 1048576).toFixed(1))} MB</span></small></div>
     <video src="${url}" controls playsinline style="width:100%;max-height:420px;margin-top:8px;background:#000;border-radius:8px"></video>`;

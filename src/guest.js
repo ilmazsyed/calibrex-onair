@@ -9,7 +9,7 @@ import { initUiLang, langSwitch } from "./uilang.js";
 import { lang } from "./i18n.js";
 import { publish, pull, netStats } from "./rtc.js";
 import { mountTV } from "./engine.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, LOGO_SRC } from "./site/runtime.js";
 
 const $ = s => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -49,7 +49,7 @@ function meter() {
 function welcome() {
   const g = G.info.guest, consent = lang === "bn" ? G.info.consent.bn : `${G.info.consent.en}\n\n${G.info.consent.bn}`;
   main.innerHTML = `<div style="max-width:720px;margin:0 auto;padding:14px" class="stack">
-    <div class="row" style="justify-content:space-between;align-items:center"><img src="/brand/logo-sm.webp" alt="${BRAND_EN.name}" style="height:64px;width:auto"><span id="ls"></span></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}" style="height:64px;width:auto"><span id="ls"></span></div>
     <h2 style="margin:0">Welcome to the ${BRAND_EN.short} studio</h2><p class="muted" style="margin:0" data-no-tr>${esc(G.info.room.title)}</p>
     <video id="me" autoplay playsinline muted style="width:100%;background:#000;border-radius:10px;transform:scaleX(-1);aspect-ratio:16/9;object-fit:cover"></video>
     <div class="bar" id="lvl" title="Microphone level"><i></i></div><small class="muted">Say something: the bar should move.</small>
@@ -78,7 +78,7 @@ function welcome() {
 
 async function studio() {
   main.innerHTML = `<div style="max-width:1100px;margin:0 auto;padding:10px" class="stack">
-    <div class="row" style="justify-content:space-between;align-items:center"><img src="/brand/logo-xs.webp" alt="${BRAND_EN.name}" style="height:44px;width:auto"><span id="state" class="tag">${STATE.green}</span><span id="ls"></span></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}" style="height:44px;width:auto"><span id="state" class="tag">${STATE.green}</span><span id="ls"></span></div>
     <div id="cd" class="countdown" hidden></div>
     <div class="grid2" style="align-items:start"><div class="stack"><h3 style="margin:0">You</h3>${G.mode === "vdo" ? `<iframe id="vdo" src="${esc(G.vdo)}" allow="camera; microphone; autoplay; fullscreen; display-capture" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000"></iframe>` : `<video id="me" autoplay playsinline muted style="width:100%;background:#000;border-radius:10px;transform:scaleX(-1);aspect-ratio:16/9;object-fit:cover"></video><div class="bar" id="lvl"><i></i></div>`}
         <div class="row"><button class="btn" id="mic">🎤 Microphone on</button><button class="btn" id="leave">Leave</button></div><div id="checks" class="muted" style="font-size:13px"></div></div>
@@ -176,7 +176,7 @@ async function checks() {
   await initUiLang({ account: false });
   const r = await fetch(`/api/studio/guest?t=${encodeURIComponent(t)}`, { cache: "no-store" });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { main.innerHTML = `<div class="cr-denied"><img src="/brand/logo-sm.webp" alt="${BRAND_EN.name}" style="height:64px"><h2>This link is not active</h2><p>${esc(d.error || "Ask the producer for a new link.")}</p></div>`; return; }
+  if (!r.ok) { main.innerHTML = `<div class="cr-denied"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}" style="height:64px"><h2>This link is not active</h2><p>${esc(d.error || "Ask the producer for a new link.")}</p></div>`; return; }
   G.info = d;
   welcome();
 })();

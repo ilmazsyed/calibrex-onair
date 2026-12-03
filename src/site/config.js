@@ -105,6 +105,8 @@ export const DEFAULT_SITE = {
   tv: { horizontal: {}, vertical: {} },
   logo: null,  // { src, width, height, alt } — null draws a wordmark from the name
   icon: null,  // square app icon (PNG); null draws one from the name
+  badge: null, // upright logo for TV bugs, cards and jackets { src, width, height }; null draws one
+  promo: null, // a wide picture for the TV promo cards (a studio, a skyline); null draws one
   social: { x: "", youtube: "", facebook: "", instagram: "" },
   contact: { email: "", phone: "", address: "" },
   legal: {

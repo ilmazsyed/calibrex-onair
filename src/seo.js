@@ -7,7 +7,7 @@ import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { listPublished, getBySlug, textBlocks, isPublic, tagSlug, WRITERS, writer, shownIn } from "./store.js";
 import { LANGS, PAGE_LANGS, localiseArticles, articleTranslations, localisePage } from "./translate.js";
 import { DESKS } from "./feeds.js";
-import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH } from "./site/runtime.js";
+import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC } from "./site/runtime.js";
 import { siteCardVersion } from "./ogcard.js";
 import { translateTexts } from "./mt.js";
 
@@ -139,7 +139,7 @@ async function pageFor(path, url, env, o, lang) {
     const t = TV[lang], image = `${o}/og/site.jpg`;
     return { title: t.title, description: t.description, alternates: LANGS, type: "video.other",
       ld: [{ "@context": "https://schema.org", "@graph": [organization(o),
-        { "@type": "VideoObject", "@id": `${o}${prefixed(lang, "/watch")}#live`, name: t.h, description: t.description, thumbnailUrl: [image, `${o}/brand/studio-wide.webp`],
+        { "@type": "VideoObject", "@id": `${o}${prefixed(lang, "/watch")}#live`, name: t.h, description: t.description, thumbnailUrl: [image, abs(o, PROMO_SRC)],
           uploadDate: "2026-10-01T00:00:00+05:30", embedUrl: o + prefixed(lang, "/watch"), inLanguage: "bn-IN", publisher: { "@id": `${o}/#organization` },
           publication: { "@type": "BroadcastEvent", name: t.h, isLiveBroadcast: true, startDate: "2026-10-01T00:00:00+05:30" } },
         { "@type": "BroadcastService", name: `${SHORT.en} TV`, broadcastDisplayName: `${SHORT[DEFAULT]} TV`, broadcaster: { "@id": `${o}/#organization` }, inLanguage: LANGUAGES[DEFAULT].locale, url: o + prefixed(lang, "/watch"),

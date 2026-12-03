@@ -88,3 +88,28 @@ test("keys follow the features chosen", () => {
   assert.ok(keys.includes("GEMINI_API_KEY"));
   assert.ok(!keys.includes("YOUTUBE_API_KEY"));
 });
+
+test("the code only uses brand pictures the site layer makes", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const made = new Set(Object.keys(renderSiteFiles({}).files).filter(f => f.startsWith("brand/")).map(f => "/" + f));
+  const root = new URL("../", import.meta.url).pathname;
+  const files = [...readdirSync(root + "src").filter(f => /\.(js|css)$/.test(f)).map(f => "src/" + f), ...readdirSync(root).filter(f => f.endsWith(".html"))];
+  const bad = [];
+  for (const f of files) for (const m of readFileSync(root + f, "utf8").matchAll(/\/brand\/[\w.-]+\.(webp|png|jpe?g|svg)/g)) if (!made.has(m[0])) bad.push(`${f}: ${m[0]}`);
+  assert.deepEqual(bad, []);
+});
+
+test("every file imports the site names it uses", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const root = new URL("../", import.meta.url).pathname;
+  const runtime = readFileSync(root + "src/site/runtime.js", "utf8");
+  const names = [...runtime.matchAll(/export (?:const|function|let) ([A-Z]\w*)/g)].map(m => m[1]).concat(["SITE"]);
+  const bad = [];
+  for (const f of [...readdirSync(root + "src").filter(f => f.endsWith(".js")).map(f => "src/" + f), "admin.js"]) {
+    const s = readFileSync(root + f, "utf8").replace(/\/\/[^\n]*/g, "");
+    const imported = new Set([...s.matchAll(/import \{([^}]*)\} from/g)].flatMap(m => m[1].split(",").map(x => x.trim().split(" as ").pop())));
+    const declared = new Set([...s.matchAll(/(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
+    for (const n of names) if (new RegExp(`(?<![\\w.$])${n}\\b(?!\\s*:)`).test(s) && !imported.has(n) && !declared.has(n)) bad.push(`${f}: ${n}`);
+  }
+  assert.deepEqual(bad, []);
+});

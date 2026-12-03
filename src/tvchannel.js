@@ -10,6 +10,7 @@ import { headsSettings, buildHeads, headVoices } from "./headlines.js";
 import { lrdForScreens } from "./liverundown.js";
 import { xplForScreens } from "./explainer.js";
 import { ownTicker } from "./headlines.js";
+import { BRAND_EN, SITE, SITE_HOST } from "./site/runtime.js";
 // the TV channel, Phase 2: two channels, each on or off, each with its own secret output address
 // for OBS / vMix.
 //   h  horizontal 1920×1080: long videos, with the full designable jacket (bug, LIVE, clock,
@@ -29,9 +30,9 @@ const randomKey = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b =>
 
 const DEFAULTS = {
   h: { on: true, key: "", newsEvery: 3, sets: 3, setSeconds: 7, lowerThird: "", lband: { on: false, text: "" }, otherSources: false, breaking: null,
-    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: "ADVERTISE WITH RASHTRIX", line3: "DM OR MAIL: CONTACT@RASHTRIX.IN" }, epoch: 0 },
+    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: `ADVERTISE WITH ${BRAND_EN.short.toUpperCase()}`, line3: `DM OR MAIL: ${(SITE.contact?.email || SITE_HOST).toUpperCase()}` }, epoch: 0 },
   v: { on: true, key: "", newsEvery: 0, sets: 2, setSeconds: 6, promosOn: true, promoEvery: 3, band: "", breaking: null,
-    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: "ADVERTISE WITH RASHTRIX", line3: "DM OR MAIL: CONTACT@RASHTRIX.IN" }, epoch: 0 }
+    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: `ADVERTISE WITH ${BRAND_EN.short.toUpperCase()}`, line3: `DM OR MAIL: ${(SITE.contact?.email || SITE_HOST).toUpperCase()}` }, epoch: 0 }
 };
 
 export async function tvSettings(env, ch) {

@@ -12,6 +12,7 @@
 // The film opens on a title card and ends on the the site card; a NEWS UPDATE band carries the
 // headline throughout, the narration runs as a caption above it (the app is often watched muted).
 import { newsBed } from "./engine.js";
+import { BADGE_SRC, BRAND_BN, SITE_HOST } from "./site/runtime.js";
 
 export const STYLES = {
   politics: { name: "Hard Politics", bg: "#0a1428", bg2: "#13244a", ink: "#ffffff", mute: "rgba(255,255,255,.62)", acc: "#e3172b", acc2: "#f2c14e", hl: "#e3172b", hlInk: "#ffffff", paper: "#f4efe6", bed: "bulletin", kicker: "রাজনীতি" },
@@ -49,7 +50,7 @@ export async function loadAssets(x) {
   await Promise.all(['800 60px "Noto Serif Bengali"', '700 40px "Hind Siliguri"', '600 30px "Hind Siliguri"', '900 40px Montserrat', '800 30px Montserrat'].map(f => document.fonts?.load(f, "অআকখ RX ০১২").catch(() => {})));
   const urls = new Set(), vids = new Set();
   for (const s of x.shots || []) { const m = s.media; if (!m) continue; if (s.t === "video" || s.t === "byte" || /\.(mp4|webm|mov)(\?|$)/i.test(m)) vids.add(m); else urls.add(m); }
-  const [logo, map] = await Promise.all([loadImg("/brand/logo.webp"), loadImg("/brand/worldmap-dots.webp")]);
+  const [logo, map] = await Promise.all([loadImg(BADGE_SRC), loadImg("/tv/worldmap-dots.svg")]);
   // (the map's dots, read once: a 12-pixel grid on the 1920 × 900 dotted map)
   let dots = [];
   if (map) { try { const k = document.createElement("canvas"); k.width = map.width; k.height = map.height; const kc = k.getContext("2d", { willReadFrequently: true }); kc.drawImage(map, 0, 0);
@@ -306,8 +307,8 @@ export function film(x, A, { orient = "h" } = {}) {
     const u = t - (total - OUTRO), p = eo(u / .6);
     c.save(); c.fillStyle = S.bg; c.globalAlpha = p; c.fillRect(0, 0, W, H); c.globalAlpha = p;
     if (A.logo) { const lw = V ? 380 : 300, lh = lw * A.logo.height / A.logo.width, sc = .7 + .3 * back(u / .7); c.save(); c.translate(W / 2, H * .44); c.scale(sc, sc); c.fillStyle = "#fff"; rrect(c, -lw / 2 - 18, -lh / 2 - 18, lw + 36, lh + 36, 18); c.fill(); c.drawImage(A.logo, -lw / 2, -lh / 2, lw, lh); c.restore(); }
-    c.textAlign = "center"; c.fillStyle = S.ink; c.font = `800 ${V ? 52 : 46}px ${BN}`; c.globalAlpha = eo((u - .5) / .5); c.fillText("রাষ্ট্রিক্স ব্যাখ্যা", W / 2, H * .44 + (V ? 330 : 270));
-    c.fillStyle = S.acc; c.font = `800 ${V ? 34 : 30}px ${LAT}`; c.fillText("RASHTRIX.LIVE", W / 2, H * .44 + (V ? 390 : 322));
+    c.textAlign = "center"; c.fillStyle = S.ink; c.font = `800 ${V ? 52 : 46}px ${BN}`; c.globalAlpha = eo((u - .5) / .5); c.fillText(`${BRAND_BN.short} ব্যাখ্যা`, W / 2, H * .44 + (V ? 330 : 270));
+    c.fillStyle = S.acc; c.font = `800 ${V ? 34 : 30}px ${LAT}`; c.fillText(`${SITE_HOST.toUpperCase()}`, W / 2, H * .44 + (V ? 390 : 322));
     c.restore();
   }
   // A cut: a coloured wipe across the frame between shots (every other shot), a quick fade otherwise.

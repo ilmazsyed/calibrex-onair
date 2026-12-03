@@ -8,6 +8,7 @@ import { shell, toast, fail, esc, $, $$ } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { draw, guides, sizeOf, STYLES, MUSIC, KINDS, SKIES } from "./oap.js";
 import { newsBed } from "./engine.js";
+import { BADGE_SRC, BRAND_BN, SITE } from "./site/runtime.js";
 
 const FIELDS = {
   promo: [["kicker", "Kicker (e.g. NEW SHOW)"], ["title", "Show name"], ["tagline", "Tagline"], ["when", "Day and time"], ["host", "Presenter"]],
@@ -24,18 +25,18 @@ const ROWS = {
   weather: [["city", "Place"], ["sky", "Sky"], ["max", "Max °"], ["min", "Min °"], ["note", "Note"]]
 };
 const SAMPLE = {
-  promo: { kicker: "নতুন অনুষ্ঠান", title: "রাতের খবর", tagline: "দিনের সব বড় খবর, এক জায়গায়", when: "প্রতিদিন রাত ৯টা", host: "সঞ্চালনায় রাষ্ট্রিক্স ডেস্ক" },
+  promo: { kicker: "নতুন অনুষ্ঠান", title: "রাতের খবর", tagline: "দিনের সব বড় খবর, এক জায়গায়", when: "প্রতিদিন রাত ৯টা", host: `সঞ্চালনায় ${BRAND_BN.short} ডেস্ক` },
   info: { kicker: "সংখ্যায় খবর", title: "রাজ্যের বাজেটে কোন খাতে কত বরাদ্দ", note: "অঙ্ক কোটি টাকায়", rows: [{ label: "শিক্ষা", value: "৪২,৫০০", unit: "কোটি" }, { label: "স্বাস্থ্য", value: "২১,৩০০", unit: "কোটি" }, { label: "কৃষি", value: "১৮,২০০", unit: "কোটি" }, { label: "পরিকাঠামো", value: "৩৫,৮০০", unit: "কোটি" }] },
   market: { kicker: "শেয়ার বাজার", title: "আজ বাজার বন্ধের সময়", date: "শুক্রবার, বিকেল ৩টে ৩০", rows: [{ name: "সেনসেক্স", value: "৮১,২৪৫.৩০", change: "+৪১২.৬০" }, { name: "নিফটি", value: "২৪,৮৬৫.১০", change: "+১২৮.৪০" }, { name: "সোনা (১০ গ্রাম)", value: "₹৭৬,৪২০", change: "−২১০" }, { name: "রুপো (কেজি)", value: "₹৯২,১০০", change: "+৩৫০" }, { name: "ডলার", value: "₹৮৪.১২", change: "−০.০৬" }] },
   commodity: { kicker: "বাজারদর", title: "কলকাতার বাজারে আজকের দাম", date: "মানিকতলা বাজার, সকাল ৮টা", rows: [{ item: "আলু (জ্যোতি)", unit: "প্রতি কেজি", price: "₹৩২", change: "+২" }, { item: "পেঁয়াজ", unit: "প্রতি কেজি", price: "₹৫৫", change: "−৫" }, { item: "ইলিশ (১ কেজি)", unit: "প্রতি কেজি", price: "₹১,৬০০", change: "+১০০" }, { item: "রুই", unit: "প্রতি কেজি", price: "₹৩২০", change: "" }, { item: "ডিম", unit: "প্রতি হালি", price: "₹২৮", change: "+১" }] },
   weather: { kicker: "আবহাওয়া", title: "আজ রাজ্যের আবহাওয়া", date: "শনিবার, ১৫ নভেম্বর", rows: [{ city: "কলকাতা", sky: "partly", max: "২৯", min: "১৯", note: "আকাশ আংশিক মেঘলা" }, { city: "দার্জিলিং", sky: "fog", max: "১৪", min: "৭", note: "কুয়াশা" }, { city: "শিলিগুড়ি", sky: "sun", max: "২৬", min: "১৫" }, { city: "দিঘা", sky: "rain", max: "২৭", min: "২১", note: "হালকা বৃষ্টি" }] },
-  tile: { kicker: "উদ্ধৃতি", title: "খবর শুধু দেখার নয়, পড়ারও", text: "দেখুন ঘটনার ছবি। শুনুন ঘটনার বিবরণ। আর পড়ে জানুন ঘটনার সম্পূর্ণ প্রেক্ষাপট।", byline: "রাষ্ট্রিক্স" }
+  tile: { kicker: "উদ্ধৃতি", title: "খবর শুধু দেখার নয়, পড়ারও", text: "দেখুন ঘটনার ছবি। শুনুন ঘটনার বিবরণ। আর পড়ে জানুন ঘটনার সম্পূর্ণ প্রেক্ষাপট।", byline: `${BRAND_BN.short}` }
 };
 const KEY = "rx-oap-v1";
-const S = (() => { let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* none */ } return { kind: "promo", orient: "h", style: "red", dur: 12, music: true, mood: "", data: { ...structuredClone(SAMPLE), ...(saved.data || {}) }, ...saved, media: null, busy: false }; })();
+const S = (() => { let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* none */ } return { kind: "promo", orient: "h", style: "brand", dur: 12, music: true, mood: "", data: { ...structuredClone(SAMPLE), ...(saved.data || {}) }, ...saved, media: null, busy: false }; })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ kind: S.kind, orient: S.orient, style: S.style, dur: S.dur, music: S.music, mood: S.mood, data: S.data })); } catch { /* full or blocked */ } };
 const A = { logo: new Image(), map: new Image(), media: null };
-A.logo.src = "/brand/logo.webp"; A.map.src = "/brand/worldmap-dots.webp";
+A.logo.src = BADGE_SRC; A.map.src = "/tv/worldmap-dots.svg";
 const spec = () => ({ ...S.data[S.kind], kind: S.kind, orient: S.orient, style: S.style, dur: S.dur });
 
 function form() {
@@ -139,7 +140,7 @@ async function make() {
     await new Promise(res => { const step = () => { const t = (performance.now() - start) / 1000; draw(ctx, sp, A, Math.min(t, D)); $("i", bar).style.width = `${Math.min(100, t / D * 100)}%`; $("#oMsg").textContent = `${digits(Math.min(D, Math.floor(t)))} / ${digits(D)} s`; if (t >= D) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); });
     rec.stop(); await done;
     const ext = type.startsWith("video/mp4") ? "mp4" : "webm", blob = new Blob(chunks, { type: type.split(";")[0] }), url = URL.createObjectURL(blob);
-    const name = `rashtrix-${S.kind}-${S.orient === "v" ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
+    const name = `${SITE.id || "onair"}-${S.kind}-${S.orient === "v" ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
     $("#oOut").innerHTML = `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn green" href="${url}" download="${name}">⬇ Download the video</a><small class="muted"><span data-no-tr>${esc(name)}</span> · <span data-no-tr>${digits((blob.size / 1048576).toFixed(1))} MB</span></small></div>
       <video src="${url}" controls playsinline style="width:100%;max-height:360px;margin-top:8px;background:#000;border-radius:8px"></video>`;
     toast("The video is ready.");
