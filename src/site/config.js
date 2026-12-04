@@ -78,7 +78,13 @@ export const DEFAULT_SITE = {
   poweredBy: "Calibrex OnAir",
   url: "",
   languages: { default: "en", enabled: ["en", "bn", "hi"] },
-  region: { country: "IN", timezone: "Asia/Kolkata", city: "" },
+  // The region (src/site/region.js): the country, time zone and home city; `near`, the neighbours
+  // the site follows closely ({ name: {en, bn, hi}, keywords }); `politics`, party and leader
+  // names that mark a political story; `weather`, the places it shows the weather for
+  // ([{ name: {en, bn, hi}, lat, lon, home }], the first is the site's own city; home: false puts
+  // a place on the country's board); `places`, more places a story may name, for the TV's maps
+  // ([{ name: {en, bn, hi}, lat, lon }]; the desk presets bring their region's own).
+  region: { country: "IN", timezone: "Asia/Kolkata", city: "", near: null, politics: [], weather: [], places: [] },
   // Desks: a preset by slug (src/site/desks.js), or the customer's own: { slug, name, kind:
   // "place"|"subject", keywords, and for the wire desk's filing (src/site/filing.js) level:
   // "city"|"region"|"country"|"world"|"diaspora", within: <slug>, area: [place names], about }.
@@ -123,7 +129,10 @@ export const DEFAULT_SITE = {
   // House writing style per language, for the wire desk, briefs, explainers and the e-paper:
   // { bn: "rules…" or ["rule", …], en: …, hi: … }. A language left out uses the plain default
   // (src/site/writing.js).
-  writing: {}
+  writing: {},
+  // Seeds for the Editorial Charter (src/charter.js): facts that must never be wrong and
+  // corrections applied to everything written ({ find, replace, unless }); the owner edits them.
+  charter: { facts: [], corrections: [] }
 };
 
 const isObj = v => v && typeof v === "object" && !Array.isArray(v);

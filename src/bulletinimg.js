@@ -9,7 +9,7 @@
 // publishers that refuse other sites' pages still show.
 import { proxyImage } from "./imgproxy.js";
 import { imageTerms } from "./wiredesk.js";
-import { BRAND_EN, SITE } from "./site/runtime.js";
+import { BRAND_EN, SITE, DESK_LIST } from "./site/runtime.js";
 
 const UA = `${BRAND_EN.short}TV/1.0 (bulletin pictures; ${SITE.url || ""})`;
 const FREE = /^(cc0|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i;
@@ -62,9 +62,11 @@ async function openverseAll(query, max = 6) {
 }
 const openverse = async query => (await openverseAll(query, 1))[0] || null;
 
-// A publication's name for the credit, from the wire feed's internal label ("ABP ANANDA DIST" →
-// "ABP Ananda"): section words dropped, capitals eased (short acronyms kept).
-const SECTION = /\b(DIST(RICT)?S?|KOLKATA|STATE|BENGAL|NATIONAL|INDIA|WORLD|SPORTS?|ENTERTAINMENT|BUSINESS|LIFESTYLE|POLITICS|LATEST|TOP|FEED|RSS|NEWS FEED|HOME)\b/gi;
+// A publication's name for the credit, from the wire feed's internal label ("DAILY NEWS DIST" →
+// "Daily News"): section words (and the site's desk names) dropped, capitals eased (short
+// acronyms kept).
+const DESK_WORDS = [...new Set(DESK_LIST.flatMap(d => String(d.category).split(/\s+/)).filter(w => /^[A-Za-z]{3,}$/.test(w)))];
+const SECTION = new RegExp(`\\b(DIST(RICT)?S?|CITY|STATE|NATIONAL|WORLD|SPORTS?|ENTERTAINMENT|BUSINESS|LIFESTYLE|POLITICS|LATEST|TOP|FEED|RSS|NEWS FEED|HOME${DESK_WORDS.map(w => `|${w}`).join("")})\\b`, "gi");
 export function pubName(label) {
   let n = String(label || "").replace(SECTION, " ").replace(/[-–|·:]+\s*$/, "").replace(/\s+/g, " ").trim() || String(label || "").trim();
   if (n === n.toUpperCase() && /[A-Z]/.test(n)) n = n.split(" ").map(w => w.length <= 3 ? w : w[0] + w.slice(1).toLowerCase()).join(" ");

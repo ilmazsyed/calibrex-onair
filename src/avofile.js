@@ -11,14 +11,16 @@
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from "mp4-muxer";
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget } from "webm-muxer";
 import { newsBed, stingerSound } from "./engine.js";
-import { BADGE_SRC, SITE_HOST, SHADES } from "./site/runtime.js";
+import { BADGE_SRC, SITE_HOST, SHADES, REGION } from "./site/runtime.js";
+import { normRegion } from "./site/region.js";
 
 // (some browsers give the first chunk no colour space; the MP4 needs one: the usual HD one)
 const fixMeta = m => { if (m?.decoderConfig && !m.decoderConfig.colorSpace?.primaries) m = { ...m, decoderConfig: { ...m.decoderConfig, colorSpace: { primaries: "bt709", transfer: "bt709", matrix: "bt709", fullRange: false } } }; return m; };
 const FPS = 30, SR = 48000, INTRO = 3, WIPE = 0.8, OUTRO = 2.8;
 const BN = "'Hind Siliguri', 'Noto Serif Bengali', sans-serif", SERIF = "'Noto Serif Bengali', 'Hind Siliguri', serif", LAT = "Montserrat, 'Hind Siliguri', sans-serif";
 const RED = SHADES.primary, GOLD = SHADES.accent, HI = SHADES.accentLight;
-const REGION = { bengal: "পশ্চিমবঙ্গ", kolkata: "কলকাতা", india: "ভারত", world: "বিশ্ব", bangladesh: "বাংলাদেশ", sports: "খেলা", entertainment: "বিনোদন", lifestyle: "জীবনধারা", diaspora: "প্রবাসী বাঙালি" };
+// The kicker: the story's region in Bengali, from the site's desks (src/site/region.js).
+const regionName = r => { const k = normRegion(r); return k === "home" ? REGION.homeName("bn") : REGION.keyName(k, "bn"); };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), pr = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
 const eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
@@ -88,7 +90,7 @@ function build(x, A, V) {
   const caps = lines.map(l => { const d = span * l.length / chars, o = { l, a: lt, b: lt + d }; lt += d; return o; });
   // The story's pictures and uploaded videos in turn, each at least four seconds.
   const media = A.media, slots = Math.max(1, Math.min(media.length, Math.floor((story.b - story.a) / 4))), each = (story.b - story.a) / slots;
-  const kick = REGION[x.region] || "";
+  const kick = regionName(x.region) || "";
 
   function strap(c, tt, a) {
     // NEWS UPDATE and the headline, on the white bar; the gold line under it shows the story's progress.

@@ -64,7 +64,7 @@ export async function autoBrief(env, since) {
   const items = [
     ...take(by(x => x.pri === 0 || x.pri === 1), rules.counts.wb, "wb"),
     ...take(by(x => x.pri === 2), rules.counts.in, "in"),
-    ...take(by(x => x.dk === "world" || x.dk === "bangladesh"), rules.counts.world, "world"),
+    ...take(by(x => x.dk === "world" || x.dk === "near"), rules.counts.world, "world"),
     ...take(by(x => (x.sources >= 3 || x.moved || follows(x)) && x.pri <= 6), rules.counts.dev, "dev")
   ];
   return items.map(({ text, ...x }) => x);
@@ -181,7 +181,7 @@ async function bigStories(env, nowMs, dayStart) {
   if (nowMs - (big.last || 0) < 15 * 60e3) return {};
   const rules = await briefRules(env);
   const xs = (await candidates(env, new Date(nowMs - 20 * 60e3).toISOString())).filter(x => !big.sent.includes(x.id) && !rules.mute.some(w => x.text.includes(w)));
-  const pick = xs.find(x => rules.follow.some(w => x.text.includes(w))) || xs.filter(x => (x.pri <= 2 && x.sources >= 3) || ((x.dk === "world" || x.dk === "bangladesh") && x.sources >= 5)).sort((a, b) => b.sources - a.sources)[0];
+  const pick = xs.find(x => rules.follow.some(w => x.text.includes(w))) || xs.filter(x => (x.pri <= 2 && x.sources >= 3) || ((x.dk === "world" || x.dk === "near") && x.sources >= 5)).sort((a, b) => b.sources - a.sources)[0];
   if (!pick) return {};
   await put(env, "brief:big", { sent: [pick.id, ...big.sent].slice(0, 200), last: nowMs });
   await ownerPush(env, { title: "বড় খবর", body: pick.title, url: `/article/${encodeURIComponent(pick.slug)}` });
@@ -214,7 +214,7 @@ export async function briefPick(env, b, nowMs = Date.now()) {
       const a = await env.DB.prepare("SELECT id, slug, title, category, published_at, dek FROM articles WHERE id=? OR slug=?").bind(b.add, b.add).first();
       if (!a) throw new Error("Story not found.");
       const text = `${a.title} ${a.dek || ""}`, pri = bulletinRank(a.category, text), dk = deskKey(a.category, text);
-      draft.items.push({ id: a.id, slug: a.slug, title: a.title, desk: a.category, pri, dk, sources: 1, at: a.published_at, moved: false, sec: pri <= 1 ? "wb" : pri === 2 ? "in" : dk === "world" || dk === "bangladesh" ? "world" : "dev" });
+      draft.items.push({ id: a.id, slug: a.slug, title: a.title, desk: a.category, pri, dk, sources: 1, at: a.published_at, moved: false, sec: pri <= 1 ? "wb" : pri === 2 ? "in" : dk === "world" || dk === "near" ? "world" : "dev" });
       b.add = a.id;
     }
     if (!draft.picks.includes(b.add)) draft.picks.push(b.add);

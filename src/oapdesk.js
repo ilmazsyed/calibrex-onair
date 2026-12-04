@@ -8,7 +8,10 @@ import { shell, toast, fail, esc, $, $$ } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { draw, guides, sizeOf, STYLES, MUSIC, KINDS, SKIES } from "./oap.js";
 import { newsBed } from "./engine.js";
-import { BADGE_SRC, BRAND_BN, SITE } from "./site/runtime.js";
+import { BADGE_SRC, BRAND_BN, SITE, REGION } from "./site/runtime.js";
+// The weather sample's places: the site's own (src/site/region.js), or plain placeholders.
+const WX_SAMPLE = [["partly", "২৯", "১৯", "আকাশ আংশিক মেঘলা"], ["fog", "১৪", "৭", "কুয়াশা"], ["sun", "২৬", "১৫", ""], ["rain", "২৭", "২১", "হালকা বৃষ্টি"]]
+  .map(([sky, max, min, note], i) => ({ city: REGION.weather[i]?.bn || REGION.weather[i]?.en || `শহর ${"১২৩৪"[i]}`, sky, max, min, ...(note ? { note } : {}) }));
 
 const FIELDS = {
   promo: [["kicker", "Kicker (e.g. NEW SHOW)"], ["title", "Show name"], ["tagline", "Tagline"], ["when", "Day and time"], ["host", "Presenter"]],
@@ -28,8 +31,8 @@ const SAMPLE = {
   promo: { kicker: "নতুন অনুষ্ঠান", title: "রাতের খবর", tagline: "দিনের সব বড় খবর, এক জায়গায়", when: "প্রতিদিন রাত ৯টা", host: `সঞ্চালনায় ${BRAND_BN.short} ডেস্ক` },
   info: { kicker: "সংখ্যায় খবর", title: "রাজ্যের বাজেটে কোন খাতে কত বরাদ্দ", note: "অঙ্ক কোটি টাকায়", rows: [{ label: "শিক্ষা", value: "৪২,৫০০", unit: "কোটি" }, { label: "স্বাস্থ্য", value: "২১,৩০০", unit: "কোটি" }, { label: "কৃষি", value: "১৮,২০০", unit: "কোটি" }, { label: "পরিকাঠামো", value: "৩৫,৮০০", unit: "কোটি" }] },
   market: { kicker: "শেয়ার বাজার", title: "আজ বাজার বন্ধের সময়", date: "শুক্রবার, বিকেল ৩টে ৩০", rows: [{ name: "সেনসেক্স", value: "৮১,২৪৫.৩০", change: "+৪১২.৬০" }, { name: "নিফটি", value: "২৪,৮৬৫.১০", change: "+১২৮.৪০" }, { name: "সোনা (১০ গ্রাম)", value: "₹৭৬,৪২০", change: "−২১০" }, { name: "রুপো (কেজি)", value: "₹৯২,১০০", change: "+৩৫০" }, { name: "ডলার", value: "₹৮৪.১২", change: "−০.০৬" }] },
-  commodity: { kicker: "বাজারদর", title: "কলকাতার বাজারে আজকের দাম", date: "মানিকতলা বাজার, সকাল ৮টা", rows: [{ item: "আলু (জ্যোতি)", unit: "প্রতি কেজি", price: "₹৩২", change: "+২" }, { item: "পেঁয়াজ", unit: "প্রতি কেজি", price: "₹৫৫", change: "−৫" }, { item: "ইলিশ (১ কেজি)", unit: "প্রতি কেজি", price: "₹১,৬০০", change: "+১০০" }, { item: "রুই", unit: "প্রতি কেজি", price: "₹৩২০", change: "" }, { item: "ডিম", unit: "প্রতি হালি", price: "₹২৮", change: "+১" }] },
-  weather: { kicker: "আবহাওয়া", title: "আজ রাজ্যের আবহাওয়া", date: "শনিবার, ১৫ নভেম্বর", rows: [{ city: "কলকাতা", sky: "partly", max: "২৯", min: "১৯", note: "আকাশ আংশিক মেঘলা" }, { city: "দার্জিলিং", sky: "fog", max: "১৪", min: "৭", note: "কুয়াশা" }, { city: "শিলিগুড়ি", sky: "sun", max: "২৬", min: "১৫" }, { city: "দিঘা", sky: "rain", max: "২৭", min: "২১", note: "হালকা বৃষ্টি" }] },
+  commodity: { kicker: "বাজারদর", title: "বাজারে আজকের দাম", date: "সকাল ৮টা", rows: [{ item: "আলু (জ্যোতি)", unit: "প্রতি কেজি", price: "₹৩২", change: "+২" }, { item: "পেঁয়াজ", unit: "প্রতি কেজি", price: "₹৫৫", change: "−৫" }, { item: "চাল", unit: "প্রতি কেজি", price: "₹৫০", change: "" }, { item: "মাছ", unit: "প্রতি কেজি", price: "₹৩২০", change: "+১০" }, { item: "ডিম", unit: "প্রতি হালি", price: "₹২৮", change: "+১" }] },
+  weather: { kicker: "আবহাওয়া", title: "আজকের আবহাওয়া", date: "শনিবার, ১৫ নভেম্বর", rows: WX_SAMPLE },
   tile: { kicker: "উদ্ধৃতি", title: "খবর শুধু দেখার নয়, পড়ারও", text: "দেখুন ঘটনার ছবি। শুনুন ঘটনার বিবরণ। আর পড়ে জানুন ঘটনার সম্পূর্ণ প্রেক্ষাপট।", byline: `${BRAND_BN.short}` }
 };
 const KEY = "rx-oap-v1";

@@ -2,7 +2,7 @@
 // straight into the bulletin at :00 and :30. A five-second stinger with the programme's own
 // signature music, then ten to twelve headlines of ten seconds each (longer when the newsreader
 // needs it), each read in the bulletin's voices, the woman and the man taking turns.
-//   - The headlines are made from the wire by priority (src/labels.js bulletinRank: West Bengal
+//   - The headlines are made from the wire by priority (src/labels.js bulletinRank: the region's
 //     politics first), the stories of the last two hours first, then the newest of the day.
 //   - The desk can rewrite any of them, drop one, attach a picture or a video to it, and add its
 //     own: for every HEADLINES or only at the times it chooses, for as many airings as it sets.

@@ -3,11 +3,12 @@
 // or deleted (src/progs.js).
 import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { digits } from "./i18n.js";
+import { SEG_NAMES } from "./segments.js";
 import { BRAND_EN, zoned } from "./site/runtime.js";
 
 const S = { list: [], tab: "all", archived: false, open: null, edit: null, segNames: {} };
 const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
-const SEG = { world: "দুনিয়ার খবর", sports: "খেলার খবর", entertainment: "বিনোদন", lifestyle: "লাইফস্টাইল", kolkata10: "শহরের দশ", bangladesh: "বাংলাদেশ", numbers: "খবরের অঙ্ক", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", markets: "বাজার", weather: "আবহাওয়া" };
+const SEG = SEG_NAMES;
 const when = t => { try { return istClock(Date.parse(t), false); } catch { return ""; } };
 const dayOf = t => zoned(Date.parse(t)).toISOString().slice(0, 10);
 const nameOf = p => p.kind === "headlines" ? "HEADLINES" : p.kind === "bulletin" ? (p.short ? "News bulletin (short)" : "News bulletin") : (p.title || SEG[p.name] || p.name);

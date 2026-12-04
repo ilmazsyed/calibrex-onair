@@ -8,16 +8,20 @@
 // it is printed and after: a printed paper changes for readers as soon as it is saved.
 import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { digits } from "./i18n.js";
+import { REGION, localeOf } from "./site/runtime.js";
 
 const S = { list: null, id: "", ed: null, cands: [], dirty: false, showAdd: "", form: null, lang: "bn" };
 const LANGS = { bn: "Bengali", en: "English", hi: "Hindi" };
 const LQ = () => `lang=${S.lang}`;
 const BY = { bn: "নিজস্ব সংবাদদাতা", en: "Our Correspondent", hi: "हमारे संवाददाता" };
 const SLOT = { morning: "Morning edition", evening: "Evening edition" };
-const PAGE = { front: "Front page", kolkata: "Kolkata", bengal: "West Bengal", india: "India", world: "World", sports: "Sports", life: "Entertainment & Life", stars: "Horoscope" };
+// The pages' names in the desk: the city, region and country pages after the site's desks (old
+// editions' keys too).
+const PAGE = { front: "Front page", city: REGION.keyName("city", "en"), region: REGION.keyName("region", "en"), country: REGION.country ? REGION.keyName("country", "en") : "The country", world: "World", sports: "Sports", life: "Entertainment & Life", stars: "Horoscope" };
+Object.assign(PAGE, { kolkata: PAGE.city, bengal: PAGE.region, india: PAGE.country });
 const STATUS = { draft: ["DRAFT", "amber"], approved: ["APPROVED", "green"], published: ["PRINTED", ""] };
 const FROM = { breaking: "Breaking desk", avo: "AVO desk", wire: "Wire desk", article: "Article desk" };
-const day = d => { try { return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); } catch { return d; } };
+const day = d => { try { return new Date(`${d}T12:00:00Z`).toLocaleDateString(localeOf("en"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); } catch { return d; } };
 const left = t => { const m = Math.round((Date.parse(t) - Date.now()) / 60e3); if (m <= 0) return "passed"; const h = Math.floor(m / 60); return `${h ? `${digits(h)} h ` : ""}${digits(m % 60)} min`; };
 const thumb = m => m.kind === "yt" ? `https://i.ytimg.com/vi/${encodeURIComponent(m.id)}/mqdefault.jpg` : m.kind === "img" ? m.url : "";
 

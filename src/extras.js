@@ -2,12 +2,13 @@
 // civic results boards (official figures only, locked during the exit-poll blackout), viewer
 // comments to curate for the screen (app; YouTube live chat and Facebook when their keys are set),
 // sponsors for the ad box (rotated by weight; proof of play from the as-run log), the বঙ্গাব্দ
-// date and Kolkata weather for the clock and ticker, the audit-log report, and stories imported
-// from the the site Command Centre (NRCS) into rundowns.
+// date and the home city's weather for the clock and ticker, the audit-log report, and stories imported
+// from the site's Command Centre (NRCS) into rundowns.
 import { ytCall, ytReady } from "./youtube.js";
 import { control } from "./controlroom.js";
 import { marketForScreens } from "./markets.js";
-import { TZ, SHADES } from "./site/runtime.js";
+import { TZ, SHADES, REGION, SITE_LANGS } from "./site/runtime.js";
+const BENGALI_SITE = SITE_LANGS.includes("bn");
 
 const now = () => new Date().toISOString();
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -16,7 +17,7 @@ const bn = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d
 async function getSetting(env, key) { const r = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first(); return r ? parse(r.value, null) : null; }
 async function putSetting(env, key, v) { await env.DB.prepare("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key, JSON.stringify(v)).run(); }
 
-/* ---------- বঙ্গাব্দ: the Bengali date as West Bengal keeps it ---------- */
+/* ---------- বঙ্গাব্দ: the Bengali date as it is kept in West Bengal (Bengali sites only) ---------- */
 // The month is the sidereal sign the Sun is in at the start of the day (00:00 IST): a month
 // begins on the first day that starts after the saṅkrānti. Sun longitude from Meeus (low
 // precision, ~0.01°) less the Lahiri ayanāṁśa.
@@ -41,40 +42,40 @@ export function bangabda(t = Date.now()) {
   return { day, month: m, year, text: `${bn(day)} ${MONTHS[m]} ${bn(year)}` };
 }
 
-/* ---------- Kolkata weather (Open-Meteo: free, no key), every 30 minutes ---------- */
+/* ---------- The home city's weather (Open-Meteo: free, no key), every 30 minutes ---------- */
+// The site's own city: the first of site.region.weather.
 const WMO = c => c === 0 ? "পরিষ্কার আকাশ" : c <= 2 ? "আংশিক মেঘলা" : c === 3 ? "মেঘলা আকাশ" : c <= 48 ? "কুয়াশা" : c <= 57 ? "গুঁড়ি গুঁড়ি বৃষ্টি" : c <= 67 ? "বৃষ্টি" : c <= 77 ? "তুষারপাত" : c <= 82 ? "বৃষ্টি" : c <= 86 ? "তুষারপাত" : "বজ্রবিদ্যুৎ-সহ বৃষ্টি";
 export async function weather(env) {
-  const w = await getSetting(env, "weather_kolkata");
+  const home = REGION.weather[0];
+  if (!home) return null;
+  const w = await getSetting(env, "weather_home");
   if (w && Date.now() - w.at < 30 * 60e3) return w;
   try {
-    const r = await fetch(env.WEATHER_ENDPOINT || "https://api.open-meteo.com/v1/forecast?latitude=22.5726&longitude=88.3639&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FKolkata", { signal: AbortSignal.timeout(6000) });
+    const r = await fetch(env.WEATHER_ENDPOINT || `https://api.open-meteo.com/v1/forecast?latitude=${home.lat}&longitude=${home.lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=${encodeURIComponent(TZ)}`, { signal: AbortSignal.timeout(6000) });
     const d = (await r.json()).current;
     const out = { at: Date.now(), temp: Math.round(d.temperature_2m), humidity: Math.round(d.relative_humidity_2m), text: WMO(d.weather_code) };
-    out.line = `কলকাতার আবহাওয়া: ${bn(out.temp)}° সেলসিয়াস, ${out.text}, আর্দ্রতা ${bn(out.humidity)}%`;
-    await putSetting(env, "weather_kolkata", out);
+    out.line = `${home.bn || home.en}, আবহাওয়া: ${bn(out.temp)}° সেলসিয়াস, ${out.text}, আর্দ্রতা ${bn(out.humidity)}%`;
+    await putSetting(env, "weather_home", out);
     return out;
   } catch {   // try again in ten minutes, keeping the last reading meanwhile
-    await putSetting(env, "weather_kolkata", { ...(w || { line: "" }), at: Date.now() - 20 * 60e3 }).catch(() => {});
+    await putSetting(env, "weather_home", { ...(w || { line: "" }), at: Date.now() - 20 * 60e3 }).catch(() => {});
     return w || null;
   }
 }
 
-/* ---------- The weather briefing: West Bengal and India (Open-Meteo, one request), every 30 min ---------- */
+/* ---------- The weather briefing: home and the country (Open-Meteo, one request), every 30 min ---------- */
 // The channel's full-screen weather briefing after each bulletin, and the two-place weather row
 // under the clock, read this: each place's temperature (now, today's high and low), humidity,
 // wind and the kind of weather, which picks the animation (sun, cloud, rain, storm, wind, heat,
 // fog, clear night).
-export const WX_PLACES = [
-  ["wb", "Kolkata", "কলকাতা", 22.5726, 88.3639], ["wb", "Darjeeling", "দার্জিলিং", 27.041, 88.2663], ["wb", "Howrah", "হাওড়া", 22.5958, 88.2636],
-  ["wb", "Nadia", "নদিয়া", 23.4058, 88.4906], ["wb", "Bankura", "বাঁকুড়া", 23.2324, 87.0716], ["wb", "Birbhum", "বীরভূম", 23.9095, 87.5276],
-  ["wb", "Medinipur", "মেদিনীপুর", 22.4246, 87.3214], ["wb", "Murshidabad", "মুর্শিদাবাদ", 24.0983, 88.2675], ["wb", "South 24 Parganas", "দক্ষিণ ২৪ পরগনা", 22.3565, 88.432],
-  ["in", "Delhi", "দিল্লি", 28.6139, 77.209], ["in", "Mumbai", "মুম্বই", 19.076, 72.8777], ["in", "Bengaluru", "বেঙ্গালুরু", 12.9716, 77.5946],
-  ["in", "Hyderabad", "হায়দরাবাদ", 17.385, 78.4867], ["in", "Chennai", "চেন্নাই", 13.0827, 80.2707], ["in", "Guwahati", "গুয়াহাটি", 26.1445, 91.7362],
-  ["in", "Srinagar", "শ্রীনগর", 34.0837, 74.7973], ["in", "Ahmedabad", "আমদাবাদ", 23.0225, 72.5714]
-];
+// The places: site.region.weather (src/site/region.js); the first is the site's own city, the
+// `home` ones make the regional board and the rest the country's. A site without places has no
+// weather.
+export const WX_PLACES = REGION.weather.map(p => [p.zone, p.en, p.bn || p.en, p.lat, p.lon]);
 const WX_KIND = { storm: ["Thunderstorm", "ঝড়বৃষ্টি"], rain: ["Rain", "বৃষ্টি"], heat: ["Heatwave", "তীব্র গরম"], wind: ["Windy", "ঝোড়ো হাওয়া"], fog: ["Fog", "কুয়াশা"], cloud: ["Cloudy", "মেঘলা"], sun: ["Sunny", "রোদ ঝলমলে"], clear: ["Clear sky", "পরিষ্কার আকাশ"] };
 const wxKind = (code, temp, wind, day) => code >= 95 ? "storm" : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? "rain" : temp >= 36 ? "heat" : wind >= 30 ? "wind" : code === 45 || code === 48 ? "fog" : code >= 2 ? "cloud" : day ? "sun" : "clear";
 export async function weatherBrief(env) {
+  if (!WX_PLACES.length) return null;
   const w = await getSetting(env, "weather_brief");
   if (w && Date.now() - w.at < 30 * 60e3) return w;
   try {
@@ -111,7 +112,8 @@ export async function tvExtras(env) {
   ]);
   const counts = polls.length ? (await env.DB.prepare(`SELECT poll_id, choice, COUNT(*) AS n FROM poll_votes WHERE poll_id IN (${polls.map(() => "?").join(",")}) GROUP BY poll_id, choice`).bind(...polls.map(p => p.id)).all()).results : [];
   const value = {
-    bangabda: bangabda().text,
+    // (the Bengali calendar: only on a site that publishes in Bengali)
+    bangabda: BENGALI_SITE ? bangabda().text : "",
     weather: w?.line || "",
     weatherPlaces: brief?.places || [],
     weatherAt: brief?.at || null,

@@ -9,6 +9,7 @@ import { isOn, pathOn as gatePathOn, cronOn as gateCronOn } from "./gates.js";
 import { makeZone } from "./zone.js";
 import { DEFAULT_SITE, mergeSite, pick, featureOn, LANGUAGES } from "./config.js";
 import { resolveDesks } from "./desks.js";
+import { regionModel } from "./region.js";
 import LOCAL from "../../site.config.json";
 
 export { pick, featureOn, LANGUAGES };
@@ -20,6 +21,8 @@ export const SITE = mergeSite(DEFAULT_SITE, globalThis.SITE || bundled() || LOCA
 
 export const siteName = (lang = SITE.languages.default) => pick(SITE.name, lang);
 export const DEFAULT_LANG = SITE.languages.default;
+// A language's locale in the site's country ("en-NG", "bn-IN"), for dates and numbers.
+export const localeOf = lang => { const c = String(SITE.region?.country || "").toUpperCase(); try { return Intl.getCanonicalLocales(`${lang}-${c}`)[0]; } catch { return LANGUAGES[lang]?.locale || lang; } };
 export const SITE_LANGS = SITE.languages.enabled;
 // The default language lives at the bare addresses; every other enabled language under /<code>/.
 export const PREFIXED_LANGS = SITE_LANGS.filter(l => l !== DEFAULT_LANG);
@@ -34,6 +37,8 @@ export const DESK_SLUGS = Object.fromEntries(DESK_LIST.map(d => [d.category, d.s
 export const DESK_NAMES = Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, Object.fromEntries(DESK_LIST.map(d => [d.category, pick(d.name, l)]))]));
 export const FIRST_DESK = DESK_LIST[0].category;
 export const FALLBACK_SLUG = (DESK_LIST.find(d => d.fallback) || DESK_LIST[DESK_LIST.length - 1]).slug;
+// The region: home city, region and country desks, neighbours, politics words, weather places.
+export const REGION = regionModel(DESK_LIST, SITE);
 export const deskBySlug = slug => DESK_LIST.find(d => d.slug === slug);
 export const deskByCategory = cat => DESK_LIST.find(d => d.category === cat);
 export const deskName = (cat, lang) => DESK_NAMES[lang]?.[cat] || cat;

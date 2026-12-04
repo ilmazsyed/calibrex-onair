@@ -4,28 +4,28 @@
 // section, and the horoscope. It opens half-folded, then unfolds; the pages turn; any story opens
 // on its own (reader mode). Bengali for everyone; English and Hindi for signed-in readers.
 import "./epaperview.css";
-import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST, TZ } from "./site/runtime.js";
+import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST, TZ, localeOf, siteCity } from "./site/runtime.js";
 
 const q = new URLSearchParams(location.search);
 const LANG = ["bn", "en", "hi"].includes(q.get("lang")) ? q.get("lang") : (location.pathname.match(/^\/(en|hi)\//) || [])[1] || "bn";
 const W = {
   bn: { daily: "দৈনিক", page: "পাতা", pages: "পাতা", free: "বিনামূল্যে", tag: "খবর দেখুন · শুনুন · পড়ুন", vol: "বর্ষ ১", inBrief: "এক নজরে", more: "আরও খবর", inside: "ভিতরের পাতায়", cont: "বাকি অংশ পড়ুন", stars: "রাশিফল", updated: "হালনাগাদ", moving: "চলমান ছবি",
-    ad1: "খবর দেখুন,<br>শুনুন, পড়ুন", ad2: `${BRAND_BN.short} — চব্বিশ ঘণ্টা সরাসরি খবর, এখন আপনার ফোনে। লাইভ টিভি, ই-পেপার আর প্রতি মুহূর্তের খবর।`, cta: "অ্যাপ ডাউনলোড করুন", imprint: `${BRAND_BN.name}, কলকাতা থেকে প্রকাশিত।`,
+    ad1: "খবর দেখুন,<br>শুনুন, পড়ুন", ad2: `${BRAND_BN.short} — চব্বিশ ঘণ্টা সরাসরি খবর, এখন আপনার ফোনে। লাইভ টিভি, ই-পেপার আর প্রতি মুহূর্তের খবর।`, cta: "অ্যাপ ডাউনলোড করুন", imprint: siteCity("bn") ? `${BRAND_BN.name}, ${siteCity("bn")} থেকে প্রকাশিত।` : `${BRAND_BN.name}-এর প্রকাশনা।`,
     unfold: "কাগজ খুলুন ▾", prev: "আগের পাতা", next: "পরের পাতা", listen: "পড়ে শোনান", bigger: "অক্ষর বড়", share: "শেয়ার", full: "পুরো খবর ওয়েবসাইটে", none: "প্রথম সংস্করণ এখনও বেরোয়নি", noneB: "প্রভাতী সংস্করণ সকাল ৭টায়, সান্ধ্য সংস্করণ বিকেল ৫টায়।", home: `${BRAND_BN.short}`, epaper: "ই-পেপার",
     signs: ["মেষ", "বৃষ", "মিথুন", "কর্কট", "সিংহ", "কন্যা", "তুলা", "বৃশ্চিক", "ধনু", "মকর", "কুম্ভ", "মীন"] },
   en: { daily: "DAILY", page: "Page", pages: "pages", free: "Free", tag: "Watch · Listen · Read", vol: "Vol. I", inBrief: "In brief", more: "More news", inside: "Inside", cont: "Continued", stars: "Horoscope", updated: "UPDATED", moving: "MOVING PICTURE",
-    ad1: "Watch, listen,<br>read the news", ad2: `${BRAND_EN.short} 24×7: live news all day, now on your phone. Live TV, the e-paper and every update as it happens.`, cta: "Download the app", imprint: `Published by ${BRAND_EN.name}, Kolkata.`,
+    ad1: "Watch, listen,<br>read the news", ad2: `${BRAND_EN.short}: live news all day, now on your phone. Live TV, the e-paper and every update as it happens.`, cta: "Download the app", imprint: `Published by ${BRAND_EN.name}${siteCity("en") ? `, ${siteCity("en")}` : ""}.`,
     unfold: "Open the paper ▾", prev: "Previous page", next: "Next page", listen: "Listen", bigger: "Larger text", share: "Share", full: "Full story on the website", none: "The first edition is not out yet", noneB: "The morning edition comes out at 7am and the evening edition at 5pm.", home: `${BRAND_EN.short}`, epaper: "E-paper",
     signs: ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] },
   hi: { daily: "दैनिक", page: "पेज", pages: "पेज", free: "निःशुल्क", tag: "ख़बर देखें · सुनें · पढ़ें", vol: "वर्ष 1", inBrief: "सुर्खियाँ", more: "और ख़बरें", inside: "अंदर के पन्नों पर", cont: "शेष पढ़ें", stars: "राशिफल", updated: "अपडेट", moving: "चलती तस्वीर",
-    ad1: "ख़बर देखें,<br>सुनें, पढ़ें", ad2: `${BRAND_HI.short} — चौबीसों घंटे लाइव ख़बरें, अब आपके फ़ोन पर। लाइव टीवी, ई-पेपर और हर पल की ख़बर।`, cta: "ऐप डाउनलोड करें", imprint: `${BRAND_HI.name}, कोलकाता से प्रकाशित।`,
+    ad1: "ख़बर देखें,<br>सुनें, पढ़ें", ad2: `${BRAND_HI.short} — चौबीसों घंटे लाइव ख़बरें, अब आपके फ़ोन पर। लाइव टीवी, ई-पेपर और हर पल की ख़बर।`, cta: "ऐप डाउनलोड करें", imprint: siteCity("hi") ? `${BRAND_HI.name}, ${siteCity("hi")} से प्रकाशित।` : `${BRAND_HI.name} द्वारा प्रकाशित।`,
     unfold: "अख़बार खोलें ▾", prev: "पिछला पेज", next: "अगला पेज", listen: "सुनें", bigger: "बड़े अक्षर", share: "शेयर", full: "पूरी ख़बर वेबसाइट पर", none: "पहला संस्करण अभी नहीं निकला", noneB: "प्रभात संस्करण सुबह 7 बजे और सांध्य संस्करण शाम 5 बजे निकलता है।", home: `${BRAND_HI.short}`, epaper: "ई-पेपर",
     signs: ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुंभ", "मीन"] }
 }[LANG];
 const ZOD = "♈♉♊♋♌♍♎♏♐♑♒♓".split("");
 const LI = { bn: 0, en: 1, hi: 2 }[LANG];
 const CORR = { bn: "নিজস্ব সংবাদদাতা", en: "Our Correspondent", hi: "हमारे संवाददाता" }[LANG];
-const LOCALE = { bn: "bn-IN", en: "en-IN", hi: "hi-IN" }[LANG];
+const LOCALE = localeOf(LANG);
 const D = n => LANG === "bn" ? String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]) : String(n);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];

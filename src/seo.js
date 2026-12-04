@@ -7,12 +7,12 @@ import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { listPublished, getBySlug, textBlocks, isPublic, tagSlug, WRITERS, writer, shownIn } from "./store.js";
 import { LANGS, PAGE_LANGS, localiseArticles, articleTranslations, localisePage } from "./translate.js";
 import { DESKS } from "./feeds.js";
-import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC, TZ } from "./site/runtime.js";
+import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC, TZ, REGION, DESK_LIST, localeOf } from "./site/runtime.js";
 import { siteCardVersion } from "./ogcard.js";
 import { translateTexts } from "./mt.js";
 
 const DEFAULT = DEFAULT_LANG;
-const LOCALES = { bn: "bn-IN", en: "en-IN", hi: "hi-IN" };
+const LOCALES = { bn: localeOf("bn"), en: localeOf("en"), hi: localeOf("hi") };
 export const prefixed = (lang, path) => lang === DEFAULT ? path : `/${lang}${path === "/" ? "" : path}`;
 export { DESK_SLUGS };
 // The site's own words, from its configuration (src/site/). Every language has a fallback.
@@ -27,11 +27,18 @@ const HOME = Object.fromEntries(Object.keys(LANGUAGES).map(l => {
 // (src/ogcard.js); its address carries its version so share previews pick up the new one.
 const OG_IMAGE = "/og/site.jpg";
 const TV = Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, {
-  bn: { title: `${SHORT.bn} টিভি লাইভ: ২৪×৭ খবর`, description: `${SHORT.bn} টিভি সরাসরি দেখুন, ২৪ ঘণ্টা: বুলেটিন, এইমাত্র পাওয়া খবর আর ভিডিও।`, h: `${SHORT.bn} টিভি: সরাসরি, ২৪×৭` },
-  en: { title: `${SHORT.en} TV Live: 24×7 news channel`, description: `Watch ${SHORT.en} TV live, around the clock: bulletins, breaking news and video reports.`, h: `${SHORT.en} TV: live, 24×7` },
-  hi: { title: `${SHORT.hi} टीवी लाइव: 24×7 ख़बरें`, description: `${SHORT.hi} टीवी लाइव देखें, चौबीसों घंटे: बुलेटिन, ब्रेकिंग न्यूज़ और वीडियो रिपोर्ट।`, h: `${SHORT.hi} टीवी: लाइव, 24×7` }
+  bn: { title: `${SHORT.bn} টিভি লাইভ: সারাদিনের খবর`, description: `${SHORT.bn} টিভি সরাসরি দেখুন, সারাদিন: বুলেটিন, এইমাত্র পাওয়া খবর আর ভিডিও।`, h: `${SHORT.bn} টিভি: সরাসরি` },
+  en: { title: `${SHORT.en} TV Live: news around the clock`, description: `Watch ${SHORT.en} TV live, around the clock: bulletins, breaking news and video reports.`, h: `${SHORT.en} TV: live` },
+  hi: { title: `${SHORT.hi} टीवी लाइव: दिन भर की ख़बरें`, description: `${SHORT.hi} टीवी लाइव देखें, चौबीसों घंटे: बुलेटिन, ब्रेकिंग न्यूज़ और वीडियो रिपोर्ट।`, h: `${SHORT.hi} टीवी: लाइव` }
 }[l]]));
 
+// Where the site serves (its region desk and its country), its place desks in a phrase, and the
+// Bengali genitive of a name (a vowel ending takes র, a consonant এর).
+const countryName = c => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(c).toUpperCase()); } catch { return ""; } };
+const AREA_SERVED = [...(REGION.home ? [{ "@type": "State", name: REGION.home.name.en }] : []), ...(SITE_CONFIG.region?.country && countryName(SITE_CONFIG.region.country) ? [{ "@type": "Country", name: countryName(SITE_CONFIG.region.country) }] : [])];
+const AND = { bn: " আর ", en: " and ", hi: " और " };
+const placeList = l => { const n = DESK_LIST.filter(d => d.kind === "place").map(d => pick(d.name, l)); return n.length > 1 ? `${n.slice(0, -1).join(", ")}${AND[l]}${n[n.length - 1]}` : n.join(""); };
+const bnOf = name => /[\u0980-\u09FF]$/.test(name) ? (/[\u09BE-\u09CC\u0985-\u0994]$/.test(name) ? `${name}র` : `${name}ের`) : `${name}-এর`;
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const xml = esc;
 const clip = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
@@ -140,10 +147,10 @@ async function pageFor(path, url, env, o, lang) {
     return { title: t.title, description: t.description, alternates: LANGS, type: "video.other",
       ld: [{ "@context": "https://schema.org", "@graph": [organization(o),
         { "@type": "VideoObject", "@id": `${o}${prefixed(lang, "/watch")}#live`, name: t.h, description: t.description, thumbnailUrl: [image, abs(o, PROMO_SRC)],
-          uploadDate: "2026-10-01T00:00:00+05:30", embedUrl: o + prefixed(lang, "/watch"), inLanguage: "bn-IN", publisher: { "@id": `${o}/#organization` },
-          publication: { "@type": "BroadcastEvent", name: t.h, isLiveBroadcast: true, startDate: "2026-10-01T00:00:00+05:30" } },
-        { "@type": "BroadcastService", name: `${SHORT.en} TV`, broadcastDisplayName: `${SHORT[DEFAULT]} TV`, broadcaster: { "@id": `${o}/#organization` }, inLanguage: LANGUAGES[DEFAULT].locale, url: o + prefixed(lang, "/watch"),
-          areaServed: [{ "@type": "State", name: "West Bengal" }, { "@type": "Country", name: "India" }] }] }],
+          uploadDate: "2026-10-01T00:00:00Z", embedUrl: o + prefixed(lang, "/watch"), inLanguage: LOCALES[DEFAULT], publisher: { "@id": `${o}/#organization` },
+          publication: { "@type": "BroadcastEvent", name: t.h, isLiveBroadcast: true, startDate: "2026-10-01T00:00:00Z" } },
+        { "@type": "BroadcastService", name: `${SHORT.en} TV`, broadcastDisplayName: `${SHORT[DEFAULT]} TV`, broadcaster: { "@id": `${o}/#organization` }, inLanguage: LOCALES[DEFAULT], url: o + prefixed(lang, "/watch"),
+          areaServed: AREA_SERVED }] }],
       body: `<h1>${esc(t.h)}</h1><p>${esc(t.description)}</p><p>${esc(TV_SCHEDULE[lang])}</p><h2>${esc(HOME[lang].latest)}</h2>${storyList(await localiseArticles(env, lang, (await listPublished(env, { limit: 30 })).filter(a => shownIn(a, lang))), lang)}` };
   }
 
@@ -186,9 +193,8 @@ async function pageFor(path, url, env, o, lang) {
     if (!desk) return { status: 404, title: `404 · ${site}`, description: "", noindex: true, body: "<h1>404</h1>" };
     const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 300 })).filter(a => shownIn(a, lang)))).filter(s => s.category === desk).slice(0, 60);
     const name = DESK_NAMES[lang][desk];
-    const BN_OF = { Kolkata: "কলকাতার", "West Bengal": "পশ্চিমবঙ্গের", India: "ভারতের", "Probashi Bangali": "প্রবাসী বাঙালির", World: "বিশ্বের", Entertainment: "বিনোদনের", Sports: "খেলার", Lifestyle: "জীবনধারার" };
-    const title = { bn: `${BN_OF[desk]} খবর · ${site}`, en: `${name} news · ${site}`, hi: `${name} समाचार · ${site}` }[lang];
-    const about = { bn: `${BN_OF[desk]} সর্বশেষ খবর, প্রতি মুহূর্তে: রাজনীতি, প্রশাসন, অপরাধ, শহর আর মানুষের খবর। আজকের শিরোনাম`, en: `The latest ${name} news, as it happens: politics, government, crime, civic life and people. Today's headlines`, hi: `${name} की ताज़ा खबरें, पल-पल: राजनीति, प्रशासन, अपराध, शहर और लोग। आज की सुर्खियां` }[lang];
+        const title = { bn: `${bnOf(DESK_NAMES.bn[desk] || desk)} খবর · ${site}`, en: `${name} news · ${site}`, hi: `${name} समाचार · ${site}` }[lang];
+    const about = { bn: `${bnOf(DESK_NAMES.bn[desk] || desk)} সর্বশেষ খবর, প্রতি মুহূর্তে: রাজনীতি, প্রশাসন, অপরাধ, শহর আর মানুষের খবর। আজকের শিরোনাম`, en: `The latest ${name} news, as it happens: politics, government, crime, civic life and people. Today's headlines`, hi: `${name} की ताज़ा खबरें, पल-पल: राजनीति, प्रशासन, अपराध, शहर और लोग। आज की सुर्खियां` }[lang];
     return { title, alternates: LANGS, description: clip(`${about}: ${stories.slice(0, 2).map(s => s.title).join("; ")}`, 160),
       ld: [{ "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", url: o + prefixed(lang, `/desk/${arg}`), name: title, isPartOf: { "@id": `${o}/#website` },
         mainEntity: { "@type": "ItemList", itemListElement: stories.slice(0, 30).map((s, i) => ({ "@type": "ListItem", position: i + 1, url: o + prefixed(lang, s.href), name: s.title })) } }, breadcrumbs(o, [[site, prefixed(lang, "/")], [name, prefixed(lang, `/desk/${arg}`)]])] }],
@@ -199,8 +205,8 @@ async function pageFor(path, url, env, o, lang) {
     const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 120 })).filter(a => shownIn(a, lang)))).filter(s => section === "briefs" ? s.kind === "brief" : true).slice(0, 60);
     const title = section === "briefs" ? { bn: "সংক্ষেপে: ১০০ শব্দে খবর", en: "Briefs: the news in 100 words", hi: "संक्षेप में: 100 शब्दों में खबर" }[lang] : { bn: "সর্বশেষ খবর", en: "Latest news", hi: "ताज़ा खबरें" }[lang];
     const about = section === "briefs"
-      ? { bn: "দিনের প্রতিটি বড় খবর ১০০ শব্দে: কলকাতা, পশ্চিমবঙ্গ, ভারত আর বিশ্ব, এক নজরে", en: "Every big story of the day in 100 words: Kolkata, West Bengal, India and the world at a glance", hi: "दिन की हर बड़ी खबर 100 शब्दों में: कोलकाता, पश्चिम बंगाल, भारत और दुनिया एक नज़र में" }[lang]
-      : { bn: "এইমাত্র পাওয়া খবর, প্রতি মিনিটে: কলকাতা, পশ্চিমবঙ্গ, ভারত, প্রবাসী বাঙালি আর বিশ্বের সর্বশেষ খবর", en: "Breaking and latest news, minute by minute: Kolkata, West Bengal, India, Bengalis abroad and the world", hi: "ब्रेकिंग और ताज़ा खबरें, पल-पल: कोलकाता, पश्चिम बंगाल, भारत, प्रवासी बंगाली और दुनिया" }[lang];
+      ? { bn: `দিনের প্রতিটি বড় খবর ১০০ শব্দে: ${placeList("bn")}, এক নজরে`, en: `Every big story of the day in 100 words: ${placeList("en")} at a glance`, hi: `दिन की हर बड़ी खबर 100 शब्दों में: ${placeList("hi")}, एक नज़र में` }[lang]
+      : { bn: `এইমাত্র পাওয়া খবর, প্রতি মিনিটে: ${placeList("bn")}`, en: `Breaking and latest news, minute by minute: ${placeList("en")}`, hi: `ब्रेकिंग और ताज़ा खबरें, हर मिनट: ${placeList("hi")}` }[lang];
     return { title: `${title} · ${site}`, alternates: LANGS, description: clip(`${about}${STOP[lang]} ${stories[0]?.title || ""}`, 160),
       ld: [{ "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", url: o + prefixed(lang, `/${section}`), name: title, inLanguage: LOCALES[lang], isPartOf: { "@id": `${o}/#website` },
         mainEntity: { "@type": "ItemList", itemListElement: stories.slice(0, 30).map((s, i) => ({ "@type": "ListItem", position: i + 1, url: o + prefixed(lang, s.href), name: s.title })) } },

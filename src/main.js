@@ -1,7 +1,7 @@
 import "./style.css";
 import { mountTV } from "./tvplayer.js";
 import { brandMark, fullLogo, BRAND, taglineParts } from "./brand.js";
-import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC, TZ, zoned, tzLabel, on, pathOn, SITE_LANGS } from "./site/runtime.js";
+import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC, TZ, zoned, tzLabel, on, pathOn, SITE_LANGS, REGION } from "./site/runtime.js";
 import { WRITERS, writer, setGuestWriters } from "./writers.js";
 import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { lang, LOCALE, LANGUAGES, DEFAULT_LANG, stripLang, withLang, tr, ago, digits, loadLanguage, startTranslator, languageLinks } from "./i18n.js";
@@ -18,10 +18,9 @@ const DESK_SLUG = DESK_SLUGS;
 const deskOf = slug => DESKS.find(d => DESK_SLUG[d] === slug);
 const deskHref = d => `/desk/${DESK_SLUG[d] || FALLBACK_SLUG}`;
 const isWire = a => a?.kind === "rewrite" || a?.kind === "brief";
-// A story on a desk: its own desk; the Kolkata desk also carries every story whose headline is set
-// in Kolkata or around it, whatever desk it was filed on (a concert in the city, the derby).
-const KOLKATA_HEAD = new RegExp("kolkata|calcutta|howrah|salt ?lake|bidhannagar|new ?town|rajarhat|dum ?dum|behala|jadavpur|tollygunge|garia|kasba|sealdah|esplanade|park street|কলকাতা|কলিকাতা|হাওড়া|সল্টলেক|বিধাননগর|নিউ ?টাউন|রাজারহাট|দমদম|বেহালা|যাদবপুর|টালিগঞ্জ|গড়িয়া|কসবা|শিয়ালদহ|ধর্মতলা|পার্ক স্ট্রিট|कोलकाता|हावड़ा".normalize("NFC"), "i");
-const onDesk = (a, d) => a.category === d || (d === "Kolkata" && !!a && KOLKATA_HEAD.test(String(a.title || "").normalize("NFC")));
+// A story on a desk: its own desk; the city desk also carries every story whose headline is set
+// in the city or around it, whatever desk it was filed on (a concert in the city, the derby).
+const onDesk = (a, d) => a.category === d || (!!a && d === REGION.city?.category && REGION.inCity(a.title));
 const kindLabel = a => a?.kind === "brief" ? "Brief" : a?.kind === "rewrite" ? `${BRAND_EN.short} Wire` : "";
 
 /* ---------- Formatting ---------- */
@@ -438,8 +437,8 @@ function viewHome() {
   // The top-stories column keeps the desk's own stories (with photos); the carousel beside it
   // carries only live coverage and the wire (renderLeadCarousel).
   // প্রধান খবর: the desk's own stories of the last day first, then the wire's most important of the
-  // last six hours in the channel's order (West Bengal politics, Kolkata's, India's, then West
-  // Bengal, Kolkata, India, the world…), five in all. The swipe cards beside it never repeat them.
+  // last six hours in the channel's order (the region's politics, the city's, the country's, then
+  // the region, the city, the country, the world…), five in all. The swipe cards beside it never repeat them.
   const ageH = a => (Date.now() - (Date.parse(a.publishedAt) || 0)) / 3600e3;
   const side = [...all.filter(a => !isWire(a) && ageH(a) < 24).slice(0, 3),
     ...all.filter(a => isWire(a) && ageH(a) < 6).sort((x, y) => (x.pri ?? 10) - (y.pri ?? 10) || (Date.parse(y.publishedAt) || 0) - (Date.parse(x.publishedAt) || 0))].slice(0, 5);
@@ -547,7 +546,7 @@ function renderBriefBand() {
     <div class="brief-row">${briefs.map(b => `<a class="brief-card glass" href="${edHref(b)}"><span class="kicker">${esc(b.category)} · ${ago(b.publishedAt)}</span><b>${esc(b.title)}</b></a>`).join("")}</div>` : "";
 }
 /* ---------- Home on phones (the app) ----------
-   The breaking bar (from the Breaking desk), the day (date, বঙ্গাব্দ, Kolkata's weather, the time),
+   The breaking bar (from the Breaking desk), the day (date, বঙ্গাব্দ, the city's weather, the time),
    the TV channel with what is on now and next, the desks as story bubbles, the Shorts row, the
    desk's own top stories, "At a glance" (five headlines), live coverage, each desk in its colour,
    the most read, the poll of the day and the e-paper. Wire rewrites and briefs stay text only. */
@@ -558,16 +557,22 @@ const byNew = l => l.sort((x, y) => (Date.parse(y.publishedAt) || 0) - (Date.par
 const deskStories = d => byNew(stories().filter(a => onDesk(a, d))).filter(a => Date.now() - (Date.parse(a.publishedAt) || 0) < 48 * 3600e3).slice(0, 8);
 const DESK_ICON = (() => {
   const g = d => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  return {
-    Kolkata: g('<path d="M2 20h20M4 20V10M20 20V10M4 10c4-5 12-5 16 0M8 20v-6M12 20v-7M16 20v-6"/>'),
-    "West Bengal": g('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
-    India: g('<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>'),
-    "Probashi Bangali": g('<path d="M2 16l20-8-6 12-3-5-5-1z"/><path d="M13 15l9-7"/>'),
-    World: g('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
-    Entertainment: g('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/>'),
-    Sports: g('<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 7V3M16 10l4-1M14.5 14.5l2.5 3.5M9.5 14.5L7 18M8 10L4 9"/>'),
-    Lifestyle: g('<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l8-8"/>')
+  // A place desk's icon by its level; a subject desk's by its beat.
+  const LEVEL = {
+    city: g('<path d="M2 20h20M4 20V10M20 20V10M4 10c4-5 12-5 16 0M8 20v-6M12 20v-7M16 20v-6"/>'),
+    region: g('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+    country: g('<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>'),
+    diaspora: g('<path d="M2 16l20-8-6 12-3-5-5-1z"/><path d="M13 15l9-7"/>'),
+    world: g('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>')
   };
+  const BEAT = {
+    entertainment: g('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/>'),
+    sports: g('<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/><path d="M12 7V3M16 10l4-1M14.5 14.5l2.5 3.5M9.5 14.5L7 18M8 10L4 9"/>'),
+    lifestyle: g('<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19l8-8"/>'),
+    business: g('<path d="M3 20h18M6 16v-5M11 16V8M16 16v-7M20 6l-5 4-4-3-6 5"/>')
+  };
+  BEAT.sport = BEAT.sports;
+  return Object.fromEntries(DESK_LIST.map(d => [d.category, (d.kind === "subject" ? BEAT[d.beat] : LEVEL[d.level]) || LEVEL.world]));
 })();
 const seenBub = () => new Set(store.get("rw-seen-bub", []));
 const ICON_PLAY = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>`;
@@ -716,12 +721,12 @@ function mastLive() {
 
 function phToday() {
   const host = $("#phToday"); if (!host) return;
-  // One sleek line: the day, the Bengali date (without the year), Kolkata's weather and the time.
+  // One sleek line: the day, the Bengali date (without the year), the city's weather and the time.
   const x = state.homeX || {}, now = new Date();
   const day = now.toLocaleDateString(LOCALE, { ...ZONE, weekday: "short", day: "numeric", month: "short" });
   const bng = String(x.bangabda || "").split(" ").slice(0, 2).join(" ");
   const I = d => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  host.innerHTML = `<span class="pt">${I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${esc(day)}</b></span>${bng ? `<span class="pt" data-no-tr>${esc(bng)}</span>` : ""}${x.weather ? `<span class="pt">${I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>')}<span>Kolkata</span>&nbsp;<span data-no-tr>${digits(x.weather.temp)}°</span></span>` : ""}<span class="pt pt-clock">${I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}<b data-no-tr>${digits(clock(now.toISOString()))}</b></span>`;
+  host.innerHTML = `<span class="pt">${I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${esc(day)}</b></span>${bng ? `<span class="pt" data-no-tr>${esc(bng)}</span>` : ""}${x.weather ? `<span class="pt">${I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>')}<span>${esc(REGION.weather[0]?.[lang] || REGION.weather[0]?.en || "")}</span>&nbsp;<span data-no-tr>${digits(x.weather.temp)}°</span></span>` : ""}<span class="pt pt-clock">${I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}<b data-no-tr>${digits(clock(now.toISOString()))}</b></span>`;
 }
 // What the TV channel has on: the channel's fixed item (bulletin, HEADLINES, a segment) when one is
 // on, else what the player shows; and the next item with its time.
@@ -1299,7 +1304,7 @@ async function toggleFollow(name) {
 async function viewMy() {
   document.title = `${tr(`My ${BRAND_EN.short}`)} · ${tr(`${BRAND_EN.name}`)}`;
   if (!state.user) {
-    $("#view").innerHTML = `<div class="wrap"><section class="join-panel my-invite"><div class="join-copy"><span class="join-eyebrow"><span class="pulse"></span>My ${BRAND_EN.short}</span><h2>Your own front page.</h2><p class="join-lede">Follow the desks and topics you care about, from Kolkata to the world, and keep your saved stories on every device. Free for members.</p><div class="join-actions"><button class="btn btn-red" type="button" data-action="join">Create a free account</button><button class="btn btn-ghost" type="button" data-action="signin">Sign in</button></div></div></section></div>`;
+    $("#view").innerHTML = `<div class="wrap"><section class="join-panel my-invite"><div class="join-copy"><span class="join-eyebrow"><span class="pulse"></span>My ${BRAND_EN.short}</span><h2>Your own front page.</h2><p class="join-lede">Follow the desks and topics you care about, from your city to the world, and keep your saved stories on every device. Free for members.</p><div class="join-actions"><button class="btn btn-red" type="button" data-action="join">Create a free account</button><button class="btn btn-ghost" type="button" data-action="signin">Sign in</button></div></div></section></div>`;
     return;
   }
   const followed = state.topics || [], fl = new Set(followed.map(x => x.toLowerCase()));

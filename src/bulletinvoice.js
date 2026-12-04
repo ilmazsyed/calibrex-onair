@@ -8,7 +8,7 @@
 // change the voices and the pace.
 import { noDots } from "./sentences.js";
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
-import { BRAND_BN } from "./site/runtime.js";
+import { BRAND_BN, REGION } from "./site/runtime.js";
 
 const VOICE = { f: "bn-IN-Chirp3-HD-Despina", m: "bn-IN-Chirp3-HD-Sadachbia" };   // smooth; lively
 export const DEFAULT_TV_VOICE = VOICE, DEFAULT_TV_RATE = 1.22;
@@ -85,9 +85,9 @@ export async function voiceRoute(env, key) {
 // the newsreader's voice and kept (a few hundred characters in all), played over each segment's
 // title card and the weather and market updates (src/engine.js).
 export const LINKS = {
-  "seg:kolkata10": `আপনি দেখছেন ${BRAND_BN.name}। এবার কলকাতা দশ, শহর ও রাজ্যের দশ খবর।`,
+  "seg:home10": `আপনি দেখছেন ${BRAND_BN.name}। এবার ${REGION.homeName("bn") || "শহর ও রাজ্য"} দশ, শহর ও রাজ্যের দশ খবর।`,
   "seg:city": "শহরের খবরে এবার আবহাওয়া আর যাতায়াতের হালহকিকত।",
-  "seg:bangladesh": "এবার চোখ রাখা যাক পড়শি দেশ বাংলাদেশে।",
+  "seg:near": `এবার চোখ রাখা যাক পড়শি দেশের খবরে: ${REGION.nearName("bn")}।`,
   "seg:world": "এক মিনিটে দেখে নিন দুনিয়ার বড় খবর।",
   "seg:numbers": "সংখ্যায় আজ। দিনের খবর, অঙ্কের হিসেবে।",
   "seg:sports": `আপনি দেখছেন ${BRAND_BN.name}। এবার খেলার খবর।`,

@@ -58,7 +58,7 @@ import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAd
 import { marketBrief } from "./markets.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
-import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, BRAND_BN } from "./site/runtime.js";
+import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, BRAND_BN, localeOf } from "./site/runtime.js";
 const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
 import { handleControlRoom, control as ctlCommand } from "./controlroom.js";
 import { serveClip, clipHousekeeping } from "./clips.js";
@@ -70,7 +70,7 @@ import { handleHeads, prepareHeadVoices, headVoiceAgain } from "./headlines.js";
 import { handleLrd, asrunPost, upNext } from "./liverundown.js";
 import { applyVoice, handleVoice } from "./voicelab.js";
 import { handleStudio } from "./studioapi.js";
-import { handleExtras, tvExtras, weather as kolkataWeather, weatherBrief } from "./extras.js";
+import { handleExtras, tvExtras, weather as homeWeather, weatherBrief } from "./extras.js";
 import { rundownHousekeeping, rundownCues } from "./rundown.js";
 export { TvControl } from "./control.js";
 import { shortsList } from "./tvchannel.js";
@@ -1316,7 +1316,7 @@ async function api(request, env, ctx) {
     return json(await avoPlayed(env, b, outputOk), 200, { "cache-control": "no-store" });
   }
   // ---- The phone home page's live bits (src/main.js, viewHomePhone): the breaking from the
-  // Breaking desk (45 minutes), the Bengali date and Kolkata's weather, the open poll, the five
+  // Breaking desk (45 minutes), the Bengali date and the home city's weather, the open poll, the five
   // most-read stories of the last day, what the TV channel has on now and next, and the e-paper.
   if (url.pathname === "/api/home" && request.method === "GET") {
     const since = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
@@ -1324,11 +1324,10 @@ async function api(request, env, ctx) {
       tvSettings(env, "h").catch(() => null), tvExtras(env).catch(() => null), deskSettings(env, "tv:breaklog", []),
       env.DB.prepare("SELECT v.slug, SUM(v.views) AS n FROM story_views v JOIN articles a ON a.slug=v.slug AND a.status='published' WHERE v.day>=? GROUP BY v.slug ORDER BY n DESC LIMIT 5").bind(since(1)).all().then(r => r.results).catch(() => []),
       env.DB.prepare("SELECT id, day, slot, pages, updated_at FROM epaper_editions WHERE status='published' ORDER BY published_at DESC LIMIT 1").first().catch(() => null),
-      kolkataWeather(env).catch(() => null), weatherBrief(env).catch(() => null)
+      homeWeather(env).catch(() => null), weatherBrief(env).catch(() => null)
     ]);
-    // (the header's live counter: Kolkata first, then the rest of Bengal and the big cities)
-    const WXS = ["Kolkata", "Darjeeling", "Howrah", "Medinipur", "Murshidabad", "Delhi", "Mumbai", "Bengaluru", "Guwahati", "Chennai"];
-    const wxs = WXS.map(n => (brief?.places || []).find(p => p.en === n)).filter(Boolean).map(p => ({ en: p.en, bn: p.bn, t: p.temp, k: p.kind, ken: p.kindEn, kbn: p.kindBn }));
+    // (the header's live counter: the site's weather places in order, its own city first, ten at most)
+    const wxs = (brief?.places || []).slice(0, 10).map(p => ({ en: p.en, bn: p.bn, t: p.temp, k: p.kind, ken: p.kindEn, kbn: p.kindBn }));
     const last = (log || []).find(x => x.act === "breaking" || x.act === "clear");
     const breaking = last?.act === "breaking" && Date.now() - Date.parse(last.at) < 45 * 60e3 ? { text: (last.lines || [])[0] || String(last.text || "").split(" · ")[0], at: last.at } : null;
     const tv = hs?.on ? await upNext(env, "h", hs).catch(() => null) : null;
@@ -1911,7 +1910,7 @@ async function api(request, env, ctx) {
     const id=randomId();
     await env.DB.prepare("INSERT INTO events (id,title,description,event_type,starts_at,access,status,created_by) VALUES (?,?,?,?,?,?,?,?)").bind(id,title,String(b.description||"").slice(0,3000),String(b.eventType||"Briefing").slice(0,40),new Date(starts).toISOString(),["public","member","premium"].includes(b.access)?b.access:"public","published",user.id).run();
     if (wantsAlert(b.notify)) {
-      const when = new Date(starts).toLocaleString("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+      const when = new Date(starts).toLocaleString(localeOf("en"), { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
       await createAlert(env, ctx, { title: `New ${String(b.eventType || "briefing").toLowerCase()}: ${title}`.slice(0, 140), body: `${when} ${tzLabel()}. Add it to your calendar on ${BRAND_EN.short}.`, url: "/events", userId: user.id });
     }
     return json({ok:true,id},201,{"cache-control":"no-store"});

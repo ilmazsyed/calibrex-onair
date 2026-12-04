@@ -1,11 +1,11 @@
-// The e-paper: two editions a day, the morning one at 7:00 and the evening one at 17:00 (India
-// time), in Bengali (free for all), English and Hindi (for signed-in readers).
+// The e-paper: two editions a day, the morning one at 7:00 and the evening one at 17:00 (the
+// site's time), in Bengali (free for all), English and Hindi (for signed-in readers).
 //
 // Each edition is built on its own as a draft four hours before its deadline (45 minutes before
 // the edition) from the stories the desks sent to the newsprint (Breaking, AVO, Wire and article
 // desks: the pool) and the day's published stories, by weight and desk, page by page: the front
-// page (a lead with its pictures or video, and seven more), Kolkata, West Bengal, India, the
-// world, sports, entertainment and lifestyle, and the horoscope. Until the editor touches it the
+// page (a lead with its pictures or video, and seven more), the city, the region and the country
+// (named after the site's desks), the world, sports, entertainment and lifestyle, and the horoscope. Until the editor touches it the
 // draft is rebuilt every 20 minutes with what is new; the editor chooses the lead, moves and
 // orders stories and their pictures, and approves it. The owner and the people they choose are
 // reminded from four hours before the deadline (every 30 minutes, every 10 in the last hour)
@@ -18,7 +18,7 @@ import { sendPush } from "./push.js";
 import { ownerPush, ownerTelegram } from "./ownerbrief.js";
 import { writer, DEFAULT_WRITER } from "./writers.js";
 import { bangabda, weather } from "./extras.js";
-import { BRAND_EN, siteCity, zoned, fromZoned, SITE_HOST } from "./site/runtime.js";
+import { BRAND_EN, siteCity, zoned, fromZoned, SITE_HOST, REGION, DESK_LIST, SITE_LANGS } from "./site/runtime.js";
 
 const DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
 export const SLOTS = { morning: 7, evening: 17 };
@@ -34,17 +34,23 @@ const htmlText = h => cleanBody(String(h || "").replace(/<\/(p|h\d|li|blockquote
 const J = (t, d) => { try { return JSON.parse(t || ""); } catch { return d; } };
 
 // The pages, in order: each takes the desks named (the front page takes the best of all).
+// The city, region and country pages are named after the site's own desks (src/site/region.js);
+// a page whose level the site has no desk for is left out.
+const T = (k, fb) => ({ bn: REGION.keyName(k, "bn") || fb.bn, en: REGION.keyName(k, "en") || fb.en, hi: REGION.keyName(k, "hi") || fb.hi });
 export const PAGES = [
   { key: "front", title: { bn: "প্রথম পাতা", en: "Front Page", hi: "मुख्य पृष्ठ" } },
-  { key: "kolkata", keys: ["kolkata"], title: { bn: "কলকাতা", en: "Kolkata", hi: "कोलकाता" } },
-  { key: "bengal", keys: ["bengal"], title: { bn: "পশ্চিমবঙ্গ", en: "West Bengal", hi: "पश्चिम बंगाल" } },
-  { key: "india", keys: ["india", "other", "business"], title: { bn: "দেশ", en: "India", hi: "देश" } },
-  { key: "world", keys: ["world", "bangladesh"], title: { bn: "বিদেশ", en: "World", hi: "विदेश" } },
+  ...(REGION.city ? [{ key: "city", keys: ["city"], title: T("city", {}) }] : []),
+  ...(REGION.home ? [{ key: "region", keys: ["region"], title: T("region", {}) }] : []),
+  { key: "country", keys: ["country", "other", "business", ...(REGION.city ? [] : ["city"]), ...(REGION.home ? [] : ["region"])], title: REGION.country ? T("country", {}) : { bn: "দেশ", en: "The Country", hi: "देश" } },
+  { key: "world", keys: ["world", "near"], title: { bn: "বিদেশ", en: "World", hi: "विदेश" } },
   { key: "sports", keys: ["sports"], title: { bn: "খেলা", en: "Sports", hi: "खेल" } },
   { key: "life", keys: ["entertainment", "lifestyle"], title: { bn: "বিনোদন ও জীবনধারা", en: "Entertainment & Life", hi: "मनोरंजन और जीवन" } },
   { key: "stars", title: { bn: "রাশিফল", en: "Horoscope", hi: "राशिफल" } }
 ];
-const pageOf = (desk, text) => { const c = String(desk || "").toLowerCase(); if (c === "entertainment" || c === "lifestyle") return "life"; const k = deskKey(desk, text); return PAGES.find(p => (p.keys || []).includes(k))?.key || "india"; };
+// Page keys stored before the pages were named from the site.
+const OLD_PAGE = { kolkata: "city", bengal: "region", india: "country" };
+export const pageKey = k => OLD_PAGE[k] || k;
+const pageOf = (desk, text) => { const beat = DESK_LIST.find(d => d.category === desk)?.beat; if (beat === "entertainment" || beat === "lifestyle") return "life"; const k = deskKey(desk, text); return PAGES.find(p => (p.keys || []).includes(k))?.key || "country"; };
 export const SIGNS = ["মেষ", "বৃষ", "মিথুন", "কর্কট", "সিংহ", "কন্যা", "তুলা", "বৃশ্চিক", "ধনু", "মকর", "কুম্ভ", "মীন"];
 
 /* ---------- settings: who is reminded ---------- */
@@ -136,7 +142,7 @@ async function localise(env, pages, lang) {
   }
   const want = [];
   for (const p of out) {
-    p.title = PAGES.find(x => x.key === p.key)?.title[lang] || p.title;
+    p.key = pageKey(p.key); p.title = PAGES.find(x => x.key === p.key)?.title[lang] || p.title;
     for (const x of p.items) { const t = x.ref.startsWith("a:") && !x.edited ? tr.get(x.ref.slice(2)) : null; if (t?.title) { x.title = t.title; x.dek = t.dek || x.dek; } else want.push(x); }
   }
   // (what has no translation yet: machine-translated now, from Bengali)
@@ -242,7 +248,7 @@ export async function readerEdition(env, { day, slot, lang = "bn" } = {}) {
   pages.forEach(p => p.items.forEach(x => { if (upd.has(x.ref)) x.updated = true; delete x.pri; }));
   const { results: list } = await env.DB.prepare("SELECT id, day, slot FROM epaper_editions WHERE status='published' ORDER BY published_at DESC LIMIT 30").all();
   const at = editionAt(row.day, row.slot), wx = await weather(env).catch(() => null);
-  return { id: row.id, day: row.day, slot: row.slot, lang, name: SLOT_NAME[row.slot][lang], publishedAt: row.published_at, at: new Date(at).toISOString(), bangabda: bangabda(at).text, weather: wx ? { temp: wx.temp, text: wx.text } : null, pages, horoscope: hz[lang] || hz.bn || [], editions: list };
+  return { id: row.id, day: row.day, slot: row.slot, lang, name: SLOT_NAME[row.slot][lang], publishedAt: row.published_at, at: new Date(at).toISOString(), bangabda: SITE_LANGS.includes("bn") ? bangabda(at).text : "", weather: wx ? { temp: wx.temp, text: wx.text } : null, pages, horoscope: hz[lang] || hz.bn || [], editions: list };
 }
 
 /* ---------- the control room (the Newsprint desk) ---------- */
@@ -331,7 +337,7 @@ export async function handleNewsprint(request, env, url, user, { json, err, audi
   if (!row) return err("Not found.", 404);
   if (!parts[1] && m === "PUT") {
     const out = row.status === "published";
-    const pages = (Array.isArray(b.pages) ? b.pages : []).filter(p => PAGES.some(x => x.key === p.key)).map(p => ({ key: p.key, title: PAGES.find(x => x.key === p.key).title[LG], items: (p.items || []).slice(0, 12).map(SAFE_ITEM).filter(x => x.ref && x.title) }));
+    const pages = (Array.isArray(b.pages) ? b.pages : []).map(p => ({ ...p, key: pageKey(p?.key) })).filter(p => PAGES.some(x => x.key === p.key)).map(p => ({ key: p.key, title: PAGES.find(x => x.key === p.key).title[LG], items: (p.items || []).slice(0, 12).map(SAFE_ITEM).filter(x => x.ref && x.title) }));
     if (!pages.length || !pages[0].items.length) return err("The front page needs at least its lead story.");
     const langs = J(row.langs, {}), own = J(row.lang_edits, {});
     // (a printed paper: the readers' pages are made again from these at once, with their text)

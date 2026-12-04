@@ -12,7 +12,8 @@ import { DESK_CATEGORIES, FIRST_DESK, TZ, BRAND_BN } from "./site/runtime.js";
 import { lightenVideo } from "./lightclip.js";
 import { libraryPicker } from "./libpick.js";
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within, ago } from "./deskgroups.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, REGION as REG } from "./site/runtime.js";
+import { DK_KEYS, AVO_REGIONS, normRegion, normDk } from "./site/region.js";
 // A clip or a YouTube video from the Content Library (its 36 hours, and what is kept).
 const pickLib = use => libraryPicker({ title: "Pick from the Content Library", types: ["clip", "video"], onPick: x => { use({ url: x.url, duration: x.dur || 0 }); toast("Added. Save the story to put it on air."); } });
 
@@ -21,9 +22,11 @@ const secsOf = v => { const p = String(v || "").trim().split(":").map(Number); i
 const mmss = n => n ? `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}` : "";
 // An AVO story's length on air: its reading, then its bytes (with the wipe before each).
 export const avoDur = x => Math.ceil((x.secs > 0 ? Math.max(8, x.secs + 2) : 20) + 4 + (x.bytes || []).reduce((n, b) => n + 1.2 + (Number(b.secs) || 30) + 4, 0));
-const REGION = { bengal: "Bengal & Kolkata", india: "India", neighbours: "Bangladesh, USA, China, Russia, South Asia", world: "World" };
+// The regions and desk keys, named from the site's own desks (src/site/region.js).
+const homeOf = () => [REG.city, REG.home].filter(Boolean).map(d => d.name.en).join(" & ") || "Home";
+const REGION = Object.fromEntries(AVO_REGIONS.filter(k => k !== "near" || REG.near).map(k => [k, k === "home" ? homeOf() : REG.keyName(k, "en")]));
 const DESKS = { ...Object.fromEntries(DESK_CATEGORIES.map(d => [d, d])), Breaking: "Breaking" };
-const DK = { kolkata: "Kolkata", bengal: "Bengal", india: "India", bangladesh: "Bangladesh", world: "World", sports: "Sports", business: "Business", other: "Other" };
+const DK = Object.fromEntries(DK_KEYS.filter(k => k !== "near" || REG.near).map(k => [k, REG.keyName(k, "en")]));
 const WT = { heavy: "Heavy", mid: "Medium", light: "Light" };
 const ORIGIN = { auto: "Wire", manual: "Desk", breaking: "Breaking", edited: "Wire · edited", sent: "Sent" };
 const MAX = 450, MAX_EDIT = 650;   // (about 30 and 45 seconds: an AVO's own pictures never run past 45 seconds)
@@ -153,7 +156,7 @@ function drawForm() {
   F.innerHTML = `<h2>${e ? "Edit AVO story" : "New AVO story"}</h2>${e ? `<p class="muted" style="margin:0">Saved changes are voiced and pictured again within a minute, and the story goes back on air (in rotation for six hours or four airings from now).${e.origin !== "manual" ? " From then on it is read as written here, not from its report." : ""}</p>` : ""}
     <label>Headline (Bengali, shown in the NEWS UPDATE strip)<input id="fTitle" maxlength="200" data-no-tr value="${esc(e?.title || "")}"></label>
     <label>Brief to be read (the newsreader reads it; up to ${MAXF} characters, about ${MAXF > MAX ? 60 : 30} seconds)<textarea id="fBrief" rows="6" maxlength="${MAXF}" data-no-tr>${esc(e ? e.lines.join(" ") : "")}</textarea><small class="muted" id="fCount"></small></label>
-    <div class="row"><label style="flex:1">Region<select id="fRegion">${Object.entries(REGION).map(([k, n]) => `<option value="${k}" ${(e?.region || "bengal") === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    <div class="row"><label style="flex:1">Region<select id="fRegion">${Object.entries(REGION).map(([k, n]) => `<option value="${k}" ${normRegion(e?.region) === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
     <label style="flex:1">Desk<select id="fDesk">${Object.entries(DESKS).map(([k, n]) => `<option value="${k}" ${(e?.desk || FIRST_DESK) === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
     <div><b>Pictures</b> <small class="muted">(four or more look best; each shows full screen for a few seconds)</small>
       <div class="ad-pics">${S.images.map((x, i) => `<div class="ad-pic"><img src="${esc(x.url)}" alt=""><input data-credit="${i}" placeholder="Credit (e.g. ${BRAND_EN.short} / photographer)" value="${esc(x.credit || "")}" data-no-tr><div class="row"><button class="btn sm" data-left="${i}" ${i ? "" : "disabled"}>◀</button><button class="btn sm" data-right="${i}" ${i < S.images.length - 1 ? "" : "disabled"}>▶</button><button class="btn sm red" data-rm="${i}">Remove</button></div></div>`).join("")}</div>

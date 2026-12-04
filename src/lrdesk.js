@@ -12,6 +12,7 @@
 import "./tv.css";
 import { shell, api, toast, fail, esc, $, $$, istDay, printDoc } from "./crshell.js";
 import { digits } from "./i18n.js";
+import { SEG_NAMES } from "./segments.js";
 import { libraryItems } from "./libpick.js";
 import { BRAND_EN, zoned, tzLabel } from "./site/runtime.js";
 
@@ -19,7 +20,7 @@ const S = { ch: "h", day: istDay(), d: null, avo: [], videos: [], heads: [], ope
 const DAY = 864e5;
 const hm = t => { const d = zoned(t); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const hms = v => { const t = Date.parse(v); return t ? zoned(t).toISOString().slice(11, 19) : ""; };
-const SEGS = { city: "শহরের খবর", kolkata10: "কলকাতা ১০", bangladesh: "বাংলাদেশ ডেস্ক", world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", entertainment: "বিনোদনের খবর", lifestyle: "জীবনধারা" };
+const SEGS = SEG_NAMES;
 const KIND = { bulletin: ["BULLETIN", "red"], heads: ["HEADLINES", "red"], segment: ["SEGMENT", "amber"], avo: ["AVO", "green"], video: ["VIDEO", ""], seg: ["SEGMENT", "amber"], card: ["HEADLINE CARD", "red"] };
 const KINDS = [["avo", "AVO story"], ["card", "Headline card"], ["video", "Video"], ["seg", "Segment"]];
 const dayStart = day => Date.parse(`${day}T00:00:00+05:30`);

@@ -1,5 +1,5 @@
 // The share card's page (1200×630), drawn as HTML and photographed by src/ogcard.js.
-import { SITE, pick, DESK_LIST, SHADES, BRAND_EN, BADGE_SRC, PROMO_SRC, BRAND_BN, BRAND_HI, SITE_HOST, siteTagline, TZ } from "./site/runtime.js";
+import { SITE, pick, DESK_LIST, SHADES, BRAND_EN, BADGE_SRC, PROMO_SRC, BRAND_BN, BRAND_HI, SITE_HOST, siteTagline, TZ, localeOf } from "./site/runtime.js";
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 // Each desk's names (Bengali, English, Hindi) and its two tones (deep, bright), from the site.
@@ -15,7 +15,7 @@ export const CARD_PATH = slug => `/og/${encodeURIComponent(slug)}.jpg`;
 
 function dateLine(iso, lang) {
   try {
-    const s = new Date(iso || Date.now()).toLocaleDateString({ bn: "bn-IN", en: "en-IN", hi: "hi-IN" }[lang] || "bn-IN", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+    const s = new Date(iso || Date.now()).toLocaleDateString(localeOf(lang || "bn"), { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
     return lang === "bn" ? bnDigits(s) : s;
   } catch { return ""; }
 }
@@ -23,7 +23,7 @@ function dateLine(iso, lang) {
 // The card page: the browser photographs this at 1200×630.
 export function cardHTML(a) {
   const lang = LI[a.lang] !== undefined ? a.lang : "bn", li = LI[lang];
-  const d = DESK[a.category] || DESK.Kolkata, photo = a.image || "";
+  const d = DESK[a.category] || Object.values(DESK)[0], photo = a.image || "";
   const title = String(a.title || ""), len = [...title].length;
   const size = len < 36 ? 76 : len < 60 ? 64 : len < 90 ? 54 : 46;
   const kind = (KIND[a.kind] || KIND.article)[li];
@@ -64,15 +64,15 @@ ${photo ? `<img class="bg" src="${esc(photo)}" alt="">` : `<div class="rays"></d
 <div class="shade"></div><i class="sl s1"></i><i class="sl s2"></i>
 <div class="top"><span class="logo"><img src="${BADGE_SRC}" alt=""></span><span class="kind"><i></i>${esc(kind)}</span><span class="desk">${esc(d[li])}</span></div>
 <div class="main">${photo ? `<span class="tag">${esc(d[li])}</span>` : ""}<h1>${esc(title)}</h1></div>
-<div class="bar"><b>${esc(BRAND[li])}</b><span>${esc(dateLine(a.publishedAt, lang))}</span><em>LIVE · 24×7</em></div>
+<div class="bar"><b>${esc(BRAND[li])}</b><span>${esc(dateLine(a.publishedAt, lang))}</span><em>LIVE</em></div>
 </div></body></html>`;
 }
 
 
-// The site's own share card (src/ogcard.js renderSiteCard): the TV channel live, 24×7, as the hero:
+// The site's own share card (src/ogcard.js renderSiteCard): the TV channel live, as the hero:
 // a TV screen showing the channel now (the newest story's checked photo, or the studio), with
 // the channel's own graphics on it (the logo bug, LIVE and the time, the lower third with the top
-// headline, the ticker with the next ones), and beside it the full logo, "২৪×৭ লাইভ টিভি", the
+// headline, the ticker with the next ones), and beside it the full logo, "লাইভ টিভি", the
 // tagline and the address. Redrawn through the day, so a shared link always shows what is on.
 export function siteCardHTML({ photo = PROMO_SRC, headlines = [], at = Date.now() } = {}) {
   const h0 = headlines[0] || `${BRAND_BN.name}: ${COVER.join(", ")}`, rest = headlines.slice(1, 3);
@@ -129,7 +129,7 @@ html,body{width:1200px;height:630px;overflow:hidden;background:#140304}
 <div class="tk"><b>শিরোনাম</b>${(rest.length ? rest : [COVER.join(" · ")]).map(t => `<span>${esc(t)}</span>`).join("")}</div>
 </div></div><i class="stand"></i>
 <div class="side"><span class="logo"><img src="${BADGE_SRC}" alt=""></span>
-<div class="big"><small>LIVE TV</small>২৪×৭ খবর</div>
+<div class="big"><small>LIVE TV</small>সরাসরি খবর</div>
 <div class="sub">${esc(COVER.join(", "))}: সারাদিন, সারারাত</div>
 <div class="tag">${siteTagline("bn")}</div>
 <div class="cta"><i></i>এখনই দেখুন <small>${SITE_HOST}</small></div></div>

@@ -20,7 +20,7 @@ async function draw() {
 const VIEWS = {
   async polls(el) {
     const { polls } = await api("/api/admin/polls");
-    el.innerHTML = `<div class="panel"><h2>New poll</h2><form id="pf" class="stack"><input name="q" placeholder="Question (Bengali), e.g. কলকাতায় মেট্রোর ভাড়া বাড়ানো কি ঠিক?" required data-no-tr>
+    el.innerHTML = `<div class="panel"><h2>New poll</h2><form id="pf" class="stack"><input name="q" placeholder="Question (Bengali), e.g. বাসের ভাড়া বাড়ানো কি ঠিক?" required data-no-tr>
       <div class="grid3">${[1, 2, 3, 4, 5].map(i => `<input name="o${i}" placeholder="Answer ${i}${i > 2 ? " (optional)" : ""}" ${i <= 2 ? "required" : ""} data-no-tr>`).join("")}</div><button class="btn green">Open the poll</button>
       <p class="muted" style="font-size:12px">Viewers vote in the app (one vote per device a day; no personal data is kept). On screen it always says it is not a scientific survey.</p></form></div>
       <div class="stack">${polls.map(p => { const total = (p.counts || []).reduce((a, b) => a + b, 0);

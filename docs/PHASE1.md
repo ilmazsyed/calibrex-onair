@@ -56,31 +56,40 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
 - **Bylines**: the news desk and wire desk (`news-desk`, `wire-desk`) take their names, city,
   coverage and links from the site.
 
+- **The region** (`src/site/region.js`): the city, region and country desks (by their `level`),
+  the neighbours the site follows (`region.near`), the words that mark a political story (desks'
+  `politics` and `region.politics`), the weather places (`region.weather`) and the TV map's places
+  (`region.places`, the desk presets' own, the world's) all come from the site. The running order
+  (desk keys city, region, country, near, world), the bulletins' order, the segments (the home
+  desks' ten, the neighbours' desk), the AVO desk's regions and quotas, the e-paper's pages, the
+  headline sets, the weather boards, the share cards, the Editorial Charter's subjects, the page
+  titles and the phone's desk icons read it. Keys stored before (kolkata, bengal, kolkata10…) are
+  still read. The Bengal pack (its neighbours, weather places and charter seeds) is
+  `docs/region-packs/bengal.json`, for a Bengal site's configuration.
+- **"24×7"** is gone; the share cards and the channel ID use the site's tagline and city.
+- **Dates and numbers** use the site's country (`localeOf`: en-NG, bn-IN…), not India's.
+- **The Bengali calendar** (বঙ্গাব্দ) shows only on a site that publishes in Bengali.
+- **The Editorial Charter** starts neutral; a site seeds its facts and corrections in
+  `site.charter`.
+
 Checked: the app builds; the Worker bundles with exactly one site slot; the demo site and a test
 customer ("Lagos Live": green palette, other fonts, English only, its own desks) both render with
 no Rashtrix or Raisina Wire text on the home, desk, about, legal, watch and e-paper pages.
 
 ## Left to do
 
-The brand guard's baseline is empty: no Rashtrix or Raisina Wire mark is left, and any that comes
-back fails the build. What is left is the **Bengal region** written into the code, which a
-customer elsewhere must not see:
+The brand guard's baseline is empty, and a test fails the build if Kolkata, West Bengal, Probashi
+or "24×7" comes back into the engine's code. Left:
 
-1. **Bengal desks and places in code**: Kolkata, West Bengal, Probashi Bangali and their Bengali
-   names in `src/seo.js`, `src/avo.js`, `src/engine.js`, `src/labels.js`, `src/segments.js`,
-   `src/epaper.js`, `src/epaperview.js`, `src/charter.js`, `src/headlines.js`, `src/main.js`,
-   `src/extras.js`, `admin.js` and the TV desks (headings, bulletin order, page names, weather
-   places, e-paper pages). They must come from the site's desks and region.
-2. **"24×7"** in the share card, page titles and the e-paper: a Rashtrix phrase; it should be the
-   site's own tagline or nothing.
-3. **On-air language**: the TV's on-air words, the owner's Desk Brief and the e-paper are written
+1. **On-air language**: the TV's on-air words, the owner's Desk Brief and the e-paper are written
    in Bengali; they must follow the site's languages. The wire desk writes Bengali, English and
    Hindi in one call; it must write the site's languages.
-4. **Bengali calendar**: shown only on sites with Bengali.
-5. **Feature switches, the rest**: buttons for switched-off desks inside the producer and PCR,
+2. **Feature switches, the rest**: buttons for switched-off desks inside the producer and PCR,
    Overview panels about them, and links inside control-room screens.
-6. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
-7. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
+3. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
+4. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
+   elsewhere it shows countries.
+5. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
    Markets, editions): port as switchable features where customers want them.
-8. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
+6. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
    into its site configuration and its own storage when it moves onto OnAir (Phase 5).

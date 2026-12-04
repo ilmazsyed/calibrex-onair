@@ -21,7 +21,7 @@ async function siteData(env) {
   const since = new Date(Date.now() - 6 * 3600e3).toISOString();
   const { results } = await env.DB.prepare("SELECT id, title, dek, category, published_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL AND published_at>=? AND published_at<=? ORDER BY published_at DESC LIMIT 40")
     .bind(since, new Date().toISOString()).all().catch(() => ({ results: [] }));
-  // The top headlines in the channel's order (West Bengal politics first), newest first within it.
+  // The top headlines in the channel's order (the region's politics first), newest first within it.
   const top = results.map(r => ({ id: r.id, t: r.title, p: bulletinRank(r.category, `${r.title} ${r.dek || ""}`), at: r.published_at }))
     .sort((a, b) => a.p - b.p || String(b.at).localeCompare(String(a.at))).slice(0, 3);
   // On the screen: the top headline's OWN checked photo (its AVO story's, else its bulletin

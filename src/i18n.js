@@ -5,11 +5,11 @@
 // (src/i18n/bn.js, src/i18n/hi.js). Stories come in their own language from the server.
 
 export const LANGUAGES = {
-  bn: { name: "বাংলা", short: "বাং", locale: "bn-IN" },
-  en: { name: "English", short: "EN", locale: "en-IN" },
-  hi: { name: "हिन्दी", short: "हिं", locale: "hi-IN" }
+  bn: { name: "বাংলা", short: "বাং", locale: localeOf("bn") },
+  en: { name: "English", short: "EN", locale: localeOf("en") },
+  hi: { name: "हिन्दी", short: "हिं", locale: localeOf("hi") }
 };
-import { SITE, pick, DEFAULT_LANG, SITE_LANGS, DESK_LIST, brandWords, BRAND_EN, fillBrand, brandPattern, TZ } from "./site/runtime.js";
+import { SITE, pick, DEFAULT_LANG, SITE_LANGS, DESK_LIST, brandWords, BRAND_EN, fillBrand, brandPattern, TZ, localeOf } from "./site/runtime.js";
 export { DEFAULT_LANG };
 // The default language lives at the bare addresses; every other enabled language under /<code>.
 const PREFIX = new RegExp(`^/(${SITE_LANGS.filter(l => l !== DEFAULT_LANG).join("|") || "none"})(?=/|$)`);
@@ -126,7 +126,7 @@ export function startTranslator(root = document.body) {
 
 // Load the dictionary and fonts for the language, and mark the page with it.
 export async function loadLanguage() {
-  document.documentElement.lang = lang === "en" ? "en-IN" : LOCALE;
+  document.documentElement.lang = lang === "en" ? localeOf("en") : LOCALE;
   document.documentElement.dataset.lang = lang;
   if (lang === "en") return;
   // Bengali fonts load with the page (index.html); Hindi adds its own.

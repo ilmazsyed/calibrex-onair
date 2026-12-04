@@ -195,7 +195,7 @@ function draw() {
   </section>
   <section class="panel pd hd-wrap">
     <h3 style="margin:0">From the wire, by priority</h3>
-    <p class="muted" style="margin:0">Made from the latest stories, West Bengal politics first. Rewrite one (it is read again in the new words), drop it, or give it a picture or a video.</p>
+    <p class="muted" style="margin:0">Made from the latest stories, the region's politics first. Rewrite one (it is read again in the new words), drop it, or give it a picture or a video.</p>
     <div class="hd-auto">${(S.d.auto || []).map((a, i) => { const e = S.edits[a.id] || {}, off = S.hidden.includes(a.id), x = { image: e.noimg ? "" : e.image || a.wireImage, video: e.video || "" }; return `<div class="hd-row${off ? " off" : ""}">
       <span class="hd-n">${digits(i + 1)}</span><div class="stack" style="flex:1;gap:6px;min-width:0">
         <input data-auto="${esc(a.id)}" value="${esc(e.text || a.orig)}" maxlength="160" data-no-tr ${off ? "disabled" : ""}>

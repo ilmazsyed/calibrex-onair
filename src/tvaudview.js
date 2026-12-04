@@ -1,8 +1,8 @@
 // The TV audience in the control room (admin.js): the full section on the Audience tab and the
 // live strip on Overview. Data from /api/admin/audience-tv (src/tvaudience.js).
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, localeOf } from "./site/runtime.js";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const n = x => Number(x || 0).toLocaleString("en-IN");
+const n = x => Number(x || 0).toLocaleString(localeOf("en"));
 const empty = m => `<div class="empty">${esc(m)}</div>`;
 const SEG = { video: "Videos", avo: "AVO stories", xpl: "Explainers", bulletin: "Bulletins", heads: "HEADLINES", seg: "Segments", ad: "Ads", flash: "Flash cards", card: "Headline cards", upnext: "Up next", weather: "Weather", market: "Markets", poll: "Polls", promo: "Promos", ident: "Idents", other: "Other" };
 const DEV = { mobile: "Phone", tablet: "Tablet", desktop: "Computer" };

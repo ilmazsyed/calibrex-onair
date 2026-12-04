@@ -5,8 +5,10 @@
 import { shell, api, toast, fail, esc, $, $$, fmt, parseTime, istDay, istClock, printDoc } from "./crshell.js";
 import { ITEM_TYPES, LAYOUTS, timings, autopilotOn } from "./scenes.js";
 import { digits } from "./i18n.js";
+import { SEG_NAMES } from "./segments.js";
 import { libraryPicker } from "./libpick.js";
-import { BRAND_EN, TZ, tzLabel } from "./site/runtime.js";
+import { BRAND_EN, TZ, tzLabel, REGION as REG } from "./site/runtime.js";
+import { AVO_REGIONS, normRegion } from "./site/region.js";
 
 const S = { ch: "h", day: istDay(), list: [], rd: null, sel: null, clips: [], templates: [], onair: null, archive: false };
 const main = $("main");
@@ -15,7 +17,7 @@ const TYPE_ADD = Object.entries(ITEM_TYPES);
 const SOURCE_KINDS = { continuity: "Running order", yt: "YouTube video", clip: "App clip", guest: "Studio guest", hls: "HLS stream", whep: "WebRTC (WHEP) stream", vdo: "VDO.Ninja view link", image: "Picture" };
 const DEFAULTS = { video: 120, clip: 60, live: 300, breaking: 20, headlines: 40, lband: 60, promo: 15, adbreak: 60, slate: 10, bulletin: 120, segment: 70 };
 const avoDur = x => Math.ceil((x.secs > 0 ? Math.max(8, x.secs + 2) : 20) + 4 + (x.bytes || []).reduce((n, b) => n + 1.2 + (Number(b.secs) || 30) + 4, 0));
-const SEGS = { city: "শহরের খবর", kolkata10: "কলকাতা ১০", bangladesh: "বাংলাদেশ ডেস্ক", world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", entertainment: "বিনোদন", lifestyle: "জীবনধারা", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর" };
+const SEGS = SEG_NAMES;
 
 async function loadList() {
   const q = S.archive ? `archived=1&from=${S.from || istDay(Date.now() - 30 * 864e5)}&to=${S.to || istDay()}` : `day=${S.day}`;
@@ -55,14 +57,15 @@ async function toggleAvo() {
   if (!confirm(on ? "Switch the AVO engine on? AVO stories play in blocks between every three videos." : "Switch the AVO engine off? Only videos play between the bulletins.")) return;
   try { await api(`/api/admin/tv/${S.ch}`, { method: "PUT", body: { avoOn: on } }); S.avoOn = on; drawAvoSwitch(); toast(on ? "AVO engine on." : "AVO engine off."); } catch (e) { fail(e); }
 }
-const REGION = { bengal: "Bengal & Kolkata", india: "India", neighbours: "Bangladesh, USA, China, Russia, South Asia", world: "World" };
+// The AVO regions, named from the site's desks (src/site/region.js).
+const REGION = Object.fromEntries(AVO_REGIONS.map(k => [k, k === "home" ? [REG.city, REG.home].filter(Boolean).map(d => d.name.en).join(" & ") || "Home" : REG.keyName(k, "en")]));
 async function avoDialog() {
   const d = dialog(`<h3>AVO stories</h3><div id="al" class="clips-list"><p class="muted">Loading…</p></div>`);
   try {
     const L = await api("/api/admin/tv/avo"), t = s => new Date(s).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
     const head = `<p class="muted">Today: ${Object.entries(L.quota).map(([k, q]) => `${REGION[k]} ${L.today[k] || 0}/${q}`).join(" · ")} (of ${L.daily} a day). A story is in rotation for 6 hours or 4 airings.</p>`;
     $("#al", d).innerHTML = head + (L.stories.map(x => `<div class="clip"><img src="${x.images[0] ? esc(x.images[0].src) : "/partners/calibrex-mark.svg"}" alt="" style="width:120px;height:68px;object-fit:cover;border-radius:6px"><div style="flex:1">
-      <b data-no-tr>${esc(x.title)}</b><br><small>${esc(REGION[x.region] || x.region)} · ${x.status === "ready" ? (x.inRotation ? '<span class="tag green">IN ROTATION</span>' : '<span class="tag">DONE</span>') : x.status === "new" ? '<span class="tag amber">PREPARING</span>' : '<span class="tag red">FAILED</span>'} · voice ${x.voice.length ? (x.sex === "m" ? "male" : "female") + ` ${digits(Math.round(x.secs))} s` : "none"} · pictures ${digits(x.nImages)} · score ${digits(x.score)} · chosen ${t(x.createdAt + "Z")}</small><br>
+      <b data-no-tr>${esc(x.title)}</b><br><small>${esc(REGION[normRegion(x.region)] || x.region)} · ${x.status === "ready" ? (x.inRotation ? '<span class="tag green">IN ROTATION</span>' : '<span class="tag">DONE</span>') : x.status === "new" ? '<span class="tag amber">PREPARING</span>' : '<span class="tag red">FAILED</span>'} · voice ${x.voice.length ? (x.sex === "m" ? "male" : "female") + ` ${digits(Math.round(x.secs))} s` : "none"} · pictures ${digits(x.nImages)} · score ${digits(x.score)} · chosen ${t(x.createdAt + "Z")}</small><br>
       <small>On air ${digits(x.aired)}×${x.plays.length ? ": " + x.plays.slice(0, 8).map(p => `${t(p.at)} ${p.ch === "h" ? "TV" : "Shorts"}`).join(", ") : ""} · app views ${digits(x.views)}</small>
       <details><summary class="muted">Script</summary><p data-no-tr>${x.lines.map(esc).join(" ")}</p></details></div>
       ${x.status === "ready" ? `<button class="btn sm" data-avoadd="${esc(x.id)}">Add to rundown</button>` : ""}</div>`).join("") || `<p class="muted">No AVO stories yet. Major stories become AVO stories as they arrive.</p>`);

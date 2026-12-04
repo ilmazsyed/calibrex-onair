@@ -1,15 +1,15 @@
 // The channel's segments and its programming clock (src/engine.js plays them).
 //
-// Bulletins at :00, :15, :30 and :45, each when the item on air ends (a video is never cut): West
-// Bengal politics first, then Kolkata's, India's, then West Bengal, Kolkata, India, the world,
-// sports, entertainment, lifestyle (src/labels.js bulletinRank), from the last thirty minutes. The
+// Bulletins at :00, :15, :30 and :45, each when the item on air ends (a video is never cut): the
+// region's politics first, then the city's, the country's, then the region, the city, the country,
+// the world, sports, entertainment, lifestyle (src/labels.js bulletinRank), from the last thirty minutes. The
 // :00 and :30 bulletins are followed by the weather and the markets; the :15 and :45 ones by a desk
 // segment (slot c: sports, entertainment, world, lifestyle, by time of day). No two segments run
 // back to back. Each half-hour also has two segment slots (eight and twenty-two minutes in) on top
 // of the bulletins; which segment fills a slot depends on the time of day:
-//   morning 6–10   শহরের খবর, কলকাতা ১০            (the city and the commute)
-//   day 10–17      বাংলাদেশ ডেস্ক / এক মিনিটে বিশ্ব, সংখ্যায় আজ
-//   prime 17–23    story of the hour, কলকাতা ১০ / খেলার খবর
+//   morning 6–10   the city, the home desks' ten       (the city and the commute)
+//   day 10–17      the neighbours' desk (or the world) / the city, numbers / the home ten
+//   prime 17–23    story of the hour, the home ten / numbers
 //   late 23–6      আজকের দিনে, সংখ্যায় আজ
 // A slot's list rotates half-hour by half-hour; a segment with nothing to show gives way to the next
 // one that has. The control room can change any daypart (Scheduler › Programming clock).
@@ -19,16 +19,19 @@
 // weather, and Bengali Wikipedia's "on this day" page for আজকের দিনে (fetched once a day).
 import { sentencesIn } from "./sentences.js";
 import { labelsOf } from "./labels.js";
-import { BRAND_EN, zoned } from "./site/runtime.js";
+import { BRAND_EN, zoned, REGION, DESK_LIST } from "./site/runtime.js";
+import { normSeg } from "./site/region.js";
 
-export const SEG_NAMES = { city: "শহরের খবর", kolkata10: "কলকাতা ১০", bangladesh: "বাংলাদেশ ডেস্ক", world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", entertainment: "বিনোদনের খবর", lifestyle: "জীবনধারা" };
+// The segments' names on air. Two are named from the site's region: the home desks' ten (its city
+// or region desk's name) and the neighbours' desk (only when the site follows neighbours).
+export const SEG_NAMES = { city: "শহরের খবর", home10: `${REGION.homeName("bn") || "শহর ও রাজ্য"} ১০`, ...(REGION.near ? { near: `${REGION.nearName("bn")} ডেস্ক` } : {}), world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", entertainment: "বিনোদনের খবর", lifestyle: "জীবনধারা" };
 // Slots a (:08 and :38) and b (:22 and :52) rotate half-hour by half-hour; slot c follows the
 // quick bulletins at :15 and :45 with the desk segments (sports, entertainment, world, lifestyle),
 // a fixed turn for each quarter so the promos can say when each one plays.
 export const CLOCK_DEFAULT = {
-  morning: { from: 6, a: ["city"], b: ["kolkata10"], c: ["lifestyle", "sports"], avoEvery: 3 },
-  day: { from: 10, a: ["bangladesh", "city"], b: ["numbers", "kolkata10"], c: ["world", "entertainment", "lifestyle"], avoEvery: 3 },
-  prime: { from: 17, a: ["soth"], b: ["kolkata10", "numbers"], c: ["sports", "entertainment", "world"], avoEvery: 2 },
+  morning: { from: 6, a: ["city"], b: ["home10"], c: ["lifestyle", "sports"], avoEvery: 3 },
+  day: { from: 10, a: [...(REGION.near ? ["near"] : ["world"]), "city"], b: ["numbers", "home10"], c: ["world", "entertainment", "lifestyle"], avoEvery: 3 },
+  prime: { from: 17, a: ["soth"], b: ["home10", "numbers"], c: ["sports", "entertainment", "world"], avoEvery: 2 },
   late: { from: 23, a: ["onthisday"], b: ["numbers"], c: ["entertainment", "world"], avoEvery: 4 }
 };
 export const SLOT_MINUTES = { a: 8, b: 22, c: 15 };
@@ -36,7 +39,7 @@ export const SLOT_MINUTES = { a: 8, b: 22, c: 15 };
 export function clockOf(s) {
   const out = structuredClone(CLOCK_DEFAULT), c = s.clock || {};
   for (const [k, d] of Object.entries(out)) {
-    const x = c[k] || {}, ok = v => Array.isArray(v) ? v.filter(n => SEG_NAMES[n]).slice(0, 4) : null;
+    const x = c[k] || {}, ok = v => Array.isArray(v) ? v.map(normSeg).filter(n => SEG_NAMES[n]).slice(0, 4) : null;
     if (ok(x.a)?.length) d.a = ok(x.a);
     if (ok(x.b)?.length) d.b = ok(x.b);
     if (ok(x.c)?.length) d.c = ok(x.c);
@@ -81,31 +84,9 @@ async function onThisDay(env) {
   return items;
 }
 
-// Places a story may name, for the story of the hour's map: Bengal's districts and towns, India,
-// Bangladesh and the world (Bengali spellings first, then English), with latitude and longitude.
-const PLACES = [
-  // Towns first (a town is more exact than its district).
-  ["নৈহাটি|Naihati", 22.89, 88.42], ["ব্যারাকপুর|Barrackpore", 22.76, 88.38], ["কল্যাণী|Kalyani", 22.98, 88.43], ["ব্যান্ডেল|Bandel", 22.92, 88.38], ["শ্রীরামপুর|Serampore", 22.75, 88.34],
-  ["উত্তরপাড়া|Uttarpara", 22.66, 88.35], ["আরামবাগ|Arambagh", 22.88, 87.78], ["দমদম|Dum Dum", 22.62, 88.42], ["সল্টলেক|বিধাননগর|Salt Lake", 22.58, 88.41], ["নিউটাউন|নিউ টাউন|New Town", 22.59, 88.48],
-  ["সোনারপুর|Sonarpur", 22.44, 88.43], ["বারুইপুর|Baruipur", 22.36, 88.43], ["ক্যানিং|Canning", 22.31, 88.66], ["কাকদ্বীপ|Kakdwip", 21.88, 88.19], ["গঙ্গাসাগর|সাগরদ্বীপ|Gangasagar", 21.65, 88.08],
-  ["নবদ্বীপ|Nabadwip", 23.41, 88.37], ["রানাঘাট|Ranaghat", 23.18, 88.57], ["কাটোয়া|Katwa", 23.65, 88.13], ["কালনা|Kalna", 23.22, 88.36], ["জঙ্গিপুর|Jangipur", 24.47, 88.08],
-  ["ফরাক্কা|Farakka", 24.82, 87.92], ["কাঁথি|Contai", 21.78, 87.75], ["ঘাটাল|Ghatal", 22.66, 87.73], ["বিষ্ণুপুর|Bishnupur", 23.07, 87.32], ["রামপুরহাট|Rampurhat", 24.17, 87.78],
-  ["তারাপীঠ|Tarapith", 24.11, 87.8], ["মন্দারমণি|Mandarmani", 21.66, 87.71], ["কার্শিয়াং|Kurseong", 26.88, 88.28], ["মিরিক|Mirik", 26.89, 88.18], ["ইসলামপুর|Islampur", 26.27, 88.19],
-  ["বেলুড়|Belur", 22.63, 88.34], ["দক্ষিণেশ্বর|Dakshineswar", 22.65, 88.36], ["বনগাঁ|Bangaon", 23.05, 88.82], ["বসিরহাট|Basirhat", 22.66, 88.87], ["ডায়মন্ড হারবার|Diamond Harbour", 22.19, 88.19],
-  ["কলকাতা|Kolkata", 22.57, 88.36], ["হাওড়া|Howrah", 22.59, 88.31], ["হুগলি|Hooghly|চুঁচুড়া", 22.9, 88.39], ["উত্তর ২৪ পরগনা|বারাসত|Barasat", 22.72, 88.48], ["দক্ষিণ ২৪ পরগনা|আলিপুর", 22.16, 88.43],
-  ["দার্জিলিং|Darjeeling", 27.04, 88.26], ["শিলিগুড়ি|Siliguri", 26.73, 88.4], ["জলপাইগুড়ি|Jalpaiguri", 26.52, 88.72], ["কোচবিহার|Cooch Behar", 26.32, 89.45], ["আলিপুরদুয়ার|Alipurduar", 26.49, 89.53],
-  ["মালদা|মালদহ|Malda", 25.01, 88.14], ["মুর্শিদাবাদ|বহরমপুর|Murshidabad", 24.1, 88.25], ["নদিয়া|কৃষ্ণনগর|Nadia", 23.4, 88.5], ["বর্ধমান|Bardhaman", 23.23, 87.86], ["আসানসোল|Asansol", 23.68, 86.98],
-  ["দুর্গাপুর|Durgapur", 23.55, 87.32], ["বাঁকুড়া|Bankura", 23.23, 87.07], ["পুরুলিয়া|Purulia", 23.33, 86.36], ["বীরভূম|সিউড়ি|Birbhum", 23.91, 87.53], ["বোলপুর|শান্তিনিকেতন|Santiniketan", 23.68, 87.69],
-  ["মেদিনীপুর|Medinipur|Midnapore", 22.42, 87.32], ["খড়্গপুর|Kharagpur", 22.33, 87.32], ["দিঘা|Digha", 21.63, 87.51], ["হলদিয়া|Haldia", 22.06, 88.07], ["তমলুক|Tamluk", 22.3, 87.92],
-  ["সুন্দরবন|Sundarbans", 21.95, 88.9], ["ডায়মন্ড হারবার|Diamond Harbour", 22.19, 88.19], ["বসিরহাট|Basirhat", 22.66, 88.87], ["বনগাঁ|Bangaon", 23.05, 88.82], ["রায়গঞ্জ|Raiganj", 25.62, 88.12],
-  ["বালুরঘাট|Balurghat", 25.22, 88.77], ["ঝাড়গ্রাম|Jhargram", 22.45, 86.99], ["কালিম্পং|Kalimpong", 27.06, 88.47], ["শান্তিপুর|Santipur", 23.25, 88.43], ["তারকেশ্বর|Tarakeswar", 22.89, 88.02],
-  ["দিল্লি|Delhi", 28.61, 77.21], ["মুম্বই|Mumbai", 19.08, 72.88], ["চেন্নাই|Chennai", 13.08, 80.27], ["বেঙ্গালুরু|Bengaluru", 12.97, 77.59], ["হায়দরাবাদ|Hyderabad", 17.39, 78.49],
-  ["পটনা|পাটনা|Patna", 25.59, 85.14], ["রাঁচি|Ranchi", 23.34, 85.31], ["ভুবনেশ্বর|Bhubaneswar", 20.3, 85.82], ["গুয়াহাটি|গৌহাটি|Guwahati", 26.14, 91.74], ["লখনউ|Lucknow", 26.85, 80.95],
-  ["শ্রীনগর|কাশ্মীর|Kashmir|Srinagar", 34.08, 74.8], ["আগরতলা|ত্রিপুরা|Agartala", 23.83, 91.28], ["শিলং|Shillong", 25.58, 91.89], ["ইম্ফল|মণিপুর|Imphal", 24.82, 93.94], ["সিকিম|গ্যাংটক|Gangtok", 27.33, 88.61],
-  ["ঢাকা|Dhaka", 23.81, 90.41], ["চট্টগ্রাম|Chattogram|Chittagong", 22.36, 91.78], ["খুলনা|Khulna", 22.85, 89.54], ["রাজশাহী|Rajshahi", 24.37, 88.6], ["সিলেট|Sylhet", 24.9, 91.87],
-  ["কাঠমান্ডু|নেপাল|Kathmandu", 27.72, 85.32], ["ইসলামাবাদ|Islamabad", 33.68, 73.05], ["কলম্বো|শ্রীলঙ্কা|Colombo", 6.93, 79.86], ["থিম্পু|ভুটান|Thimphu", 27.47, 89.64], ["বেজিং|Beijing", 39.9, 116.4],
-  ["ওয়াশিংটন|Washington", 38.9, -77.04], ["মস্কো|Moscow", 55.76, 37.62], ["লন্ডন|London", 51.51, -0.13], ["কিভ|কিয়েভ|Kyiv", 50.45, 30.52], ["গাজা|Gaza", 31.5, 34.47], ["তেহরান|Tehran", 35.69, 51.39], ["দুবাই|Dubai", 25.2, 55.27]
-].map(([n, lat, lon]) => ({ names: n.split("|"), name: n.split("|")[0], lat, lon }));
+// Places a story may name, for the story of the hour's map: the site's region (its desks'
+// presets, site.region.places and its weather places) and the world (src/site/region.js).
+const PLACES = REGION.places.map(([n, lat, lon]) => ({ names: n.split("|"), name: n.split("|")[0], lat, lon }));
 // In the order the text names them; a place within a few kilometres of one already found (a
 // town and its district) is left out.
 export const placesIn = text => {
@@ -181,13 +162,13 @@ export async function segmentsData(env, s, voices = new Map(), avo = []) {
       if (numbers.length >= 5) break;
     }
     base = {
-      kolkata10: take(x => x.dk === "kolkata" || x.dk === "bengal", 10),
+      home10: take(x => x.dk === "city" || x.dk === "region", 10),
       world: take(x => x.dk === "world", 5),
-      bangladesh: take(x => x.dk === "bangladesh", 5),
+      near: take(x => x.dk === "near", 5),
       sports: take(x => x.dk === "sports", 5),
-      entertainment: take(x => x.d === "Entertainment", 5),
-      lifestyle: take(x => x.d === "Lifestyle", 5),
-      city: take(x => (x.dk === "kolkata" || x.dk === "bengal") && CITY.test(x.text), 4),
+      entertainment: take(x => DESK_LIST.find(d => d.category === x.d)?.beat === "entertainment", 5),
+      lifestyle: take(x => DESK_LIST.find(d => d.category === x.d)?.beat === "lifestyle", 5),
+      city: take(x => (x.dk === "city" || x.dk === "region") && CITY.test(x.text), 4),
       numbers,
       onthisday: await onThisDay(env)
     };
@@ -197,7 +178,7 @@ export async function segmentsData(env, s, voices = new Map(), avo = []) {
   return {
     ...base,
     soth: await (async () => { const h = memo.get("soth"); if (h && Date.now() - h.at < 60e3) return h.value; const v = await storyOfHour(env, avo).catch(() => null); memo.set("soth", { at: Date.now(), value: v }); return v; })(),
-    kolkata10: voiced(base.kolkata10), world: voiced(base.world), bangladesh: voiced(base.bangladesh), sports: voiced(base.sports), city: voiced(base.city),
+    home10: voiced(base.home10), world: voiced(base.world), near: voiced(base.near || []), sports: voiced(base.sports), city: voiced(base.city),
     entertainment: voiced(base.entertainment), lifestyle: voiced(base.lifestyle),
     score: s.score?.on && s.score.text ? s.score.text : "",
     notice: s.notice?.on && s.notice.text ? s.notice.text : ""

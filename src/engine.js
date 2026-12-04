@@ -15,11 +15,12 @@
 // On-air graphics are in Bengali whatever the reader's language.
 import "./tv.css";
 import { LAYOUTS } from "./scenes.js";
-import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, BRAND_BN, SITE_HOST, siteTagline, SHADES, TZ, zoned, fromZoned, tzLabel } from "./site/runtime.js";
+import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, BRAND_BN, SITE_HOST, siteTagline, SHADES, TZ, zoned, fromZoned, tzLabel, DESK_NAMES, REGION, siteCity, SITE } from "./site/runtime.js";
+const REGION_COUNTRY = SITE.region?.country || "";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
-const DESK_BN = { Kolkata: "কলকাতা", "West Bengal": "পশ্চিমবঙ্গ", India: "ভারত", "Probashi Bangali": "প্রবাসী বাঙালি", World: "বিশ্ব", Entertainment: "বিনোদন", Sports: "খেলা", Lifestyle: "জীবনধারা" };
+const DESK_BN = DESK_NAMES.bn;
 const SIZE = { h: [1920, 1080], v: [1080, 1920] };
 const LOGO = BADGE_SRC;
 // The studio pictures (the channel's face, the full logo in the set behind): the square one in the
@@ -376,10 +377,12 @@ function soWords(l, d, places = []) {
   const ws = String(l || "").split(/\s+/).filter(Boolean), n = ws.reduce((a, b) => a + b.length + 1, 0); let at = 0;
   return ws.map(wd => { const hot = /[০-৯0-9]/.test(wd) || places.some(p => wd.startsWith(p.name)); const t = (at / n) * d * 0.86; at += wd.length + 1; return `<span class="${hot ? "so-hot" : ""}" style="--t:${t.toFixed(2)}s">${esc(wd)}</span>`; }).join(" ");
 }
-// The map of a story's places: India's states (Natural Earth), the neighbours, the places pinned; it
-// flies in from a wide view, and the labels sit inside the frame, clear of each other.
+// The map of a story's places: for a South Asian site, India's states (Natural Earth) and the
+// neighbours; elsewhere the world's countries; the places pinned. It flies in from a wide view, and
+// the labels sit inside the frame, clear of each other.
+const SOUTH_ASIA = ["IN", "BD", "NP", "BT", "LK", "PK", "MV"].includes(String(REGION_COUNTRY).toUpperCase());
 async function soMap(svg, pl, v) {
-    const near = pl.every(p => p.lon > 60 && p.lon < 100 && p.lat > 5 && p.lat < 40);
+    const near = SOUTH_ASIA && pl.every(p => p.lon > 60 && p.lon < 100 && p.lat > 5 && p.lat < 40);
     const [sts, cts] = await Promise.all([near ? (MAPS.st ||= fetch("/tv/map-states.json").then(r => r.json()).catch(() => [])) : [], MAPS[near ? "sa" : "w"] ||= fetch(near ? "/tv/map-southasia.json" : "/tv/map-world.json").then(r => r.json()).catch(() => [])]);
     if (!svg.isConnected) return;
     // The frame's own size (before the screen's scaling), so labels are the same size everywhere.
@@ -387,7 +390,7 @@ async function soMap(svg, pl, v) {
     svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
     const lat0 = pl.reduce((a, p) => a + p.lat, 0) / pl.length, kx = Math.cos(lat0 * Math.PI / 180);
     let lo0 = Math.min(...pl.map(p => p.lon)), lo1 = Math.max(...pl.map(p => p.lon)), la0 = Math.min(...pl.map(p => p.lat)), la1 = Math.max(...pl.map(p => p.lat));
-    // At least Bengal's width around a local story; room for the labels to the side.
+    // At least a region's width (about four degrees) around a local story; room for the labels to the side.
     const minSpan = near ? 4.2 : 18;
     const sx = Math.max(minSpan, (lo1 - lo0) * 1.9 + 2), sy = Math.max(minSpan * 0.75, (la1 - la0) * 1.9 + 1.4);
     const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2, k = Math.min(W / (sx * kx), Hh / sy);
@@ -405,7 +408,7 @@ async function soMap(svg, pl, v) {
         placed.push({ y, x0: right ? x : x - lw, x1: right ? x + lw : x });
         return `<g class="pin" style="--i:${j}"><g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle class="ring" r="${(fs * 0.45).toFixed(1)}"/><circle class="dot" r="${(fs * 0.32).toFixed(1)}"/><text x="${(right ? 1 : -1) * fs * 0.8}" y="${(fs * 0.35).toFixed(1)}" text-anchor="${right ? "start" : "end"}" style="font-size:${fs.toFixed(1)}px">${esc(p.name)}</text></g></g>`; }).join("");
   }
-// Times and dates as the promos write them, India time: "রাত ৮টা ১৫", "শনিবার, ১৫ নভেম্বর".
+// Times and dates as the promos write them, in the site's time zone: "রাত ৮টা ১৫", "শনিবার, ১৫ নভেম্বর".
 const BN_DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const BN_MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 const istOf = t => zoned(t);
@@ -437,8 +440,8 @@ const SOTH_ICONS = {
   book: SOTH_ICON('<path d="M4 5c3-1.5 6-1.5 8 0v15c-2-1.5-5-1.5-8 0zM20 5c-3-1.5-6-1.5-8 0v15c2-1.5 5-1.5 8 0z"/>'),
   news: SOTH_ICON('<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.5 5.5a9 9 0 000 13M18.5 5.5a9 9 0 010 13"/>')
 };
-// The running order's variety rules: never two stories from the same desk in a row (so Bengal,
-// India and the world take turns), and a light story after every two heavy ones. The first `keep`
+// The running order's variety rules: never two stories from the same desk in a row (so home, the
+// country and the world take turns), and a light story after every two heavy ones. The first `keep`
 // items (the lead) stay where they are; each next item is the first that fits, else the nearest.
 export function vary(list, keep = 1) {
   const out = list.slice(0, keep), rest = list.slice(keep);
@@ -610,7 +613,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // opens with the signature under its channel ID, then its own music.
   const BEDS = { heads: { style: "heads", duck: 0.6 }, flash: { style: "headlines" }, upnext: { style: "upnext" }, bulletin: { style: "bulletin" }, weather: { style: "weather" }, market: { style: "market" }, avo: { style: "avo", duck: 0.7 },
     // The segments: each its own music (the newsreader's lines over it, softer).
-    "seg:kolkata10": { style: "bulletin", duck: 0.6 }, "seg:city": { style: "weather", duck: 0.7 }, "seg:world": { style: "headlines", duck: 0.6 }, "seg:bangladesh": { style: "headlines", duck: 0.6 },
+    "seg:home10": { style: "bulletin", duck: 0.6 }, "seg:city": { style: "weather", duck: 0.7 }, "seg:world": { style: "headlines", duck: 0.6 }, "seg:near": { style: "headlines", duck: 0.6 },
     "seg:sports": { style: "market", duck: 0.6 }, "seg:entertainment": { style: "market", duck: 0.7 }, "seg:lifestyle": { style: "avo", duck: 0.8 }, "seg:numbers": { style: "market", duck: 0.8 }, "seg:onthisday": { style: "avo", duck: 0.8 }, "seg:soth": { style: "avo", duck: 0.7 } };
   function startBed(sc) {
     const kind = sc?.graphic?.kind === "seg" ? `seg:${sc.graphic.name}` : sc?.graphic?.kind;
@@ -974,7 +977,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   const QUARTER = 900e3, UPNEXT = 6;
   const bulletinMs = slot => (slot / 60e3) % 30 === 0 ? 120e3 : 65e3;   // :00 and :30 two minutes; :15 and :45 sixty-five seconds
   const upnext = v => ({ type: "upnext", video: v, dur: UPNEXT, sting: false });
-  // HEADLINES (the Headlines desk, src/headlines.js): at :58 and :28 India time (or the desk's
+  // HEADLINES (the Headlines desk, src/headlines.js): at :58 and :28 (the site's time) (or the desk's
   // times), straight into the bulletin at :00 and :30. Like the bulletin it never cuts into a video:
   // it starts when the item on air ends, within four minutes of its time. A five-second stinger,
   // then each headline for its ten seconds (longer when the newsreader needs it).
@@ -1108,8 +1111,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // the two segment slots of each half-hour (eight and twenty-two minutes in). A slot plays when the
   // item on air ends (never cutting a video), within six minutes of its time; its list rotates
   // half-hour by half-hour, and a segment with nothing to show gives way to the next that has.
-  const SLOT_MIN = { a: 8, b: 22 }, SEG_FALLBACK = ["kolkata10", "numbers", "world", "bangladesh", "onthisday"];
-  const SEG_ITEM = { kolkata10: 8, world: 10, bangladesh: 10, sports: 10, city: 10, numbers: 8, onthisday: 10, entertainment: 9, lifestyle: 9 };
+  const SLOT_MIN = { a: 8, b: 22 }, SEG_FALLBACK = ["home10", "numbers", "world", "near", "onthisday"];
+  const SEG_ITEM = { home10: 8, world: 10, near: 10, sports: 10, city: 10, numbers: 8, onthisday: 10, entertainment: 9, lifestyle: 9 };
   // Slot c: the segment straight after the quick bulletins at :15 and :45, a fixed turn through the
   // daypart's list for each quarter of the day (so the promos can say when each one plays).
   const cName = at => { const dp = daypart(at), list = dp?.c || []; if (!list.length) return ""; const d = zoned(at); return list[(d.getUTCHours() * 2 + (d.getUTCMinutes() >= 30 ? 1 : 0)) % list.length]; };
@@ -1153,7 +1156,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       if (items.length < 2) return null;
     } else {
       items = (S[name] || []).slice();
-      const need = { kolkata10: 4, numbers: 2, onthisday: 1 }[name] ?? 2;
+      const need = { home10: 4, numbers: 2, onthisday: 1 }[name] ?? 2;
       if (items.length < need) return null;
     }
     const secs = items.map(x => x.secs ? Math.max(6, Math.min(40, x.secs + VO_TAIL)) : SEG_ITEM[name] || 9), head = st.tv?.links?.[`seg:${name}`] ? 5.5 : 4;
@@ -1190,8 +1193,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   }
   // The bulletin's stories, the same for everyone at that moment: the last thirty minutes' stories
   // (published or updated); with fewer than three, the last hour's, then two hours'. In the
-  // bulletin order (src/labels.js bulletinRank): West Bengal politics, Kolkata politics, India's
-  // politics, West Bengal, Kolkata, India, the world, sports, entertainment, lifestyle; newest first
+  // bulletin order (src/labels.js bulletinRank): the region's politics, the city's, the country's,
+  // then the region, the city, the country, the world, sports, entertainment, lifestyle; newest first
   // within each. Stories new since the last bulletin are marked নতুন, updated ones নতুন তথ্য. The
   // quick bulletins at :15 and :45 read first the stories the bulletin before did not.
   function bulletinPick(slot, short, depth = 0) {
@@ -1584,7 +1587,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     else if (t.type === "mix") { box.style.animation = `tvmix ${t.ms}ms ease both`; setTimeout(finish, t.ms); }
     else if (t.type === "wipe" || t.type === "stinger") {
       const w = document.createElement("div"); w.className = t.type === "wipe" ? "tvp-wipe" : "tvp-stinger";
-      // The studio image wipe takes some of the stingers: one in three in prime time (17–23, India
+      // The studio image wipe takes some of the stingers: one in three in prime time (17–23, the site's
       // time), one in eight at other hours.
       const primeNow = (h => h >= 17 && h < 23)(zoned(now()).getUTCHours());
       st.stingN = (st.stingN || 0) + 1;
@@ -1608,17 +1611,20 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   /* ---------- graphics ---------- */
   const istParts = d => { const [h, m] = d.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":").map(Number); return { h, m }; };
   // The news backdrop behind the bulletin and segment cards, faded: the world in dots, the
-  // newsrooms lit up with lines from Kolkata, a turning globe, signal rings and NEWS in outline.
-  const DECO_CITIES = [["কলকাতা", 88.4, 22.6, 1], ["দিল্লি", 77.2, 28.6], ["ঢাকা", 90.4, 23.8], ["লন্ডন", -0.1, 51.5], ["নিউ ইয়র্ক", -74, 40.7], ["বেজিং", 116.4, 39.9], ["দুবাই", 55.3, 25.3], ["মস্কো", 37.6, 55.8], ["সিডনি", 151.2, -33.9], ["নাইরোবি", 36.8, -1.3]];
+  // newsrooms lit up with lines from the site's own city (its first weather place), a turning
+  // globe, signal rings and NEWS in outline.
+  const HOME_PIN = REGION.weather[0] ? [REGION.weather[0].bn || REGION.weather[0].en, REGION.weather[0].lon, REGION.weather[0].lat, 1] : null;
+  const DECO_CITIES = [...(HOME_PIN ? [HOME_PIN] : []), ...[["দিল্লি", 77.2, 28.6], ["ঢাকা", 90.4, 23.8], ["লন্ডন", -0.1, 51.5], ["নিউ ইয়র্ক", -74, 40.7], ["বেজিং", 116.4, 39.9], ["দুবাই", 55.3, 25.3], ["মস্কো", 37.6, 55.8], ["সিডনি", 151.2, -33.9], ["নাইরোবি", 36.8, -1.3], ["লাগোস", 3.4, 6.5], ["সাও পাওলো", -46.6, -23.5]]
+    .filter(c => !HOME_PIN || Math.hypot(c[1] - HOME_PIN[1], c[2] - HOME_PIN[2]) > 3)];
   function newsDeco(theme = "bulletin") {
     if (LITE) return "";   // (the light player: no decorative background art)
     const P = (lon, lat) => [(lon + 180) / 360 * 1920, (84 - lat) / 142 * 900];
-    const T = { world: "world", bangladesh: "asia", kolkata10: "asia", city: "asia", sports: "sports", entertainment: "film", lifestyle: "life", numbers: "chart", markets: "chart", onthisday: "time", weather: "weather", soth: "radar" }[theme] || "world";
+    const T = { world: "world", near: "asia", home10: "asia", city: "asia", sports: "sports", entertainment: "film", lifestyle: "life", numbers: "chart", markets: "chart", onthisday: "time", weather: "weather", soth: "radar" }[theme] || "world";
     const words = `<div class="nd-words" data-no-tr><b>NEWS</b><b>NEWS</b><b>NEWS</b></div><i class="nd-scan"></i>`;
     let art = "";
     if (T === "world" || T === "asia") {
-      const home = P(88.4, 22.6), cities = T === "asia" ? DECO_CITIES.filter(c => c[1] > 60 && c[1] < 100) : DECO_CITIES;
-      const arcs = cities.filter(c => !c[3]).map(([, lon, lat], i) => { const [x, y] = P(lon, lat), mx = (home[0] + x) / 2, my = Math.min(home[1], y) - Math.abs(x - home[0]) * 0.22 - (T === "asia" ? 8 : 30); return `<path d="M${home[0].toFixed(0)} ${home[1].toFixed(0)} Q${mx.toFixed(0)} ${my.toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)}" style="--i:${i}"/>`; }).join("");
+      const hp = HOME_PIN || DECO_CITIES[0], home = P(hp[1], hp[2]), near = DECO_CITIES.filter(c => Math.abs(c[1] - hp[1]) < 40), cities = T === "asia" && near.length > 2 ? near : DECO_CITIES;
+      const arcs = cities.filter(c => c !== hp).map(([, lon, lat], i) => { const [x, y] = P(lon, lat), mx = (home[0] + x) / 2, my = Math.min(home[1], y) - Math.abs(x - home[0]) * 0.22 - (T === "asia" ? 8 : 30); return `<path d="M${home[0].toFixed(0)} ${home[1].toFixed(0)} Q${mx.toFixed(0)} ${my.toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)}" style="--i:${i}"/>`; }).join("");
       const pins = cities.map(([n, lon, lat, h], i) => { const [x, y] = P(lon, lat); return `<i class="nd-pin${h ? " home" : ""}" style="left:${(x / 19.2).toFixed(2)}%;top:${(y / 9).toFixed(2)}%;--i:${i}"><b>${n}</b></i>`; }).join("");
       art = `<div class="nd-map"><div class="nd-pan"><img src="/tv/worldmap-dots.svg" alt=""><svg viewBox="0 0 1920 900" preserveAspectRatio="none">${arcs}</svg>${pins}</div></div>
         <svg class="nd-globe" viewBox="-110 -110 220 220"><circle r="100"/><ellipse rx="100" ry="34"/><ellipse rx="100" ry="70"/><line x1="-100" x2="100"/><g class="spin"><ellipse rx="34" ry="100"/><ellipse rx="70" ry="100"/><line y1="-100" y2="100"/></g></svg>
@@ -1712,12 +1718,12 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   function headlineSets() {
     const Hs = st.tv?.headlines || [], sets = [], used = new Set();
     const take = (pred, label) => { const l = Hs.filter(h => !used.has(h.text) && pred(h)).slice(0, 5); l.forEach(h => used.add(h.text)); if (l.length >= 3) sets.push({ label, items: l.map(h => h.text) }); };
-    take(() => true, "সর্বশেষ"); take(h => h.desk === "Kolkata" || h.desk === "West Bengal", "কলকাতা ও রাজ্য"); take(h => h.desk === "India" || h.desk === "Probashi Bangali", "দেশ"); take(h => h.desk === "World", "বিশ্ব"); take(() => true, "আরও খবর");
+    take(() => true, "সর্বশেষ"); take(h => REGION.homeDesks.includes(h.desk), [REGION.city, REGION.home].filter(Boolean).map(d => d.name.bn || d.name.en).join(" ও ") || "শহর ও রাজ্য"); take(h => REGION.countryDesks.includes(h.desk), "দেশ"); take(h => h.desk === REGION.world?.category, "বিশ্ব"); take(() => true, "আরও খবর");
     return sets.slice(0, st.tv?.sets || 3);
   }
   const setHTML = (name, label, items, step) => `<div class="nu-set"><div class="nu-head"><span>${esc(name)}</span><b>${esc(label)}</b><i style="--d:${step}s"></i></div><ol>${items.map((h, n) => `<li style="--n:${n}"><em>${bnDigits(n + 1)}</em><span>${esc(h)}</span></li>`).join("")}</ol></div>`;
-  // The channel ID in five versions, in turn: the classic beams, the city at night (Howrah
-  // Bridge), the river, the map of Bengal, and motion lines. The full logo in every one.
+  // The channel ID in five versions, in turn: the classic beams, a city at night, the river, a
+  // map grid, and motion lines. The full logo in every one.
   const CID_ART = [
     "",
     `<svg class="cid-art sky" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice"><path d="M0 1080V860h120v-60h60v60h80v-120h50v120h90v-80h70v80h60V700h40v160h100v-90h60v90h70v-40h40v40" fill="#1a0204"/><g stroke="#f2c14e" stroke-width="7" fill="none" opacity=".8" transform="translate(480 545) scale(.5)"><path d="M760 980V560M1160 980V560M700 600h520M760 600l-300 380M1160 600l300 380M760 700l-220 280M1160 700l220 280M760 600q200 220 400 0"/></g><path d="M1300 1080V820h90v-60h60v60h110V720h50v100h90v-50h80v310z" fill="#1a0204"/><rect y="980" width="1920" height="100" fill="#0e0102"/></svg>`,
@@ -1726,8 +1732,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     `<svg class="cid-art lines" viewBox="0 0 1920 1080" preserveAspectRatio="none"><g stroke-width="10" stroke-linecap="round">${Array.from({ length: 14 }, (_, i) => `<line x1="${-400 + i * 160}" y1="1180" x2="${400 + i * 160}" y2="-100" stroke="${i % 3 ? "rgba(255,255,255,.12)" : "rgba(242,193,78,.5)"}" style="--i:${i}"/>`).join("")}</g></svg>`
   ];
   const identHTML = () => { const n = (st.cidN = ((st.cidN ?? Math.floor(Math.random() * 5)) + 1) % 5); return `<div class="cid cid-v${n}${channel === "v" ? " v" : ""}">${CID_ART[n]}<i class="cid-beam b1"></i><i class="cid-beam b2"></i><i class="cid-ring"></i><i class="cid-ring r2"></i><i class="cid-ring r3"></i>
-    <div class="cid-logo"><img src="${LOGO}" alt="${BRAND_EN.short} 24x7 News"><i class="cid-shine"></i></div>
-    <div class="cid-tag">${siteTagline("bn")}</div><i class="cid-line"></i><div class="cid-sub" data-no-tr>LIVE · 24×7 · KOLKATA</div></div>`; };
+    <div class="cid-logo"><img src="${LOGO}" alt="${esc(BRAND_EN.name)}"><i class="cid-shine"></i></div>
+    <div class="cid-tag">${siteTagline("bn")}</div><i class="cid-line"></i><div class="cid-sub" data-no-tr>${esc(["LIVE", siteCity("en")].filter(Boolean).join(" · ").toUpperCase())}</div></div>`; };
   function graphic(sc) {
     const g = sc.graphic, el = document.createElement("div"); el.className = "tvp-pkg";
     const wrapV = (inner, band) => channel === "v" ? vJacket(inner, band) : inner;
@@ -1815,8 +1821,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         setTimeout(paint, 330); setTimeout(() => w.remove(), 900); };
       drawM(); const tm = setInterval(() => el.isConnected ? drawM() : clearInterval(tm), 250);
     } else if (g.kind === "weather") {
-      playLink("weather", el);   // after each bulletin: the weather, West Bengal then India
-      const P = st.tv?.weatherPlaces || [], total = sc.dur || 45, wb = P.filter(p => p.zone === "wb"), ind = P.filter(p => p.zone === "in");
+      playLink("weather", el);   // after each bulletin: the weather, home then the country
+      const P = st.tv?.weatherPlaces || [], total = sc.dur || 45, wb = P.filter(p => p.zone !== "country"), ind = P.filter(p => p.zone === "country");
       const chunk = (a, n) => a.reduce((o, x, i) => (i % n ? o[o.length - 1].push(x) : o.push([x]), o), []);
       // Fast-paced: a short opening, a quick section card (not in the 30-second version), the
       // cities three at a time sharing what is left, and a short close.
@@ -1828,7 +1834,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       cardScreens.forEach(x => screens.push({ ...x, d: x.t === "sec" ? secD : per }));
       screens.push({ t: "close", d: close });
       let at = 0; screens.forEach(x => { x.at = at; at += x.d; });
-      const ZONE = { wb: ["WEST BENGAL", "পশ্চিমবঙ্গ"], in: ["INDIA", "দেশ"] };
+      const homeD = REGION.home || REGION.city, ZONE = { wb: [(homeD?.name.en || siteCity("en") || "HOME").toUpperCase(), homeD?.name.bn || siteCity("bn") || "রাজ্য"], in: [(REGION.country?.name.en || "THE COUNTRY").toUpperCase(), "দেশ"] };
       const day = new Date(sc.startAt || now()).toLocaleDateString("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
       const sky = k => `<div class="wx-sky k-${k}"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>`;
       const card = (p, i) => `<div class="sg-card wc" style="--i:${i}"><div class="sg-band k-${p.kind}">${sky(p.kind)}<div class="sg-name">${flip(esc(p.en), esc(p.bn), "wn")}</div></div>
@@ -1876,7 +1882,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         <div class="so-stage"></div>
         <div class="so-bar"><b><i></i>ঘণ্টার বড় খবর</b><span class="so-bar-t">${esc(H0.t || "")}</span><em class="so-ct"></em><div class="so-steps">${items.map(x => `<i style="--d:${x.d0}s"></i>`).join("")}</div></div></div>`;
       const root = el.querySelector(".so");
-      // The map: India's states (Natural Earth), the neighbours, the places pinned; it flies in from
+      // The map (soMap): South Asia's states or the world's countries, the places pinned; it flies in from
       // a wide view to the places, and the labels always sit inside the frame.
       let shownI = -2, voiced = false;
       const tones = { head: 1, type: 0, split: 2, stat: 1, map: 3, quote: 2, tl: 0, end: 1 };
@@ -1914,7 +1920,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const NAMES = st.tv?.segNames || {}, name = g.name, title = NAMES[name] || "", items = g.items || [], v = channel === "v" ? " v" : "";
       if (output && !g.replay && items.length) progRecord("segment", name, Math.floor((sc.startAt || now()) / QUARTER) * QUARTER, items, false, title);
       const head = g.head || 4, starts = []; { let a = head; for (const x of items) { starts.push(a); a += x.d0; } }
-      const kick = { entertainment: "পর্দা, মঞ্চ আর তারকাদের খবর", lifestyle: "স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো", kolkata10: "শহর ও রাজ্যের দশ খবর", world: "দুনিয়ার বড় খবর", bangladesh: "পড়শি দেশের খবর", sports: "মাঠের খবর", numbers: "আজকের খবরের অঙ্ক", onthisday: "ইতিহাসের পাতা থেকে", city: "আবহাওয়া, যাতায়াত, শহর", soth: "বিস্তারিত" }[name] || "";
+      const kick = { entertainment: "পর্দা, মঞ্চ আর তারকাদের খবর", lifestyle: "স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো", home10: "শহর ও রাজ্যের দশ খবর", world: "দুনিয়ার বড় খবর", near: "পড়শি দেশের খবর", sports: "মাঠের খবর", numbers: "আজকের খবরের অঙ্ক", onthisday: "ইতিহাসের পাতা থেকে", city: "আবহাওয়া, যাতায়াত, শহর", soth: "বিস্তারিত" }[name] || "";
       const count = n => { const to = Number(n.dataset.to), dec = n.dataset.dec === "1", t0 = performance.now(); const step = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / 1300), e = 1 - Math.pow(1 - p, 3); n.textContent = bnDigits((dec ? (to * e).toFixed(1) : Math.round(to * e)).toLocaleString("en-IN")); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
       const tIST = v => { try { return bnDigits(zoned(Date.parse(v)).toISOString().slice(11, 16)); } catch { return ""; } };
       const itemHTML = (x, i) => {
@@ -2661,8 +2667,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   function fillWx() {
     const P = st.tv?.weatherPlaces || [], slot = stage.querySelector(".tv-wxslot");
     if (!slot || !P.length) return;
-    // (Kolkata always, beside each of the other places in turn)
-    const kol = P.find(p => p.en === "Kolkata"), rest = P.filter(p => p !== kol), k = Math.floor(Date.now() / 8000) % Math.max(1, rest.length);
+    // (the site's own city, the first place, always, beside each of the others in turn)
+    const kol = P[0], rest = P.filter(p => p !== kol), k = Math.floor(Date.now() / 8000) % Math.max(1, rest.length);
     const pair = kol ? [kol, rest[k]].filter(Boolean) : P.slice((k % Math.ceil(P.length / 2)) * 2, (k % Math.ceil(P.length / 2)) * 2 + 2);
     const html = pair.map(p => `<span class="wx-mini k-${p.kind}"><i class="wx-ico k-${p.kind}"></i><span class="wm-n">${flip(esc(p.en), esc(p.bn), "wm")}</span><b>${flip(`${p.temp}°C`, `${bnDigits(p.temp)}°সে`, "wm")}</b></span>`).join("");
     if (slot.__html === html) return;
@@ -2700,7 +2706,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // stories when they are due after this video (its last twenty-five seconds).
   // What the promo lower third can show: the programmes the desk set (src/tvchannel.js programs)
   // and the segments that have material now, each with its next time on air in the coming day.
-  const SEG_TEASE = { kolkata10: "শহর ও রাজ্যের দশ খবর", world: "দুনিয়ার বড় খবর এক মিনিটে", bangladesh: "পড়শি দেশের খবর", sports: "মাঠের সব খবর", numbers: "আজকের খবর, সংখ্যায়", onthisday: "ইতিহাসের পাতা থেকে",
+  const SEG_TEASE = { home10: "শহর ও রাজ্যের দশ খবর", world: "দুনিয়ার বড় খবর এক মিনিটে", near: "পড়শি দেশের খবর", sports: "মাঠের সব খবর", numbers: "আজকের খবর, সংখ্যায়", onthisday: "ইতিহাসের পাতা থেকে",
     city: "আবহাওয়া, যাতায়াত, শহরের খবর", soth: "এই ঘণ্টার সবচেয়ে বড় খবর, বিস্তারিত", entertainment: "পর্দা, মঞ্চ আর তারকাদের খবর", lifestyle: "স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো" };
   function nextSegTimes(t) {
     const out = new Map(), start = Math.floor(t / 1800e3) * 1800e3;
@@ -2723,7 +2729,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       } else out.push({ title: p.title, tag: p.tag, when: p.kind === "weekly" ? `প্রতি ${BN_DAYS[p.day ?? 6]}` : "প্রতিদিন", time: bnTimeHM(hh, mm), image: p.image || "", icon: "news" });
     }
     const segs = [];
-    const ICON = { sports: "sport", world: "globe", bangladesh: "globe", entertainment: "film", lifestyle: "leaf", numbers: "chart", onthisday: "book", kolkata10: "politics", city: "weather", soth: "news" };
+    const ICON = { sports: "sport", world: "globe", near: "globe", entertainment: "film", lifestyle: "leaf", numbers: "chart", onthisday: "book", home10: "politics", city: "weather", soth: "news" };
     for (const [name, at] of nextSegTimes(t)) if (segBuild(name)) segs.push({ title: NAMES[name] || name, tag: SEG_TEASE[name] || "", when: "প্রতিদিন", time: bnTime(at), icon: ICON[name] || "news" });
     // The desk's programmes take every other turn.
     const mixed = []; for (let i = 0; i < Math.max(out.length, segs.length); i++) { if (out[i]) mixed.push(out[i]); if (segs[i]) mixed.push(segs[i]); }
