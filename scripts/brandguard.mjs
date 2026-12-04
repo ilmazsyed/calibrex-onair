@@ -24,7 +24,7 @@ export const MARKS = [
   /\bAnandabazar\b/gi, /\bThe Wall\b/g
 ];
 
-const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".wrangler"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", "dist-console", ".git", ".wrangler"]);
 // This file, the baseline and the tests (which check the marks are absent) name the marks on purpose;
 // the OnAir docs describe where the core came from.
 const SKIP_DIR_PREFIXES = ["tests/"];

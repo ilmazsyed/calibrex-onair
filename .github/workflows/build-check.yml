@@ -29,3 +29,6 @@ jobs:
       # OnAir writes each customer's site into the Worker through this slot: it must be there once.
       - name: Worker site slot
         run: test "$(grep -c '"__SITE_JSON__"' /tmp/worker-build/worker.js)" = 1
+      # The OnAir console (Calibrex's own control room, console/): its pages and its Worker.
+      - name: Console builds
+        run: npm run console:build && npx wrangler deploy --dry-run -c console/wrangler.toml --outdir /tmp/console-build
