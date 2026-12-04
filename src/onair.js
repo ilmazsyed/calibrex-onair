@@ -3,7 +3,7 @@
 // screen, sponsors for the ad box with the proof-of-play report, and the audit log report.
 import { shell, api, toast, fail, esc, $, $$, istDay, printDoc } from "./crshell.js";
 import { digits } from "./i18n.js";
-import { BRAND_EN, zoned, tzLabel } from "./site/runtime.js";
+import { BRAND_EN, zoned, tzLabel, SHADES } from "./site/runtime.js";
 
 const TABS = { polls: "Polls", results: "Results", comments: "Comments", sponsors: "Sponsors", reports: "Reports" };
 let tab = new URLSearchParams(location.search).get("tab") || "polls";
@@ -37,10 +37,10 @@ const VIEWS = {
   },
   async results(el) {
     const { boards } = await api("/api/admin/boards");
-    const form = (bd = { title: "", kind: "seats", total: 294, source: "ভারতের নির্বাচন কমিশন (results.eci.gov.in)", rows: [{ party: "", colour: "#AA0404" }] }) => `<form class="stack board" data-id="${bd.id || ""}">
+    const form = (bd = { title: "", kind: "seats", total: 294, source: "ভারতের নির্বাচন কমিশন (results.eci.gov.in)", rows: [{ party: "", colour: SHADES.primary }] }) => `<form class="stack board" data-id="${bd.id || ""}">
       <div class="grid3"><label>Title<input name="title" value="${esc(bd.title)}" placeholder="বিধানসভা নির্বাচন ২০২৬" data-no-tr></label><label>Kind<select name="kind"><option value="seats" ${bd.kind === "seats" ? "selected" : ""}>Seats (won + leading)</option><option value="votes" ${bd.kind === "votes" ? "selected" : ""}>Votes</option></select></label><label>Seats in the house<input name="total" type="number" value="${bd.total || 0}"></label></div>
       <div class="grid2"><label>Official source (shown on screen; required)<input name="source" value="${esc(bd.source || "")}" required data-no-tr></label><label>Blackout until (${tzLabel()}) — nothing goes on air before<input name="blackout" type="datetime-local" value="${bd.blackout_until ? zoned(Date.parse(bd.blackout_until)).toISOString().slice(0, 16) : ""}"></label></div>
-      <table class="items"><thead><tr><th>Party</th><th>Colour</th><th>Won</th><th>Leading</th><th>Votes</th></tr></thead><tbody>${(bd.rows || []).map(r => `<tr><td><input data-k="party" value="${esc(r.party)}" data-no-tr></td><td><input data-k="colour" type="color" value="${esc(r.colour || "#AA0404")}"></td><td><input data-k="won" type="number" value="${r.won || 0}" style="width:80px"></td><td><input data-k="leading" type="number" value="${r.leading || 0}" style="width:80px"></td><td><input data-k="votes" type="number" value="${r.votes || 0}" style="width:110px"></td></tr>`).join("")}</tbody></table>
+      <table class="items"><thead><tr><th>Party</th><th>Colour</th><th>Won</th><th>Leading</th><th>Votes</th></tr></thead><tbody>${(bd.rows || []).map(r => `<tr><td><input data-k="party" value="${esc(r.party)}" data-no-tr></td><td><input data-k="colour" type="color" value="${esc(r.colour || SHADES.primary)}"></td><td><input data-k="won" type="number" value="${r.won || 0}" style="width:80px"></td><td><input data-k="leading" type="number" value="${r.leading || 0}" style="width:80px"></td><td><input data-k="votes" type="number" value="${r.votes || 0}" style="width:110px"></td></tr>`).join("")}</tbody></table>
       <div class="row"><button class="btn sm" type="button" data-addrow>+ Party</button><button class="btn green">Save figures</button>${bd.id ? `${chButtons("resbar", bd.id, "Bar on air")}<button class="btn sm" type="button" data-resfull="${bd.id}">Full screen now · ${CH.h}</button>${Object.keys(CH).map(c => `<button class="btn sm" type="button" data-resoff="${c}">Bar off · ${CH[c]}</button>`).join("")}<button class="btn sm" type="button" data-resdel="${bd.id}">Delete</button>` : ""}</div>
       ${bd.blackout ? `<p class="tag amber">Blackout: this board cannot go on air until the time above.</p>` : ""}</form>`;
     el.innerHTML = `<div class="panel"><p class="muted" style="margin:0">Only official figures (the Election Commission and other official sources) go on air, with the source on screen. Exit polls and results stay locked until the blackout time the Commission sets.</p></div>

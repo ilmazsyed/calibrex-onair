@@ -1,4 +1,4 @@
-/* Rashtrix 24×7 News: white and brand red, frosted glass, gold only as thin accents.
+/* The reader app: white and the brand colour, frosted glass, gold only as thin accents.
    var(--serif) for headlines, var(--sans) for text, var(--display) for English caps. */
 :root{
   color-scheme:light;
@@ -1041,7 +1041,7 @@ img.desk{border-radius:22%!important}
 /* ---------- Languages: Hindi and Bengali ---------- */
 /* Fonts per language come from the site (/site.css). */
 /* Letter-spacing breaks the joined letters of Indic scripts, small sizes blur them, and they need
-   more line height. The Raisina Wire wordmark keeps its own spacing. */
+   more line height. The wordmark keeps its own spacing. */
 html:is([data-lang=hi],[data-lang=bn]) :not(.wordmark,.wordmark *,.cx-word,.cx-word *){letter-spacing:0!important}
 html:is([data-lang=hi],[data-lang=bn]) :is(.kicker,.meta,.tag){font-size:12.5px}
 html:is([data-lang=hi],[data-lang=bn]) .nameplate-tag p{font-size:13px;line-height:1.5}
@@ -1400,7 +1400,7 @@ body.cin-open{overflow:hidden}
 
 /* Thumbnails: a branded placeholder until the picture arrives */
 .w-thumb,.w-short,.short-face,.vcard-media{background:radial-gradient(circle at 70% 30%,rgba(224,38,47,.35),transparent 60%),linear-gradient(135deg,#141a2b,#0b0f19)!important}
-.w-thumb::before,.w-short::before{content:"RASHTRIX";position:absolute;left:12px;bottom:10px;font:800 10px/1 var(--sans);letter-spacing:1.6px;color:rgba(255,255,255,.28)}
+.w-thumb::before,.w-short::before{content:var(--site-short,"");position:absolute;left:12px;bottom:10px;font:800 10px/1 var(--sans);letter-spacing:1.6px;color:rgba(255,255,255,.28)}
 .w-thumb img,.w-short img{z-index:1}
 .w-hero .tv{max-width:1180px;margin:0 auto}
 
@@ -1509,8 +1509,8 @@ body.cin-open{overflow:hidden}
 /* a headline or live coverage, to read */
 
 
-/* =================== Rashtrix =================== */
-/* Brand mark (the gold R) and the RASHTRIX / 24X7 NEWS wordmark */
+/* =================== The brand =================== */
+/* Brand mark and wordmark */
 .brand-mark{display:inline-grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:10px;background:#fff;box-shadow:0 0 0 1.5px var(--gold),0 6px 16px -8px rgb(var(--red-rgb) / .45);overflow:hidden}
 .brand-mark img{width:88%;height:88%;object-fit:contain}
 .brand-mark.big{width:64px;height:64px;border-radius:14px}
@@ -1603,7 +1603,7 @@ h1,h2,h3{font-family:var(--serif)}
 .nameplate-tag p.tag-sub{font:600 12px/1.4 var(--sans);letter-spacing:.6px;margin-top:4px}
 @media(max-width:760px){.nameplate-tag p.tagline{font-size:16px}}
 
-/* The full Rashtrix logo, never cropped (trademark) */
+/* The site's full logo, never cropped */
 .brand-mark{width:auto;height:44px;border-radius:0;background:none;box-shadow:none;overflow:visible}
 .brand-mark img{width:auto;height:100%;object-fit:contain}
 .mast-logo{display:block;width:auto;height:118px}
@@ -1614,7 +1614,7 @@ h1,h2,h3{font-family:var(--serif)}
 :root[data-theme=dark] .mast-logo,:root[data-theme=dark] .brand-mark img,:root[data-theme=dark] .tc-top img{background:#fff;border-radius:4px}
 @media(max-width:760px){.mast-logo{height:84px}}
 
-/* Rashtrix TV on the Watch page */
+/* The TV channel on the Watch page */
 .tv-watch{margin-top:22px}
 .tv-watch-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
 .tv-watch-head h1{margin:4px 0 0;font:700 34px/1.2 var(--serif)}
@@ -2031,7 +2031,7 @@ html.standalone,html.standalone body{overscroll-behavior-y:none}
 .side-item.side-text .kicker{margin-top:0}
 .side-item.side-text h3{font-size:21px;line-height:1.3}
 
-/* Home: Rashtrix Shorts live under Rashtrix TV (laptops and desktops) */
+/* Home: the Shorts channel under the TV channel (laptops and desktops) */
 .home-live-v{margin-top:18px}
 .hlv{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:center;padding:14px}
 .hl-v{width:250px;border-radius:14px;overflow:hidden}
@@ -2040,7 +2040,7 @@ html.standalone,html.standalone body{overscroll-behavior-y:none}
 .hlv-info p{margin:0 0 16px;color:var(--muted);line-height:1.55}
 @media (max-width:1180px){.home-live-v{display:none}}
 
-/* Tablets (iPad and the like, 761–1180px): the swipe cards and Rashtrix TV across the full width,
+/* Tablets (iPad and the like, 761–1180px): the swipe cards and the TV channel across the full width,
    the Shorts row under them, then the top stories and the latest news side by side. */
 @media (min-width:761px) and (max-width:1180px){
   .home>.lead-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"car car" "tv tv" "shorts shorts" "side rail";gap:22px;align-items:start}
@@ -2052,7 +2052,7 @@ html.standalone,html.standalone body{overscroll-behavior-y:none}
   .latest-col .live-rail{grid-area:rail;align-self:start}
 }
 
-/* Watch: more on the Rashtrix YouTube channel. */
+/* Watch: more on the site's YouTube channel. */
 .w-yt{display:flex;justify-content:center;margin:26px 0 8px}
 .w-yt-btn{display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:999px;background:var(--ink,#111);color:var(--paper,#fff)!important;font:700 15px/1.2 var(--serif);text-decoration:none;box-shadow:0 8px 20px -12px rgba(0,0,0,.5)}
 .w-yt-btn:hover{opacity:.9}
@@ -2214,7 +2214,7 @@ header.wrap .nameplate-tag p.tagline-sub{margin:0;font:700 21px/1.3 var(--serif)
 .ph-today i{font-style:normal;opacity:.6}
 .ph-today b{font-weight:700}
 
-/* Rashtrix TV */
+/* The TV channel */
 .ph-tv{padding:14px 16px 4px}
 .ph-tv-card{border-radius:20px;overflow:hidden;background:#0d0d0f;box-shadow:0 18px 40px -18px rgb(var(--red-rgb) / .55)}
 .ph-tv-screen{position:relative;aspect-ratio:16/9;background:#000}
@@ -2349,7 +2349,7 @@ body.ds-open{overflow:hidden}
 .ds-hint{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:rgba(255,255,255,.85)}
 @media (prefers-reduced-motion: reduce){.ph-break-tag,.ds-view{animation:none}.ds-bars span.on i{animation:none;width:100%}}
 
-/* Rashtrix TV full screen on an iPhone (the frame covers the page): the page behind it is taken
+/* The TV channel full screen on an iPhone (the frame covers the page): the page behind it is taken
    out of the picture, so its images and moving parts let go of memory. */
 html.tvp-fs-lock body:before{display:none}
 html.tvp-fs-lock .ticker-move{animation:none}

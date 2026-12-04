@@ -21,7 +21,7 @@ import m0015 from "../migrations/0015_guest_writers.sql";
 import m0016 from "../migrations/0016_media_full.sql";
 import m0017 from "../migrations/0017_article_video.sql";
 import m0020 from "../migrations/0020_oauth.sql";
-import m0021 from "../migrations/0021_rashtrix.sql";
+import m0021 from "../migrations/0021_wire_import.sql";
 import m0022 from "../migrations/0022_tv.sql";
 import m0023 from "../migrations/0023_studio.sql";
 import m0024 from "../migrations/0024_tv_channels.sql";
@@ -58,12 +58,12 @@ import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAd
 import { marketBrief } from "./markets.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
-import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel } from "./site/runtime.js";
+import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, BRAND_BN } from "./site/runtime.js";
 const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
 import { handleControlRoom, control as ctlCommand } from "./controlroom.js";
 import { serveClip, clipHousekeeping } from "./clips.js";
 import { progPlayed, handleProgs, progHousekeeping } from "./progs.js";
-import { adPlayed, seedBrandFilm } from "./ads.js";
+import { adPlayed } from "./ads.js";
 import { epaperStep, handleNewsprint, readerEdition, epaperSettings } from "./epaper.js";
 import { handleCharter, charterCheck, getCharter } from "./charter.js";
 import { handleHeads, prepareHeadVoices, headVoiceAgain } from "./headlines.js";
@@ -130,7 +130,7 @@ function getCookie(request, name) {
 }
 // Apply pending migrations/ on first database use, so a new D1 database needs no manual setup.
 // Uses wrangler's own d1_migrations table, so `wrangler d1 migrations apply` sees them as applied.
-const MIGRATIONS = [["0001_init.sql", m0001], ["0002_platform_modules.sql", m0002], ["0003_editorial_console.sql", m0003], ["0004_app_completion.sql", m0004], ["0005_editions_media_writers.sql", m0005], ["0006_tags_views_alerts.sql", m0006], ["0007_tts_audio.sql", m0007], ["0008_community_votes.sql", m0008], ["0009_translations.sql", m0009], ["0010_community_language.sql", m0010], ["0011_machine_translation.sql", m0011], ["0012_live_images.sql", m0012], ["0013_live_results.sql", m0013], ["0014_audience.sql", m0014], ["0015_guest_writers.sql", m0015], ["0016_media_full.sql", m0016], ["0017_article_video.sql", m0017], ["0020_oauth.sql", m0020], ["0021_rashtrix.sql", m0021], ["0022_tv.sql", m0022], ["0023_studio.sql", m0023], ["0024_tv_channels.sql", m0024], ["0025_tv_likes.sql", m0025], ["0026_tv_headline.sql", m0026], ["0027_og_cards.sql", m0027], ["0028_tv_vertical.sql", m0028], ["0029_bulletin_images.sql", m0029], ["0030_tv_keep.sql", m0030], ["0031_tv_cutins.sql", m0031], ["0032_avo.sql", m0032], ["0033_avo_manual.sql", m0033], ["0034_avo_pictures.sql", m0034], ["0035_tv_evergreen.sql", m0035], ["0036_avo_updates.sql", m0036], ["0037_hidden_langs.sql", m0037], ["0038_photo_checks.sql", m0038], ["0039_rundown_pcr.sql", m0039], ["0040_avo_bytes.sql", m0040], ["0041_programmes.sql", m0041], ["0042_ads.sql", m0042], ["0043_epaper.sql", m0043], ["0044_avo_extra.sql", m0044], ["0045_source_desk.sql", m0045], ["0046_library.sql", m0046], ["0047_explainers.sql", m0047], ["0048_epaper_langs.sql", m0048], ["0049_explainer_rotation.sql", m0049]];
+const MIGRATIONS = [["0001_init.sql", m0001], ["0002_platform_modules.sql", m0002], ["0003_editorial_console.sql", m0003], ["0004_app_completion.sql", m0004], ["0005_editions_media_writers.sql", m0005], ["0006_tags_views_alerts.sql", m0006], ["0007_tts_audio.sql", m0007], ["0008_community_votes.sql", m0008], ["0009_translations.sql", m0009], ["0010_community_language.sql", m0010], ["0011_machine_translation.sql", m0011], ["0012_live_images.sql", m0012], ["0013_live_results.sql", m0013], ["0014_audience.sql", m0014], ["0015_guest_writers.sql", m0015], ["0016_media_full.sql", m0016], ["0017_article_video.sql", m0017], ["0020_oauth.sql", m0020], ["0021_wire_import.sql", m0021], ["0022_tv.sql", m0022], ["0023_studio.sql", m0023], ["0024_tv_channels.sql", m0024], ["0025_tv_likes.sql", m0025], ["0026_tv_headline.sql", m0026], ["0027_og_cards.sql", m0027], ["0028_tv_vertical.sql", m0028], ["0029_bulletin_images.sql", m0029], ["0030_tv_keep.sql", m0030], ["0031_tv_cutins.sql", m0031], ["0032_avo.sql", m0032], ["0033_avo_manual.sql", m0033], ["0034_avo_pictures.sql", m0034], ["0035_tv_evergreen.sql", m0035], ["0036_avo_updates.sql", m0036], ["0037_hidden_langs.sql", m0037], ["0038_photo_checks.sql", m0038], ["0039_rundown_pcr.sql", m0039], ["0040_avo_bytes.sql", m0040], ["0041_programmes.sql", m0041], ["0042_ads.sql", m0042], ["0043_epaper.sql", m0043], ["0044_avo_extra.sql", m0044], ["0045_source_desk.sql", m0045], ["0046_library.sql", m0046], ["0047_explainers.sql", m0047], ["0048_epaper_langs.sql", m0048], ["0049_explainer_rotation.sql", m0049]];
 let schemaReady = null;
 function sqlStatements(sql) {
   return sql.replace(/--[^\n]*/g, "").split(";").map(x => x.trim()).filter(Boolean);
@@ -138,9 +138,10 @@ function sqlStatements(sql) {
 async function migrate(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   const { results } = await db.prepare("SELECT name FROM d1_migrations").all();
-  const applied = new Set(results.map(r => r.name));
+  // (a migration is known by its number, so one renamed since a database applied it is not run again)
+  const applied = new Set(results.map(r => r.name.slice(0, 4)));
   for (const [name, sql] of MIGRATIONS) {
-    if (applied.has(name)) continue;
+    if (applied.has(name.slice(0, 4))) continue;
     await db.batch([...sqlStatements(sql).map(q => db.prepare(q)), db.prepare("INSERT INTO d1_migrations (name) VALUES (?)").bind(name)]);
   }
   await backfillTextHashes(db);
@@ -276,7 +277,7 @@ const wantsAlert = v => !(v === false || v === "false" || v === "0" || v === "of
 async function storyAlert(env, ctx, user, row) {
   const live = row.status === "published" && row.published_at && row.published_at <= new Date().toISOString();
   if (!live) { await env.DB.prepare("UPDATE articles SET alert_state='pending' WHERE id=?").bind(row.id).run(); return "pending"; }
-  await createAlert(env, ctx, { title: "রাষ্ট্রিক্স · নতুন খবর", body: row.title, url: `/article/${encodeURIComponent(row.slug)}`, userId: user?.id });
+  await createAlert(env, ctx, { title: `${BRAND_BN.short} · নতুন খবর`, body: row.title, url: `/article/${encodeURIComponent(row.slug)}`, userId: user?.id });
   await env.DB.prepare("UPDATE articles SET alert_state='sent' WHERE id=?").bind(row.id).run();
   return "sent";
 }
@@ -408,7 +409,7 @@ async function handleMcp(request, env, ctx) {
   if (rpc.method === "notifications/initialized" && !("id" in rpc)) return new Response(null,{status:202,headers:{"cache-control":"no-store"}});
   if (!("id" in rpc)) return new Response(null,{status:202,headers:{"cache-control":"no-store"}});
   const result = (value) => json({jsonrpc:"2.0",id:rpc.id,result:value},200,{"cache-control":"no-store"});
-  if (rpc.method === "initialize") return result({protocolVersion:"2025-03-26",capabilities:{tools:{}},serverInfo:{name:"rashtrix-publisher",version:"1.0.0"}});
+  if (rpc.method === "initialize") return result({protocolVersion:"2025-03-26",capabilities:{tools:{}},serverInfo:{name:`${String(SITE.id || "news").replace(/[^\w-]/g, "")}-publisher`,version:"1.0.0"}});
   if (rpc.method === "ping") return result({});
   if (rpc.method === "tools/list") return result({tools:MCP_TOOLS});
   if (rpc.method !== "tools/call") return json({jsonrpc:"2.0",id:rpc.id,error:{code:-32601,message:"Method not found"}},200);
@@ -669,7 +670,7 @@ async function api(request, env, ctx) {
     await env.DB.prepare("INSERT INTO live_coverage (id,slug,title,summary,status,author_id,started_at,image_url,social_url,hero_caption) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(id,slug,title,String(b.summary||"").slice(0,500),status,user.id,status==="live"?new Date().toISOString():null,
       String(b.imageUrl||"").slice(0,1500),String(b.socialUrl||"").slice(0,1500),String(b.heroCaption||"").slice(0,300)).run();
     await audit(env,user,"live.create","live_coverage",id,{title,status});
-    if (status === "live" && wantsAlert(b.notify)) await createAlert(env, ctx, { title: "লাইভ · রাষ্ট্রিক্স", body: title, url: `/coverage/${encodeURIComponent(slug)}`, userId: user.id });
+    if (status === "live" && wantsAlert(b.notify)) await createAlert(env, ctx, { title: `লাইভ · ${BRAND_BN.short}`, body: title, url: `/coverage/${encodeURIComponent(slug)}`, userId: user.id });
     return json({ok:true,id,slug},201,{"cache-control":"no-store"});
   }
   // ---- Editing live coverage after posting: each update can be corrected or removed.
@@ -723,7 +724,7 @@ async function api(request, env, ctx) {
     await audit(env,user,"live.status","live_coverage",id,{status});
     if (status === "live" && wantsAlert(b.notify) && b.notify !== undefined) {
       const row = await env.DB.prepare("SELECT slug,title FROM live_coverage WHERE id=?").bind(id).first();
-      await createAlert(env, ctx, { title: "লাইভ · রাষ্ট্রিক্স", body: row.title, url: `/coverage/${encodeURIComponent(row.slug)}`, userId: user.id });
+      await createAlert(env, ctx, { title: `লাইভ · ${BRAND_BN.short}`, body: row.title, url: `/coverage/${encodeURIComponent(row.slug)}`, userId: user.id });
     }
     return json({ok:true},200,{"cache-control":"no-store"});
   }
@@ -986,7 +987,7 @@ async function api(request, env, ctx) {
         return out({ ok: true, ...r });
       }
       if (url.pathname === "/api/owner/brief/telegram" && request.method === "POST") {
-        if (b.test) return out({ ok: await ownerTelegram(env, "<b>রাষ্ট্রিক্স ডেস্ক ব্রিফ</b>\nপরীক্ষা: টেলিগ্রাম সংযোগ ঠিক আছে।") });
+        if (b.test) return out({ ok: await ownerTelegram(env, `<b>${BRAND_BN.short} ডেস্ক ব্রিফ</b>\nপরীক্ষা: টেলিগ্রাম সংযোগ ঠিক আছে।`) });
         if (b.disconnect) { await env.DB.prepare("DELETE FROM settings WHERE key='tg:chat'").run(); return out({ ok: true }); }
         return out(await telegramConnect(env, url.origin));
       }
@@ -1232,7 +1233,7 @@ async function api(request, env, ctx) {
     return json({ ok: true }, 200, { "cache-control": "no-store" });
   }
 
-  // ---- Wix import (src/wix.js): rashtrix.live posts, kept in sync.
+  // ---- Wix import (src/wix.js): the site's Wix blog posts, kept in sync.
   if (url.pathname.startsWith("/api/admin/wix")) {
     const user = await currentUser(request, env);
     if (!isStaff(user)) return err("Editor access required.", 403);
@@ -2047,7 +2048,7 @@ async function scheduled(env) {
   await step("owner brief", () => briefStep(env, env.CRON_TEST_NOW ? Date.parse(env.CRON_TEST_NOW) : Date.now()));
   await step("translations", () => mtWarm(env));
   await step("translation cache", () => env.DB.prepare("DELETE FROM mt_cache WHERE created_at < datetime('now','-45 days')").run());
-  // The wire desk (approved sources → rewrites and briefs) and the Wix import (rashtrix.live).
+  // The wire desk (approved sources → rewrites and briefs) and the Wix import (the site's Wix blog).
   await step("wire desk", () => runWireDesk(env, { onAlert: a => storyAlert(env, null, null, { ...a, status: "published", kind: "rewrite", published_at: new Date().toISOString() }) }));
   await step("subject desks", () => refileSubjects(env));
   await step("content library", () => libraryPurge(env));
@@ -2063,7 +2064,6 @@ async function scheduled(env) {
   await step("market brief", () => marketBrief(env));
   // The newsreader's voice for the bulletin's stories (when the Google voice key is set).
   await step("bulletin voices", async () => prepareBulletinVoices(env, (await tvState(env, "h")).bulletin));
-  await step("brand film", () => seedBrandFilm(env));
   // The e-paper: drafts four hours before the deadline, reminders, printing at 7:00 and 17:00.
   await step("e-paper", () => epaperStep(env, env.CRON_TEST_NOW ? Date.parse(env.CRON_TEST_NOW) : Date.now()));
   await step("tv links", () => prepareLinks(env));
@@ -2113,8 +2113,8 @@ async function dailyAlerts(env, now = new Date()) {
 async function sendDaily(env, slot) {
   const latest = (await listPublished(env, { limit: 1 }))[0];
   const alert = slot === "am"
-    ? { title: "সুপ্রভাত, রাষ্ট্রিক্স", body: `কলকাতা, রাজ্য, দেশ আর বিদেশের সকালের খবর এক জায়গায়।${latest ? ` সর্বশেষ: ${latest.title}` : ""}`, url: "/" }
-    : { title: "আজকের খবর · রাষ্ট্রিক্স", body: `সারা দিনের গুরুত্বপূর্ণ খবরে চোখ রাখুন।${latest ? ` সর্বশেষ: ${latest.title}` : ""}`, url: "/" };
+    ? { title: `সুপ্রভাত, ${BRAND_BN.short}`, body: `সকালের সব খবর এক জায়গায়।${latest ? ` সর্বশেষ: ${latest.title}` : ""}`, url: "/" }
+    : { title: `আজকের খবর · ${BRAND_BN.short}`, body: `সারা দিনের গুরুত্বপূর্ণ খবরে চোখ রাখুন।${latest ? ` সর্বশেষ: ${latest.title}` : ""}`, url: "/" };
   await createAlert(env, null, { ...alert, body: alert.body.slice(0, 240) });
   return slot;
 }
@@ -2146,7 +2146,7 @@ export default {
       catch (e) { return json({error:"Internal API error",detail:e.message},500,{"cache-control":"no-store"}); }
     }
     // One public address for search engines: page visits to the workers.dev copy go to SITE_URL.
-    // (www.rashtrix.live too, when it is added to the Worker.)
+    // (the www. address too, when it is added to the Worker.)
     if (env.SITE_URL && (url.hostname.endsWith(".workers.dev") || url.hostname === `www.${new URL(env.SITE_URL).hostname}`) && ["GET", "HEAD"].includes(request.method)) {
       const target = new URL(url.pathname + url.search, env.SITE_URL);
       if (target.host !== url.host) return Response.redirect(target.toString(), 301);

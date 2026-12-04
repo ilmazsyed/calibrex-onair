@@ -5,7 +5,7 @@
 import { shell, api, toast, fail, esc, $, $$ } from "./crshell.js";
 import { publish, pull } from "./rtc.js";
 import { digits } from "./i18n.js";
-import { BRAND_EN, TZ } from "./site/runtime.js";
+import { BRAND_EN, TZ, BRAND_BN } from "./site/runtime.js";
 
 const S = { rooms: [], room: null, ws: null, live: {}, pulls: {}, talk: null, replies: [], realtime: false, dir: [] };
 const STATES = { invited: "Invited", green: "Green room", ready: "Ready", onair: "On air", left: "Left" };
@@ -44,7 +44,7 @@ function roomView(r) {
 function guestCard(r, g) {
   const live = S.live.guests?.[g.id] || {}, c = live.checks || g.checks || {};
   const online = live.online, muted = live.muted, talking = S.live.talkback === g.id;
-  const wa = `https://wa.me/?text=${encodeURIComponent(`রাষ্ট্রিক্স ২৪×৭ নিউজ স্টুডিওর লিংক: ${g.link}\nহেডফোন পরে, ফোনটি স্থির রেখে যোগ দিন।`)}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${BRAND_BN.name} স্টুডিওর লিংক: ${g.link}\nহেডফোন পরে, ফোনটি স্থির রেখে যোগ দিন।`)}`;
   return `<div class="panel stack" data-g="${g.id}" style="padding:10px">
     <div class="row" style="justify-content:space-between"><b data-no-tr>${esc(g.name || "(name when they join)")}</b><span class="tag ${g.state === "onair" ? "red" : g.state === "ready" ? "amber" : g.state === "green" ? "green" : ""}">${STATES[g.state] || g.state}</span></div>
     <small class="muted" data-no-tr>${esc(g.title || "")}</small>

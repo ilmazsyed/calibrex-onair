@@ -3,8 +3,8 @@
 // rupee against the dollar, pound and euro. From Yahoo Finance's public chart data (delayed or
 // last available; nothing is estimated), fetched by the minute cron every ten minutes while the
 // Indian market is open and every hour otherwise, kept in settings ("market_brief").
-import { BRAND_EN, zoned } from "./site/runtime.js";
-const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short}TV/1.0; +https://rashtrix.live)`;
+import { BRAND_EN, zoned, SITE_HOST } from "./site/runtime.js";
+const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short.replace(/[^\w.-]+/g, "")}TV/1.0${SITE_HOST ? `; +https://${SITE_HOST}` : ""})`;
 // The Nifty 50, with each company's short name in English and Bengali.
 const NIFTY50 = [
   ["ADANIENT", "Adani Ent", "আদানি এন্টারপ্রাইজ"], ["ADANIPORTS", "Adani Ports", "আদানি পোর্টস"], ["APOLLOHOSP", "Apollo Hospitals", "অ্যাপোলো হাসপাতাল"],

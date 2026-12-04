@@ -1,10 +1,10 @@
--- Rashtrix: Bengali-first stories, the Wix import, the wire desk (approved sources, rewrites and
+-- Bengali-first stories, the Wix import, the wire desk (approved sources, rewrites and
 -- briefs written from several sources), corrections, and the AI quota.
 
 -- Each story is written in one language (Bengali by default); the others are translations.
 ALTER TABLE articles ADD COLUMN lang TEXT NOT NULL DEFAULT 'bn';
 -- Where a story came from: 'desk' (written in the control room), 'wix' (imported from
--- rashtrix.live) or 'wire' (a rewrite or brief by the wire desk). origin_ref is the Wix post
+-- the site's Wix blog) or 'wire' (a rewrite or brief by the wire desk). origin_ref is the Wix post
 -- address or the wire job id.
 ALTER TABLE articles ADD COLUMN origin TEXT NOT NULL DEFAULT 'desk';
 ALTER TABLE articles ADD COLUMN origin_ref TEXT NOT NULL DEFAULT '';

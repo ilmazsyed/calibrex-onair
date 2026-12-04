@@ -49,7 +49,7 @@ export const CRON_GATES = {
   push: ["scheduled stories", "daily alerts", "push delivery"],
   epaper: ["e-paper", "e-paper card"],
   wix: ["wix feed", "wix backfill"],
-  tv: ["tv sources", "tv headlines", "bulletin pictures", "market brief", "bulletin voices", "brand film", "tv links", "headline voices", "avo engine", "programmes", "site card"],
+  tv: ["tv sources", "tv headlines", "bulletin pictures", "market brief", "bulletin voices", "tv links", "headline voices", "avo engine", "programmes", "site card"],
   producer: ["rundowns", "rundown cues"],
   library: ["content library", "clips"]
 };

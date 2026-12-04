@@ -11,7 +11,7 @@ import { STYLES, SHOT_TYPES, timeline, playExplainer, makeExplainerFile, xplHasY
 // (for the desk's own checks: ?rxdebug exposes the drawing engine)
 if (/[?&]rxdebug/.test(location.search)) window.__xpl = { loadAssets, film };
 import "./xpldesk.css";
-import { BRAND_EN, TZ } from "./site/runtime.js";
+import { BRAND_EN, TZ, SITE } from "./site/runtime.js";
 
 const S = { grp: savedTab("xpl"),  list: [], cfg: {}, cur: null, dirty: false, media: [], orient: "h", pv: null, stories: null, form: { style: "politics", minutes: 2, sex: "f" } };
 const ago = t => { const h = (Date.now() - Date.parse(String(t).replace(" ", "T") + (/[zZ]$/.test(t) ? "" : "Z"))) / 3600e3; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
@@ -244,7 +244,7 @@ async function download(orient) {
   const bar = $(".xd-prog"); bar.hidden = false; let stop = false; stopPreview();
   try {
     const out = await makeExplainerFile(S.cur, { orient, onProgress: (k, label) => { $("i", bar).style.width = `${Math.round(k * 100)}%`; $("span", bar).textContent = `${label} · ${Math.round(k * 100)}%`; }, cancelled: () => stop });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(out.blob); a.download = `rashtrix-explainer-${orient === "v" ? "shorts" : "tv"}-${x.id.slice(0, 8)}.${out.ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(out.blob); a.download = `${String(SITE.id || "news").replace(/[^\w-]/g, "")}-explainer-${orient === "v" ? "shorts" : "tv"}-${x.id.slice(0, 8)}.${out.ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
     toast(`Downloaded (${mmss(out.seconds)}).`);
   } catch (e) { fail(e); }
   setTimeout(() => { bar.hidden = true; }, 1500);

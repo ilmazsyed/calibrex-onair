@@ -901,7 +901,7 @@ function joinBand() {
   return `<section class="band join" id="community" aria-labelledby="joinTitle"><div class="join-panel">
     <div class="join-copy">
       <span class="join-eyebrow"><span class="pulse"></span>The ${BRAND_EN.short} community</span>
-      <h2 id="joinTitle">Nation first. <em>Sacrifice is the highest duty.</em></h2>
+      <h2 id="joinTitle" data-no-tr>${esc(pick(SITE.tagline, lang))}</h2>
       <p class="join-lede">Tell us what is happening where you live, discuss the news with other readers and follow the desks you care about. Membership is free and takes thirty seconds.</p>
       <ul class="perks">${PERKS.map(([icon, title, text]) => `<li><span class="perk-icon">${PERK_ICONS[icon]}</span><span><b>${title}</b><span>${text}</span></span></li>`).join("")}</ul>
       <div class="join-actions" id="joinActions"></div>
@@ -1084,7 +1084,7 @@ function openSharePop(title, url) {
   const card = cardFor(url);
   pop.classList.toggle("has-card", !!card); pop._file = null;
   pop.innerHTML = `${card ? `<figure class="share-card"><img src="${esc(card)}" alt="" width="1200" height="630"></figure>` : ""}<div class="share-pop-head"><b>${esc(title)}</b><button class="modal-close" type="button" data-pop-close aria-label="Close">×</button></div>
-    ${card ? `<div class="share-card-actions"><button class="btn btn-red" type="button" data-share-card>${SHARE_ICONS.share}<span>${esc(tr("Share with picture"))}</span></button><a class="btn" href="${esc(card)}" download="rashtrix-news.jpg">${esc(tr("Save picture"))}</a></div>` : ""}
+    ${card ? `<div class="share-card-actions"><button class="btn btn-red" type="button" data-share-card>${SHARE_ICONS.share}<span>${esc(tr("Share with picture"))}</span></button><a class="btn" href="${esc(card)}" download="${String(SITE.id || "news").replace(/[^\w-]/g, "")}-news.jpg">${esc(tr("Save picture"))}</a></div>` : ""}
     ${shareBlock(title, "", url).replace(/<button class="share-btn share-native"[^]*?<\/button>/, "")}`;
   if (card) {
     fetch(card).then(r => r.ok ? r.blob() : null).then(b => { if (b && b.type.startsWith("image/")) pop._file = new File([b], `${SITE.id || "news"}-story.jpg`, { type: "image/jpeg" }); }).catch(() => {});

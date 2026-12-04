@@ -7,7 +7,7 @@
 import { ytCall, ytReady } from "./youtube.js";
 import { control } from "./controlroom.js";
 import { marketForScreens } from "./markets.js";
-import { TZ } from "./site/runtime.js";
+import { TZ, SHADES } from "./site/runtime.js";
 
 const now = () => new Date().toISOString();
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -225,7 +225,7 @@ export async function handleExtras(request, env, url, { json, err, currentUser, 
     if (id && m === "DELETE") { await env.DB.batch([env.DB.prepare("DELETE FROM poll_votes WHERE poll_id=?").bind(id), env.DB.prepare("DELETE FROM polls WHERE id=?").bind(id)]); await audit("poll.delete", "poll", id, {}); return done(); }
   }
   if (sect === "boards") {
-    const rows = r => (Array.isArray(r) ? r : []).slice(0, 12).map(x => ({ party: clean(x.party, 40), colour: /^#[0-9a-f]{3,6}$/i.test(x.colour || "") ? x.colour : "#AA0404", won: Math.max(0, Number(x.won) || 0), leading: Math.max(0, Number(x.leading) || 0), votes: Math.max(0, Number(x.votes) || 0) }));
+    const rows = r => (Array.isArray(r) ? r : []).slice(0, 12).map(x => ({ party: clean(x.party, 40), colour: /^#[0-9a-f]{3,6}$/i.test(x.colour || "") ? x.colour : SHADES.primary, won: Math.max(0, Number(x.won) || 0), leading: Math.max(0, Number(x.leading) || 0), votes: Math.max(0, Number(x.votes) || 0) }));
     const blackout = v => v && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
     if (!id && m === "GET") { const { results } = await env.DB.prepare("SELECT * FROM results_boards ORDER BY updated_at DESC").all(); return json({ boards: results.map(x => ({ ...x, rows: parse(x.rows, []), blackout: x.blackout_until && Date.parse(x.blackout_until) > Date.now() })) }, 200, { "cache-control": "no-store" }); }
     if (!id && m === "POST" || id && m === "PUT") {

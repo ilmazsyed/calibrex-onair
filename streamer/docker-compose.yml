@@ -1,4 +1,4 @@
-# Rashtrix TV streams: both channels as HLS, running all day on one machine.
+# The TV channels' streams: both channels as HLS, running all day on one machine.
 # Settings are in .env (copy .env.example). Start: docker compose up -d --build
 services:
   mediamtx:
@@ -18,7 +18,7 @@ services:
 
   capture-h:
     build: .
-    image: rashtrix-capture
+    image: onair-capture
     restart: unless-stopped
     shm_size: 1gb
     environment:
@@ -32,7 +32,7 @@ services:
 
   capture-v:
     build: .
-    image: rashtrix-capture
+    image: onair-capture
     restart: unless-stopped
     shm_size: 1gb
     environment:
@@ -47,7 +47,7 @@ services:
   # Optional: the same streams pushed to a platform's RTMP ingest (PUSH_H / PUSH_V in .env).
   push-h:
     build: .
-    image: rashtrix-capture
+    image: onair-capture
     restart: unless-stopped
     entrypoint: ["tini", "--", "/relay.sh"]
     environment: { SRC: "rtmp://mediamtx:1935/h", PUSH_URL: "${PUSH_H:-}" }
@@ -55,7 +55,7 @@ services:
 
   push-v:
     build: .
-    image: rashtrix-capture
+    image: onair-capture
     restart: unless-stopped
     entrypoint: ["tini", "--", "/relay.sh"]
     environment: { SRC: "rtmp://mediamtx:1935/v", PUSH_URL: "${PUSH_V:-}" }

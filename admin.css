@@ -1,4 +1,4 @@
-/* Raisina Wire control room: the site's white-and-glass look, tuned for dense admin screens. */
+/* The control room: the site's white-and-glass look, tuned for dense admin screens. */
 :root{color-scheme:light;--bg:#f6f7f9;--ink:#0f1422;--ink-2:#3b414d;--muted:#596173;--line:rgba(15,20,34,.1);--gold-ink:var(--gold-ink);--good:#137a55;--bad:#b4332a;--mono:"DM Mono",ui-monospace,monospace;--serif:Newsreader,Georgia,serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -232,7 +232,7 @@ td .row-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tv-inputs{border-color:rgba(200,20,31,.25)!important}.tv-list li.on-air{border-color:#c8141f;background:rgba(200,20,31,.06)}
 .pill.bad{background:#c8141f;color:#fff}
 
-/* Rashtrix additions */
+/* Additions */
 .inline-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .inline-form input,.inline-form select{flex:1;min-width:140px}
 .action.danger{color:var(--red);border-color:rgb(var(--red-rgb) / .4)}

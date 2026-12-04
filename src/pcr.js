@@ -8,7 +8,7 @@ import { shell, api, toast, fail, esc, $, $$, fmt, istClock } from "./crshell.js
 import { mountTV } from "./engine.js";
 import { LAYOUTS, TRANSITIONS, autopilotOn } from "./scenes.js";
 import { digits } from "./i18n.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, SITE } from "./site/runtime.js";
 
 const ch = new URLSearchParams(location.search).get("ch") === "v" ? "v" : "h";
 const S = { ctl: null, health: {}, pv: { layout: "full", sources: [], label: "" }, slot: 0, sources: [], clips: [], inputs: [], guests: [], macros: [], skew: 0 };
@@ -153,11 +153,13 @@ async function loadGuests() {
 }
 
 /* ---------- inputs and macros ---------- */
+// (an example studio feed name for the help text)
+const VDO_ID = `${String(SITE.id || "news").replace(/[^a-z0-9]/gi, "").slice(0, 12)}1`;
 function inputsDialog() {
   const d = document.createElement("dialog");
   const row = x => `<div class="src-row"><select data-k="kind">${["yt", "fb", "vdo", "hls", "whep", "image"].map(k => `<option value="${k}" ${x.kind === k ? "selected" : ""}>${{ hls: "HLS stream (.m3u8)", whep: "WebRTC (WHEP)", vdo: "VDO.Ninja view link", yt: "YouTube live or video link", fb: "Facebook Live link", image: "Picture" }[k]}</option>`).join("")}</select><input data-k="url" value="${esc(x.url || "")}" placeholder="https://…"><input class="full" data-k="name" value="${esc(x.name || "")}" placeholder="Name (e.g. Studio camera, Reporter Howrah)"></div>`;
   d.innerHTML = `<div class="stack"><h3>Live inputs</h3><p class="muted">Streams the PCR can cut to: the studio's own stream from OBS through the media server (HLS or WHEP), VDO.Ninja view links, YouTube lives, pictures.</p><details class="in-guide"><summary>How to bring a live source in by its link</summary>
-    <ol><li>YouTube live: open the live on YouTube, press Share and copy the link. Choose “YouTube live or video link” and paste it.</li><li>Facebook Live: open the live post, press ⋯ then Copy link. The video must be public. Choose “Facebook Live link” and paste it.</li><li>A reporter's phone (VDO.Ninja, free): on the phone open the first address below and allow the camera. Here, choose “VDO.Ninja view link” and paste the second.<br><code data-no-tr>https://vdo.ninja/?push=rashtrix1</code><br><code data-no-tr>https://vdo.ninja/?view=rashtrix1&amp;solo</code></li><li>The studio's OBS: stream from OBS to the media server, then paste its HLS address (ending .m3u8) or its WebRTC (WHEP) address.</li><li>A picture: paste an https picture address, or an uploaded one.</li><li>Give it a name and press Save. Click the source to put it in the preview, check it there, then TAKE.</li><li>In a layout with several windows, choose each window's source, and which window carries the sound, under Windows next to the layouts.</li></ol></details>
+    <ol><li>YouTube live: open the live on YouTube, press Share and copy the link. Choose “YouTube live or video link” and paste it.</li><li>Facebook Live: open the live post, press ⋯ then Copy link. The video must be public. Choose “Facebook Live link” and paste it.</li><li>A reporter's phone (VDO.Ninja, free): on the phone open the first address below and allow the camera. Here, choose “VDO.Ninja view link” and paste the second.<br><code data-no-tr>https://vdo.ninja/?push=${VDO_ID}</code><br><code data-no-tr>https://vdo.ninja/?view=${VDO_ID}&amp;solo</code></li><li>The studio's OBS: stream from OBS to the media server, then paste its HLS address (ending .m3u8) or its WebRTC (WHEP) address.</li><li>A picture: paste an https picture address, or an uploaded one.</li><li>Give it a name and press Save. Click the source to put it in the preview, check it there, then TAKE.</li><li>In a layout with several windows, choose each window's source, and which window carries the sound, under Windows next to the layouts.</li></ol></details>
     <div class="stack" id="inl">${S.inputs.map(row).join("")}</div><div class="row"><button class="btn" id="inAdd">+ Add input</button><button class="btn green" id="inSave">Save</button><button class="btn" id="inClose">Close</button></div></div>`;
   document.body.append(d); d.showModal();
   $("#inAdd", d).onclick = () => $("#inl", d).insertAdjacentHTML("beforeend", row({ kind: "hls" }));

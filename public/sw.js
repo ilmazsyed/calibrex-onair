@@ -1,4 +1,4 @@
-// Rashtrix service worker.
+// The app's service worker.
 // The build replaces __BUILD_ID__ and __PRECACHE__ (see vite.config.js), so every deploy
 // installs a fresh copy of the app shell.
 const BUILD = "__BUILD_ID__";
@@ -8,6 +8,9 @@ const DATA_CACHE = "rw-data";      // last good copy of the story lists, live co
 const READ_CACHE = "rw-reader";    // stories recently opened
 const SAVED_CACHE = "rw-saved";    // articles the reader saved for later
 const FONT_CACHE = "rw-fonts";
+// The site's name, for an alert that comes without a title (/site.js sets SITE).
+let SITE_NAME = "";
+try { importScripts("/site.js"); const n = self.SITE?.name || {}; SITE_NAME = n[self.SITE?.languages?.default] || n.en || ""; } catch { /* the alert's own title is used */ }
 const KEEP = [SHELL_CACHE, DATA_CACHE, READ_CACHE, SAVED_CACHE, FONT_CACHE];
 
 self.addEventListener("install", event => {
@@ -37,7 +40,7 @@ self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let alert = null;
     try { alert = (await fetch("/api/alerts/latest", { cache: "no-store" }).then(r => r.json())).alert; } catch { /* offline */ }
-    await self.registration.showNotification(alert?.title || "রাষ্ট্রিক্স", {
+    await self.registration.showNotification(alert?.title || SITE_NAME, {
       body: alert?.body || "নতুন খবর", icon: "/icon-192.png", badge: "/favicon.png", tag: "rw-alert", renotify: true,
       data: { url: alert?.url || "/" }
     });

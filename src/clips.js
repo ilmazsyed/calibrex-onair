@@ -46,7 +46,7 @@ export async function serveClip(request, env, ctx) {
 
 // /api/admin/clips…
 export async function handleClips(request, env, url, user, { json, err, audit }) {
-  if (!ready(env)) return err("Clip storage (Cloudflare R2) is not set up yet. Create the bucket “rashtrix-clips” and deploy again (see the README).", 503);
+  if (!ready(env)) return err("Clip storage (Cloudflare R2) is not set up yet. Create the bucket “onair-clips” and deploy again (see the README).", 503);
   const [, , , , id, sub, n] = url.pathname.split("/").map(decodeURIComponent);   // /api/admin/clips/:id/:sub/:n
   const m = request.method, ok = (x = {}) => json({ ok: true, ...x }, 200, { "cache-control": "no-store" });
   if (!id && m === "GET") {

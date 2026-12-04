@@ -1,4 +1,4 @@
--- Rashtrix TV, Phase 2: two channels (h = horizontal 1920×1080, v = vertical 1080×1920),
+-- The TV channels: two channels (h = horizontal 1920×1080, v = vertical 1080×1920),
 -- sourced from YouTube playlists and lives the owner picks, with vertical promo cards.
 
 -- Where each channel's videos come from: a playlist, a single video, or a live stream.

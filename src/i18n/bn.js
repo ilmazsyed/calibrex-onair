@@ -1,4 +1,4 @@
-// Bengali interface text, in the house style of Anandabazar Patrika and The Wall: standard
+// Bengali interface text, in plain standard
 // চলিত বাংলা, short plain sentences, Bengali digits. Keys are the English text the app draws;
 // add an entry here whenever a new English string appears on the site. Patterns translate
 // text with numbers or names in it. Story text is translated on the server (src/translate.js).
@@ -247,7 +247,6 @@ export default {
   "This device can’t read aloud.": "এই ডিভাইস পড়ে শোনাতে পারে না।",
   "Nothing to save.": "সেভ করার মতো কিছু নেই।",
   "Removed from saved.": "সেভ করা তালিকা থেকে সরানো হয়েছে।",
-  "Ilmaz Syed": "ইলমাজ সৈয়দ",
   "Founder and Editor": "প্রতিষ্ঠাতা ও সম্পাদক",
   "Writer": "লেখক",
   "Desk": "ডেস্ক",
@@ -685,8 +684,6 @@ export default {
   "Follow the desks and topics you care about, from Kolkata to the world, and keep your saved stories on every device. Free for members.": "কলকাতা থেকে বিশ্ব — পছন্দের ডেস্ক আর বিষয় ফলো করুন, সেভ করা খবর থাকবে সব ডিভাইসে। সদস্যদের জন্য বিনামূল্যে।",
   "A member profile for your contributions, and a direct line to the {short} desk.": "আপনার লেখার জন্য সদস্য প্রোফাইল, আর {short} ডেস্কের সঙ্গে সরাসরি যোগাযোগ।",
   "The {short} community": "{short} কমিউনিটি",
-  "Nation first.": "দেশ প্রথম।",
-  "Sacrifice is the highest duty.": "বলিদান পরম ধর্ম।",
   "Tell us what is happening where you live, discuss the news with other readers and follow the desks you care about. Membership is free and takes thirty seconds.": "আপনার এলাকায় কী ঘটছে আমাদের জানান, অন্য পাঠকদের সঙ্গে খবর নিয়ে আলোচনা করুন, পছন্দের ডেস্ক ফলো করুন। সদস্য হওয়া বিনামূল্যে, লাগে আধ মিনিট।",
   "Your say": "আপনার কথা",
   "Moderated discussions on the news from Kolkata, Bengal and beyond. Be specific, cite sources and keep it civil.": "কলকাতা, বাংলা আর তার বাইরের খবর নিয়ে মডারেট-করা আলোচনা। নির্দিষ্ট করে বলুন, সূত্র দিন, ভদ্র থাকুন।",
@@ -706,14 +703,12 @@ export default {
   "Other": "অন্যান্য",
   "About {short}": "{short} সম্পর্কে",
   "Corrections Policy": "সংশোধন নীতি",
-  "rashtrix.live ↗": "rashtrix.live ↗",
   "You’re offline. Stories you opened recently and saved stories still open.": "আপনি অফলাইন। সম্প্রতি খোলা আর সেভ করা খবর এখনও পড়া যাবে।",
   "Saved. You’ll find it in Saved stories.": "সেভ হয়েছে। ‘সেভ করা খবর’-এ পাবেন।",
   "No events are scheduled right now.": "এই মুহূর্তে কোনো অনুষ্ঠান নির্ধারিত নেই।",
   "Programmes, debates and events. Times are shown in India Standard Time.": "অনুষ্ঠান, বিতর্ক আর ইভেন্ট। সময় ভারতীয় প্রমাণ সময়ে।",
   "Events": "অনুষ্ঠান",
   "No discussions yet": "এখনও কোনো আলোচনা নেই",
-  "THE RASHTRIX APP": "{short} অ্যাপ",
   "Install the": "ইনস্টল করুন",
   "App": "অ্যাপ",
   "Install App": "অ্যাপ ইনস্টল করুন",
@@ -940,7 +935,7 @@ export default {
   "Nothing in preview to take.": "প্রিভিউতে নেওয়ার মতো কিছু নেই।",
   "No rundown is running.": "কোনও রানডাউন চলছে না।",
   "Realtime control is not set up. Deploy with the Durable Object (see the README).": "রিয়েলটাইম নিয়ন্ত্রণ চালু হয়নি। ডিউরেবল অবজেক্ট-সহ ডিপ্লয় করুন (README দেখুন)।",
-  "Clip storage (Cloudflare R2) is not set up yet. Create the bucket “rashtrix-clips” and deploy again (see the README).": "ক্লিপ রাখার জায়গা (ক্লাউডফ্লেয়ার R2) এখনও চালু হয়নি। “rashtrix-clips” বাকেট বানিয়ে আবার ডিপ্লয় করুন (README দেখুন)।",
+  "Clip storage (Cloudflare R2) is not set up yet. Create the bucket “onair-clips” and deploy again (see the README).": "ক্লিপ রাখার জায়গা (ক্লাউডফ্লেয়ার R2) এখনও চালু হয়নি। “onair-clips” বাকেট বানিয়ে আবার ডিপ্লয় করুন (README দেখুন)।",
   "Write the question and at least two answers.": "প্রশ্ন আর অন্তত দু’টি উত্তর লিখুন।",
   "Name the official source (e.g. Election Commission of India). Only official figures go on air.": "সরকারি সূত্রের নাম লিখুন (যেমন ভারতের নির্বাচন কমিশন)। শুধু সরকারি তথ্যই সম্প্রচার হয়।",
   "Not a scientific survey": "বৈজ্ঞানিক সমীক্ষা নয়",

@@ -68,7 +68,9 @@ export function siteCss(site) {
     "--display": stack(fam.display, "Arial,sans-serif"),
     "--mono": stack(fam.display, "ui-sans-serif,sans-serif"),
     "--radius": `${Number(site.layout.radius) || 0}px`,
-    "--badge-url": `url("${(site.badge?.src || "/brand/badge.svg").replace(/["\\]/g, "")}")`
+    "--badge-url": `url("${(site.badge?.src || "/brand/badge.svg").replace(/["\\]/g, "")}")`,
+    // the short name as CSS text (placeholders on video thumbnails)
+    "--site-short": JSON.stringify(String(pick(site.short, "en") || "").toUpperCase().replace(/[\\"<>]/g, ""))
   };
   const body = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
   return `@import url("${googleFontsUrl(site)}");\n:root{${body}}\n`;
@@ -80,7 +82,8 @@ export function sitePublic(site) {
   return { schema, id, style, name, short, tagline, description, owner, editor, poweredBy, url, languages, region, desks, palette, layout, onair, social, contact, features, logo: logoInfo(site), icon: site.icon || { src: "/brand/icon.svg" }, badge: site.badge || { src: "/brand/badge.svg", width: 240, height: 300 }, promo: site.promo || { src: "/brand/promo.svg" } };
 }
 export function siteJs(site) {
-  return `window.SITE=${JSON.stringify(sitePublic(site))};document.documentElement.dataset.layout=${JSON.stringify(`${site.layout.home} ${site.layout.header} ${site.layout.cards} ${site.layout.density}`)};\n`;
+  // (globalThis, and the page part only where there is a page: the service worker loads it too)
+  return `globalThis.SITE=${JSON.stringify(sitePublic(site))};if(typeof document!=="undefined")document.documentElement.dataset.layout=${JSON.stringify(`${site.layout.home} ${site.layout.header} ${site.layout.cards} ${site.layout.density}`)};\n`;
 }
 
 export function logoInfo(site) {

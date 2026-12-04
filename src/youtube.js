@@ -5,7 +5,7 @@
 // with "Refresh now"), which keeps a dozen playlists well under 3,000 units a day.
 
 import { tvState } from "./tvchannel.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, SITE } from "./site/runtime.js";
 const now = () => new Date().toISOString();
 const pacificDay = (t = Date.now()) => new Date(t - 8 * 3600e3).toISOString().slice(0, 10);
 export const ytReady = env => Boolean(env.YOUTUBE_API_KEY);
@@ -164,9 +164,9 @@ export async function resolveChannel(env, ref) {
 export const channelPlaylist = (channelId, type) => `${type}${channelId.slice(2)}`;
 const isChannelId = id => /^UC[\w-]{22}$/.test(id);
 
-// Shorts and videos come only from the the site YouTube channel (YOUTUBE_CHANNEL, default
-// @rashtrixnews). Lives may come from any channel. The channel's id is looked up once and kept.
-const OWN_HANDLE = env => String(env.YOUTUBE_CHANNEL || "@rashtrixnews").trim();
+// Shorts and videos come only from the site's YouTube channel (YOUTUBE_CHANNEL, or the handle in
+// the site's YouTube link). Lives may come from any channel. The channel's id is looked up once and kept.
+const OWN_HANDLE = env => String(env.YOUTUBE_CHANNEL || String(SITE.social?.youtube || "").match(/@[\w.-]+|UC[\w-]{22}/)?.[0] || "").trim();
 export async function ownChannel(env) {
   const want = OWN_HANDLE(env);
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key='tv_own_channel'").first();

@@ -58,7 +58,7 @@ function welcome() {
     <form id="join" class="stack"><div class="grid2"><label>Your name (as it should appear on screen)<input name="name" required value="${esc(g.name)}" data-no-tr></label><label>Your title (e.g. Professor, Jadavpur University)<input name="title" value="${esc(g.title)}" data-no-tr></label></div>
       <div class="panel"><b>Broadcast consent</b><p style="white-space:pre-line;margin:6px 0" data-no-tr>${esc(consent)}</p><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" name="consent" required> I agree</label></div>
       <button class="btn green" style="font-size:18px;padding:12px">Join the studio</button></form>
-    <p class="muted" style="font-size:12px">Your camera and microphone are used only for this programme. ${BRAND_EN.short} keeps your name, title and consent (with its time) as the record of your appearance. Privacy policy: <a href="/privacy" target="_blank">rashtrix</a>.</p></div>`;
+    <p class="muted" style="font-size:12px">Your camera and microphone are used only for this programme. ${BRAND_EN.short} keeps your name, title and consent (with its time) as the record of your appearance. Privacy policy: <a href="/privacy" target="_blank">${BRAND_EN.short}</a>.</p></div>`;
   $("#ls").append(langSwitch(false));
   $("#camSel").onchange = () => camera({ video: $("#camSel").value, audio: $("#micSel").value }).catch(e => say(e.message));
   $("#micSel").onchange = () => camera({ video: $("#camSel").value, audio: $("#micSel").value }).catch(e => say(e.message));

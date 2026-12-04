@@ -8,7 +8,7 @@ import "./tv.css";
 import { shell, api, toast, fail, esc, $, $$, fmt, istDay } from "./crshell.js";
 import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
-import { DESK_CATEGORIES, FIRST_DESK, TZ } from "./site/runtime.js";
+import { DESK_CATEGORIES, FIRST_DESK, TZ, BRAND_BN } from "./site/runtime.js";
 import { lightenVideo } from "./lightclip.js";
 import { libraryPicker } from "./libpick.js";
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within, ago } from "./deskgroups.js";
@@ -116,7 +116,7 @@ async function pickClip(use) {
 
 // The newsreader's voice: listen to the Bengali voices on a sample at any pace, then choose a
 // woman's and a man's voice for the bulletins, AVO stories and links (now, or from midnight).
-const VSAMPLE = "নমস্কার, রাষ্ট্রিক্স ২৪×৭-এ আপনাকে স্বাগত। আজ বিধানসভায় শীতকালীন অধিবেশনের প্রথম দিনেই তুমুল হট্টগোল হল। বিরোধীদের ওয়াকআউটের পর অধিবেশন আধঘণ্টা মুলতুবি রাখেন স্পিকার। কলকাতায় আজ সর্বোচ্চ তাপমাত্রা ছিল চব্বিশ ডিগ্রি সেলসিয়াস।";
+const VSAMPLE = `নমস্কার, ${BRAND_BN.name}-এ আপনাকে স্বাগত। আজ বিধানসভায় শীতকালীন অধিবেশনের প্রথম দিনেই তুমুল হট্টগোল হল। বিরোধীদের ওয়াকআউটের পর অধিবেশন আধঘণ্টা মুলতুবি রাখেন স্পিকার। শহরে আজ সর্বোচ্চ তাপমাত্রা ছিল চব্বিশ ডিগ্রি সেলসিয়াস।`;
 const V = { d: null, f: "", m: "", rate: 1.1, text: VSAMPLE, audio: null };
 async function loadVoice() { try { V.d = await api("/api/admin/tv/voice"); const pick = V.d.next || V.d.onAir; V.f ||= pick.f.split("-").pop(); V.m ||= pick.m.split("-").pop(); V.rate = V.d.next?.rate || 1.1; drawVoice(); } catch (e) { $(".ad-voice").innerHTML = `<p class="muted">${esc(e.message)}</p>`; } }
 function drawVoice() {

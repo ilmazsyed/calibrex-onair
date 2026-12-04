@@ -18,7 +18,7 @@ import { sendPush } from "./push.js";
 import { ownerPush, ownerTelegram } from "./ownerbrief.js";
 import { writer, DEFAULT_WRITER } from "./writers.js";
 import { bangabda, weather } from "./extras.js";
-import { BRAND_EN, siteCity, zoned, fromZoned } from "./site/runtime.js";
+import { BRAND_EN, siteCity, zoned, fromZoned, SITE_HOST } from "./site/runtime.js";
 
 const DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
 export const SLOTS = { morning: 7, evening: 17 };
@@ -193,7 +193,7 @@ async function remind(env, row, minsLeft, t) {
   const ids = (s.recipients || []).filter(Boolean).slice(0, 20);
   if (ids.length) {
     const { results } = await env.DB.prepare(`SELECT endpoint FROM push_subscriptions WHERE user_id IN (${ids.map(() => "?").join(",")}) LIMIT 40`).bind(...ids).all().catch(() => ({ results: [] }));
-    const subject = env.SITE_URL || "mailto:alerts@rashtrix.invalid";
+    const subject = env.SITE_URL || (SITE_HOST ? `https://${SITE_HOST}` : "mailto:alerts@example.invalid");
     await Promise.all(results.map(x => sendPush(env, x.endpoint, subject)));
   }
   await env.DB.prepare("UPDATE epaper_editions SET reminded_at=? WHERE id=?").bind(nowIso(t), row.id).run();

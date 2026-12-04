@@ -1,11 +1,11 @@
-import { SITE } from "./site/runtime.js";
+import { SITE, SITE_HOST } from "./site/runtime.js";
 import { resolveDesks, makeCategorizer } from "./site/desks.js";
 import { BRAND_EN } from "./site/runtime.js";
 // Wire sources (publisher RSS) and fact extraction for the the site wire desk.
 // Every source is public and keyless. Nothing is fabricated: a failed source is reported
 // as unavailable and simply contributes no items.
 
-const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short}Wire/1.0; +https://rashtrix.live)`;
+const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short.replace(/[^\w.-]+/g, "")}Wire/1.0${SITE_HOST ? `; +https://${SITE_HOST}` : ""})`;
 
 // Small per-isolate cache so bursts of visitors share one upstream fetch.
 const memo = new Map();
@@ -152,7 +152,7 @@ export async function extractReadable(response) {
   };
 }
 
-const READER_UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short}Wire/1.0; +https://rashtrix.live)`;
+const READER_UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short.replace(/[^\w.-]+/g, "")}Wire/1.0${SITE_HOST ? `; +https://${SITE_HOST}` : ""})`;
 // The wire desk reads a source story for its facts only. The text is used to write a new report
 // in our own words and is never shown to readers; it is capped and kept out of every API answer.
 export async function sourceText(raw, { maxChars = 6000 } = {}) {

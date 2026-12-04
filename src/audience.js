@@ -37,7 +37,7 @@ export async function recordEvent(env, b) {
     q.push(bump(env, day, "arrival", pick(b.src, SOURCES, "other")));
   } else if (b.t === "install") {
     q.push(bump(env, day, "install", pick(b.platform, PLATFORMS, "desktop")));
-  } else if (b.t === "tv") {         // Raisina TV: a viewer (once a day) and minutes watched
+  } else if (b.t === "tv") {         // TV: a viewer (once a day) and minutes watched
     const sec = Math.round(Number(b.s));
     if (b.first === true) q.push(bump(env, day, "tv", "viewers"));
     if (sec >= 1 && sec <= 600) q.push(bump(env, day, "tv", "seconds", sec));

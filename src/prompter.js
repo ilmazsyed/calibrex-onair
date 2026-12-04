@@ -19,7 +19,7 @@ async function loadScripts(id) {
 }
 function draw() {
   const r = P.ctl?.rundown, box = document.querySelector(".scroll");
-  if (!r) { box.innerHTML = `<div class="story"><h2>RASHTRIX</h2><p>No rundown on air. The prompter follows the rundown when the producer puts it on air.</p></div>`; return; }
+  if (!r) { box.innerHTML = `<div class="story"><h2>${BRAND_EN.short.toUpperCase()}</h2><p>No rundown on air. The prompter follows the rundown when the producer puts it on air.</p></div>`; return; }
   box.innerHTML = r.items.map((it, i) => { const s = P.scripts[it.id] || {}; return `<div class="story ${i === r.index ? "now" : i < r.index ? "done" : ""}" data-i="${i}"><h2>${String(i + 1).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d])}. ${esc(s.title || it.title || "")}${s.lower ? ` — ${esc(s.lower)}` : ""}</h2>${esc(s.script || "").split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("") || "<p>·</p>"}</div>`; }).join("");
   jumpToCurrent();
 }

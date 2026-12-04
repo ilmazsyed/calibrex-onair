@@ -1,4 +1,4 @@
-// the site's own articles from www.rashtrix.live (a Wix blog). Wix publishes each post in
+// the site's own articles from its Wix blog (WIX_SITE). Wix publishes each post in
 // English, Bengali and Hindi as separate posts with the same publication time; they become one
 // story here, in Bengali where there is a Bengali version, with the others as its English and
 // Hindi versions. Photos are kept: these are the site's own articles.
@@ -8,11 +8,11 @@
 // updates its story unless an editor has changed the story here since.
 import { parseFeed, plain, extractReadable, categorize, scriptLang, decodeEntities } from "./feeds.js";
 import { textHash } from "./store.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, SITE_HOST } from "./site/runtime.js";
 
-const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short}Import/1.0; +https://rashtrix.live)`;
+const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short.replace(/[^\w.-]+/g, "")}Import/1.0${SITE_HOST ? `; +https://${SITE_HOST}` : ""})`;
 // The Wix site to read: WIX_SITE (the Wix site's own address). Empty, or an address that is this
-// app's own (rashtrix.live now serves this app), and the import is off: it never reads itself.
+// app's own (when the old blog's address now serves this app), and the import is off: it never reads itself.
 const base = env => {
   const b = String(env.WIX_SITE || "").trim().replace(/\/+$/, ""); if (!b) return "";
   try { const h = new URL(b).hostname.replace(/^www\./, ""), own = env.SITE_URL ? new URL(env.SITE_URL).hostname.replace(/^www\./, "") : ""; if (h === own || h.endsWith(".workers.dev")) return ""; } catch { return ""; }

@@ -48,6 +48,11 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   to it and blocks built round them (the home TV, community cards) are taken out of the reader
   app. The TV desks need a TV channel. Checked with a Lagos site with TV, e-paper and community
   off: those pages answer 404, nothing links to them, no page errors.
+- **Brand guard baseline empty**: the last marks (alerts, studio consent, the brand film, user
+  agents, the YouTube handle, file names, comments, the streamer, the service worker, the
+  dictionaries, migration comments) now read the site or are gone. Migration `0021` was renamed;
+  the runner knows a migration by its number, so databases that applied it under its old name
+  do not run it again (checked on a local database).
 - **Bylines**: the news desk and wire desk (`news-desk`, `wire-desk`) take their names, city,
   coverage and links from the site.
 
@@ -57,31 +62,25 @@ no Rashtrix or Raisina Wire text on the home, desk, about, legal, watch and e-pa
 
 ## Left to do
 
-Run `node scripts/brandguard.mjs --list` for the exact lines. 96 marks in 36 files when this was
-written (from 229 in 56). By area:
+The brand guard's baseline is empty: no Rashtrix or Raisina Wire mark is left, and any that comes
+back fails the build. What is left is the **Bengal region** written into the code, which a
+customer elsewhere must not see:
 
-1. **Desk names in code**: `src/seo.js`, `src/avo.js`, `src/engine.js` and `src/labels.js` still
-   name the Bengal desks (Kolkata, West Bengal, Probashi Bangali) for headings and bulletin order.
-   They must read the desks' levels instead.
-2. **TV on-air text language**: the TV's on-air words are Bengali; they must follow the site's
-   default language. The owner's Desk Brief (`src/ownerbrief.js`) is Bengali only too.
-3. **Wire desk languages**: the desk writes Bengali, English and Hindi in one call; it must write
-   the site's languages.
-4. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
-5. **Built-in desk bylines' photos**: they use the app icon.
-6. **Ads** (`src/ads.js`, `src/adsdesk.js`): the house ad.
-7. **Bengali calendar**: বঙ্গাব্দ is reckoned in India's time on purpose (`src/extras.js`); it
-   should show only on sites with Bengali.
-8. **Weather and the Bengali calendar** in the ticker and the masthead (`src/main.js`): Kolkata's
-   weather, বঙ্গাব্দ, and the Worker's weather cities (`WXS` in `src/worker.js`). They must follow the
-   site's city and languages.
-9. **Feature switches, the rest**: the switches cover pages, APIs, scheduled jobs and menus. Not
-   yet: the producer's and PCR's own buttons for switched-off desks, the Overview panels about
-   them, and links inside control-room screens (the Worker answers 404 for those pages). OnAir's
-   build can also leave out the page files of switched-off features.
-10. **Streamer** (`streamer/`): its compose file names Rashtrix.
-11. **Comments and the service worker** (`public/sw.js`): wording.
-12. **Raisina Wire features** not in the Rashtrix line (on Raisina Wire's `main` branch: the
-    magazine, Markets, editions): port as switchable features where customers want them.
-13. **Migrations**: `0021_rashtrix.sql` keeps its name (databases record migrations by name); only
-    its comments and seed text change.
+1. **Bengal desks and places in code**: Kolkata, West Bengal, Probashi Bangali and their Bengali
+   names in `src/seo.js`, `src/avo.js`, `src/engine.js`, `src/labels.js`, `src/segments.js`,
+   `src/epaper.js`, `src/epaperview.js`, `src/charter.js`, `src/headlines.js`, `src/main.js`,
+   `src/extras.js`, `admin.js` and the TV desks (headings, bulletin order, page names, weather
+   places, e-paper pages). They must come from the site's desks and region.
+2. **"24×7"** in the share card, page titles and the e-paper: a Rashtrix phrase; it should be the
+   site's own tagline or nothing.
+3. **On-air language**: the TV's on-air words, the owner's Desk Brief and the e-paper are written
+   in Bengali; they must follow the site's languages. The wire desk writes Bengali, English and
+   Hindi in one call; it must write the site's languages.
+4. **Bengali calendar**: shown only on sites with Bengali.
+5. **Feature switches, the rest**: buttons for switched-off desks inside the producer and PCR,
+   Overview panels about them, and links inside control-room screens.
+6. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
+7. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
+   Markets, editions): port as switchable features where customers want them.
+8. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
+   into its site configuration and its own storage when it moves onto OnAir (Phase 5).

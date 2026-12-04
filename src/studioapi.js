@@ -7,14 +7,14 @@
 // mute, private talkback, messages, the countdown, green room / ready / on air.
 import { ctlStub, control } from "./controlroom.js";
 import { checkKey } from "./tvchannel.js";
-import { BRAND_EN } from "./site/runtime.js";
+import { BRAND_EN, SITE, BRAND_BN } from "./site/runtime.js";
 
 const CF = "https://rtc.live.cloudflare.com/v1";
 const now = () => new Date().toISOString();
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const parse = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 const rand = (n = 24) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, n);
-export const CONSENT_TEXT = "আমি রাষ্ট্রিক্স ২৪×৭ নিউজ-কে আমার ছবি, কণ্ঠ, নাম ও পরিচয় সরাসরি সম্প্রচার, রেকর্ড এবং পরে টিভি, অ্যাপ, ওয়েবসাইট ও সমাজমাধ্যমে প্রকাশের অনুমতি দিচ্ছি। আমি জানি, অনুষ্ঠান চলাকালীন যে কোনও সময় আমি সরে যেতে পারি।";
+export const CONSENT_TEXT = `আমি ${BRAND_BN.name}-কে আমার ছবি, কণ্ঠ, নাম ও পরিচয় সরাসরি সম্প্রচার, রেকর্ড এবং পরে টিভি, অ্যাপ, ওয়েবসাইট ও সমাজমাধ্যমে প্রকাশের অনুমতি দিচ্ছি। আমি জানি, অনুষ্ঠান চলাকালীন যে কোনও সময় আমি সরে যেতে পারি।`;
 export const CONSENT_TEXT_EN = `I allow ${BRAND_EN.name} to broadcast live, record, and later publish my picture, voice, name and description on TV, the app, the website and social media. I know I can leave at any time during the programme.`;
 export const rtcReady = env => Boolean(env.CALLS_APP_ID && env.CALLS_APP_SECRET);
 
@@ -164,7 +164,7 @@ export async function handleStudio(request, env, url, { json, err, currentUser, 
     }
     if (!id && m === "POST") {
       const rid = crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO studio_rooms (id,title,channel,mode,vdo_room,created_by) VALUES (?,?,?,?,?,?)").bind(rid, clean(b.title, 100) || "Studio", ["h", "v"].includes(b.channel) ? b.channel : "h", ["auto", "realtime", "vdo"].includes(b.mode) ? b.mode : "auto", `rashtrix${rand(10)}`, user.id).run();
+      await env.DB.prepare("INSERT INTO studio_rooms (id,title,channel,mode,vdo_room,created_by) VALUES (?,?,?,?,?,?)").bind(rid, clean(b.title, 100) || "Studio", ["h", "v"].includes(b.channel) ? b.channel : "h", ["auto", "realtime", "vdo"].includes(b.mode) ? b.mode : "auto", `${String(SITE.id || "news").replace(/[^a-z0-9]/gi, "").slice(0, 12)}${rand(10)}`, user.id).run();
       await audit("studio.room", "room", rid, { title: b.title }); return ok({ id: rid });
     }
     const room = await env.DB.prepare("SELECT * FROM studio_rooms WHERE id=?").bind(id).first();

@@ -9,7 +9,7 @@
 // The changes are kept in settings under `lrd:<channel>`; a change whose time has passed is dropped.
 import { clockOf, SEG_NAMES } from "./segments.js";
 import { headsSettings } from "./headlines.js";
-import { zoned, tzLabel } from "./site/runtime.js";
+import { zoned, tzLabel, SITE } from "./site/runtime.js";
 
 export const istDayOf = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const dayStart = day => Date.parse(`${day}T00:00:00+05:30`);
@@ -83,7 +83,7 @@ export async function handleLrd(request, env, url, user, { json, err, audit, set
       const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const t = v => v ? zoned(Date.parse(v)).toISOString().slice(11, 19) : "";
       const rows = [[`Time (${tzLabel()})`, "Ended", "Type", "Title", "Planned (s)", "Actual (s)", "How"], ...results.map(r => [t(r.at), t(r.ended_at), r.type, r.title, r.planned, r.actual, r.how])];
-      return new Response("﻿" + rows.map(r => r.map(q).join(",")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="rashtrix-asrun-${ch}-${day}.csv"`, "cache-control": "no-store" } });
+      return new Response("﻿" + rows.map(r => r.map(q).join(",")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${String(SITE.id || "news").replace(/[^\w-]/g, "")}-asrun-${ch}-${day}.csv"`, "cache-control": "no-store" } });
     }
     return json({ day, ch, rows: results }, 200, { "cache-control": "no-store" });
   }
