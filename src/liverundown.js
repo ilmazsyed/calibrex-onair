@@ -10,6 +10,7 @@
 import { clockOf, SEG_NAMES } from "./segments.js";
 import { headsSettings } from "./headlines.js";
 import { zoned, tzLabel, SITE } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
 export const istDayOf = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const dayStart = day => Date.parse(`${day}T00:00:00+05:30`);
@@ -47,7 +48,7 @@ function plan(day, clock, headMins) {
     const at0 = t0 + half * 1800e3, h = Math.floor(half / 2), dp = dpOf(h) || {};
     for (const q of [0, 15]) {
       const at = at0 + q * 60e3, full = q === 0;
-      out.push({ at, kind: "bulletin", key: `b:${at}`, title: full ? "সংবাদ বুলেটিন" : "খবর সংক্ষেপে", dur: full ? 120 : 65 });
+      out.push({ at, kind: "bulletin", key: `b:${at}`, title: full ? oa("সংবাদ বুলেটিন") : oa("খবর সংক্ষেপে"), dur: full ? 120 : 65 });
       // (slot c: a fixed turn through the daypart's list, one for each half-hour of the day)
       if (!full) { const list = dp.c || [], name = list[half % Math.max(1, list.length)]; if (name) out.push({ at: at + 65e3, kind: "segment", key: `c:${at}`, title: SEG_NAMES[name] || name, name, dur: 70, after: true }); }
     }
@@ -67,7 +68,7 @@ export async function upNext(env, ch, settings, n = 2) {
   const now = Date.now(), e = await lrdEdits(env, ch), skip = new Set(e.skip), sh = k => (Number(e.shift?.[k]) || 0) * 60e3;
   const items = [...plan(istDayOf(now), clockOf(settings), mins), ...plan(istDayOf(now + DAY), clockOf(settings), mins)]
     .filter(x => !skip.has(x.key)).map(x => ({ ...x, at: x.at + sh(x.key) })).sort((a, b) => a.at - b.at);
-  const one = x => ({ title: x.kind === "heads" ? "শিরোনাম" : x.title, kind: x.kind, at: x.at, dur: x.dur });
+  const one = x => ({ title: x.kind === "heads" ? oa("শিরোনাম") : x.title, kind: x.kind, at: x.at, dur: x.dur });
   const on = items.filter(x => x.at <= now && now < x.at + x.dur * 1000).pop();
   return { now: on ? one(on) : null, next: items.filter(x => x.at > now).slice(0, n).map(one) };
 }

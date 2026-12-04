@@ -12,15 +12,21 @@
 //   viewer comments, results board); breaking news with music; the standby slate.
 // Outputs apply changes after the broadcast delay; DUMP throws away what is waiting and puts the
 // standby slate up. Outputs report their health every five seconds.
-// On-air graphics are in Bengali whatever the reader's language.
+// On-air graphics are in the on-air language (the site's main one; src/site/onair.js) whatever the reader's language.
 import "./tv.css";
 import { LAYOUTS } from "./scenes.js";
-import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, BRAND_BN, SITE_HOST, siteTagline, SHADES, TZ, zoned, fromZoned, tzLabel, DESK_NAMES, REGION, siteCity, SITE } from "./site/runtime.js";
+import { OA, oa, oa3, oaDigits, oaNum, OA_DAYS, OA_LOCALE, OA_UNITS, OA_FIG, OA_C, OA_BRAND, oaClock, oaSlot, oaDayDate, oaDate, oaStayWith, oaName } from "./site/onair.js";
+// The kind of weather in the on-air language.
+const WX_KIND_HI = { storm: "आंधी-बारिश", rain: "बारिश", heat: "लू", wind: "तेज़ हवा", fog: "कोहरा", cloud: "बादल", sun: "धूप", clear: "साफ़ आसमान" };
+const oaKind = p => OA === "bn" ? p.kindBn : OA === "hi" ? WX_KIND_HI[p.kind] || p.kindEn : p.kindEn;
+import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, SITE_HOST, siteTagline, SHADES, TZ, zoned, fromZoned, tzLabel, DESK_NAMES, REGION, siteCity, SITE } from "./site/runtime.js";
 const REGION_COUNTRY = SITE.region?.country || "";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const bnDigits = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
-const DESK_BN = DESK_NAMES.bn;
+// Digits as the on-air language writes them (src/site/onair.js).
+const bnDigits = oaDigits;
+// The desks' names on air (src/site/onair.js).
+const DESK_BN = DESK_NAMES[OA];
 const SIZE = { h: [1920, 1080], v: [1080, 1920] };
 const LOGO = BADGE_SRC;
 // The studio pictures (the channel's face, the full logo in the set behind): the square one in the
@@ -400,7 +406,7 @@ async function soMap(svg, pl, v) {
     const fs = 34 * W / Math.max(1, box.width) * (v ? 1.15 : 1);
     const placed = [];
     svg.innerHTML = `<g class="fly">${cts.filter(c => !(near && c.id === "356")).map(c => `<path class="ct" d="${c.r.map(path).join("")}"/>`).join("")}${sts.map(sh => `<path class="stt${home.includes(sh) ? " home" : ""}" d="${sh.r.map(path).join("")}"/>`).join("")}
-      ${sts.filter(sh => sh.bn && !home.includes(sh)).map(sh => { const [x, y] = P(sh.c[0], sh.c[1]); return x > 30 && x < W - 30 && y > 30 && y < Hh - 30 ? `<text class="sn" x="${x.toFixed(0)}" y="${y.toFixed(0)}" style="font-size:${(fs * 0.62).toFixed(1)}px">${esc(sh.bn)}</text>` : ""; }).join("")}</g>` +
+      ${sts.filter(sh => (sh[OA] || sh.n) && !home.includes(sh)).map(sh => { const [x, y] = P(sh.c[0], sh.c[1]); return x > 30 && x < W - 30 && y > 30 && y < Hh - 30 ? `<text class="sn" x="${x.toFixed(0)}" y="${y.toFixed(0)}" style="font-size:${(fs * 0.62).toFixed(1)}px">${esc(sh[OA] || sh.n)}</text>` : ""; }).join("")}</g>` +
       pl.map((p, j) => { const [x, y] = P(p.lon, p.lat); let right = x < W * 0.62;
         // A label never lies over another place's label: it goes to the other side.
         const lw = fs * 0.62 * p.name.length + fs, clash = r => placed.some(q => Math.abs(q.y - y) < fs * 1.2 && (r ? x + lw > q.x0 && x < q.x1 : x - lw < q.x1 && x > q.x0));
@@ -408,14 +414,13 @@ async function soMap(svg, pl, v) {
         placed.push({ y, x0: right ? x : x - lw, x1: right ? x + lw : x });
         return `<g class="pin" style="--i:${j}"><g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle class="ring" r="${(fs * 0.45).toFixed(1)}"/><circle class="dot" r="${(fs * 0.32).toFixed(1)}"/><text x="${(right ? 1 : -1) * fs * 0.8}" y="${(fs * 0.35).toFixed(1)}" text-anchor="${right ? "start" : "end"}" style="font-size:${fs.toFixed(1)}px">${esc(p.name)}</text></g></g>`; }).join("");
   }
-// Times and dates as the promos write them, in the site's time zone: "রাত ৮টা ১৫", "শনিবার, ১৫ নভেম্বর".
-const BN_DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
-const BN_MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+// Times and dates as the promos write them, in the site's time zone and on-air language
+// (src/site/onair.js): "রাত ৮টা ১৫", "শনিবার, ১৫ নভেম্বর"; "8.15pm", "Saturday, 15 November".
+const BN_DAYS = OA_DAYS;
 const istOf = t => zoned(t);
-const bnPart = h => h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকেল" : h < 20 ? "সন্ধ্যা" : "রাত";
-const bnTimeHM = (h, m) => `${bnPart(h)} ${bnDigits(h % 12 || 12)}টা${m ? ` ${bnDigits(String(m).padStart(2, "0"))}` : ""}`;
+const bnTimeHM = (h, m) => oaClock(h, m);
 const bnTime = t => { const d = istOf(t); return bnTimeHM(d.getUTCHours(), d.getUTCMinutes()); };
-const bnDayDate = t => { const d = istOf(t); return `${BN_DAYS[d.getUTCDay()]}, ${bnDigits(d.getUTCDate())} ${BN_MONTHS[d.getUTCMonth()]}`; };
+const bnDayDate = t => oaDayDate(istOf(t));
 // The story of the hour's icons (drawn for the channel: one per kind of story).
 const SOTH_ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const SOTH_ICONS = {
@@ -473,15 +478,15 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     || !!navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 4) || /[?&]lite\b/.test(location.search));
   host.innerHTML = `<div class="tvp-fit"><div class="tvp tvp-${channel}${mode === "app" ? " tvp-app" : ""}${LITE ? " tvp-lite" : ""}" style="width:${W}px;height:${H}px">
       <div class="tvp-bg"><i class="dots"></i><i class="arc a1"></i><i class="arc a2"></i><i class="sheen"></i></div>
-      ${mode === "app" ? `<div class="tvp-ytlayer" hidden><div class="tvs-ytwrap"><div class="tvs-yt"></div></div><div class="tvp-ythold on"><img alt=""><i class="tvp-ytspin"></i><span class="tvp-yttap"><b>▶</b>ভিডিও চালু করতে ছুঁয়ে দিন</span></div><div class="tvp-shield"></div></div>` : ""}
+      ${mode === "app" ? `<div class="tvp-ytlayer" hidden><div class="tvs-ytwrap"><div class="tvs-yt"></div></div><div class="tvp-ythold on"><img alt=""><i class="tvp-ytspin"></i><span class="tvp-yttap"><b>▶</b>${oa("ভিডিও চালু করতে ছুঁয়ে দিন")}</span></div><div class="tvp-shield"></div></div>` : ""}
       <div class="tvp-stage"></div>
       <div class="tvp-lbl"></div><div class="tvp-split" hidden></div><div class="tvp-gfx"></div><div class="tvp-ovl"></div><div class="tvp-cd" hidden></div><div class="tvp-tease" hidden></div><div class="tvp-promo" hidden></div><div class="tvp-cm" hidden></div><div class="tvp-pollb" hidden></div>
       <div class="tv-bug tv-bug-fixed"><div class="bug-flip"><img class="bug-front" src="${LOGO}" alt=""><div class="bug-back" data-no-tr><i class="bug-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M4.5 17.5v2h15v-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><b>DOWNLOAD<br>THE APP</b><small>${SITE_HOST}</small></div></div></div>
       <div class="tv-mkt" hidden><span class="mkt-label" data-no-tr>MARKETS</span><div class="mkt-track"></div></div>
-      <div class="tvp-standby" hidden><img src="${LOGO}" alt=""><b>অনুষ্ঠান একটু পরেই</b><small>আমাদের সঙ্গে থাকুন</small></div>
-      <div class="tvp-off" hidden><img src="${LOGO}" alt=""><b>শিগগির ফিরছি</b></div>
-    </div>${mode === "app" ? `<button class="tvp-fs-exit" type="button" aria-label="Exit full screen">✕</button>` : ""}</div>${mode === "app" ? `<button class="tvp-sound" type="button" hidden>🔇 শব্দ চালু করতে ট্যাপ করুন</button><span class="tvp-taphint" hidden>▶ ভিডিওতে একবার ট্যাপ করুন</span>
-      <div class="tvp-bar"><button type="button" class="tvp-fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg><b>ফুল স্ক্রিন</b></button><button type="button" class="tvp-like" aria-label="Like" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.3 1.1 4.1 2.3h1C12.3 6.1 13.6 5 15.6 5 19 5 21.1 8.4 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg><b>ভালো লাগা</b><span>০</span></button><button type="button" class="tvp-share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.8-3.4a3 3 0 0 0 0-1.6l6.8-3.4A3 3 0 1 0 15 7l-6.8 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><b>শেয়ার করুন</b></button></div>` : ""}`;
+      <div class="tvp-standby" hidden><img src="${LOGO}" alt=""><b>${oa("অনুষ্ঠান একটু পরেই")}</b><small>${oa("আমাদের সঙ্গে থাকুন")}</small></div>
+      <div class="tvp-off" hidden><img src="${LOGO}" alt=""><b>${oa("শিগগির ফিরছি")}</b></div>
+    </div>${mode === "app" ? `<button class="tvp-fs-exit" type="button" aria-label="Exit full screen">✕</button>` : ""}</div>${mode === "app" ? `<button class="tvp-sound" type="button" hidden>🔇 ${oa("শব্দ চালু করতে ট্যাপ করুন")}</button><span class="tvp-taphint" hidden>▶ ${oa("ভিডিওতে একবার ট্যাপ করুন")}</span>
+      <div class="tvp-bar"><button type="button" class="tvp-fsb" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg><b>${oa("ফুল স্ক্রিন")}</b></button><button type="button" class="tvp-like" aria-label="Like" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.3 1.1 4.1 2.3h1C12.3 6.1 13.6 5 15.6 5 19 5 21.1 8.4 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg><b>${oa("ভালো লাগা")}</b><span>${oaDigits(0)}</span></button><button type="button" class="tvp-share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.8-3.4a3 3 0 0 0 0-1.6l6.8-3.4A3 3 0 1 0 15 7l-6.8 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><b>${oa("শেয়ার করুন")}</b></button></div>` : ""}`;
   const fit = host.querySelector(".tvp-fit"), stage = host.querySelector(".tvp");
   const $ = s => stage.querySelector(s);
   // Text on screen is never cut with a "…": a headline or line set in a box of a few lines (CSS
@@ -679,8 +684,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     if (d && likeBtn.dataset.id === id) likeBtn.querySelector("span").textContent = bnDigits(d.likes || 0);
   });
   shareBtn?.addEventListener("click", async () => {
-    const url = `${location.origin}/watch`, title = st.nowYt?.title ? `${st.nowYt.title} · ${BRAND_BN.tv}` : `${BRAND_BN.tv} · লাইভ`;
-    try { if (navigator.share) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); const lb = shareBtn.querySelector("b"); lb.textContent = "লিংক কপি হয়েছে"; setTimeout(() => { lb.textContent = "শেয়ার করুন"; }, 2000); } } catch { /* cancelled */ }
+    const url = `${location.origin}/watch`, title = st.nowYt?.title ? `${st.nowYt.title} · ${OA_BRAND.tv}` : `${OA_BRAND.tv} · ${oa("লাইভ")}`;
+    try { if (navigator.share) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); const lb = shareBtn.querySelector("b"); lb.textContent = oa("লিংক কপি হয়েছে"); setTimeout(() => { lb.textContent = oa("শেয়ার করুন"); }, 2000); } } catch { /* cancelled */ }
   });
 
   /* ---------- sources ---------- */
@@ -849,7 +854,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const blocked = setTimeout(() => {
         if (!st.alive || !el.isConnected || state === 1 || !isMain || output) return;
         el.classList.add("tap-play");
-        el.insertAdjacentHTML("beforeend", `<span class="tvs-hint">▶ ভিডিও চালাতে ট্যাপ করুন</span>`);
+        el.insertAdjacentHTML("beforeend", `<span class="tvs-hint">▶ ${oa("ভিডিও চালাতে ট্যাপ করুন")}</span>`);
       }, 5000);
       const played = () => { el.classList.remove("tap-play"); el.querySelector(".tvs-hint")?.remove(); };
       slot.destroy = () => { clearTimeout(blocked); try { player?.destroy(); } catch { /* none */ } };
@@ -876,7 +881,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const tapToPlay = () => {
           if (!isMain || output || el.querySelector(".tvs-tap")) return;
           el.classList.add("tap-play"); el.dataset.tapAt = String(Date.now());
-          const b = document.createElement("button"); b.type = "button"; b.className = "tvs-hint tvs-tap"; b.textContent = "▶ ভিডিও চালাতে ট্যাপ করুন";
+          const b = document.createElement("button"); b.type = "button"; b.className = "tvs-hint tvs-tap"; b.textContent = oa("▶ ভিডিও চালাতে ট্যাপ করুন");
           b.addEventListener("click", () => { v.muted = !!st.muted; v.play().then(() => { b.remove(); el.classList.remove("tap-play"); if (!st.muted) { st.ytMuted = false; if (soundBtn) soundBtn.hidden = true; } }).catch(() => { v.muted = true; v.play().then(() => b.remove()).catch(() => {}); }); });
           el.append(b);
         };
@@ -1205,7 +1210,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     if (!pool.length) pool = L.slice(0, 3);
     const since = slot - QUARTER;
     pool = pool.slice().sort((a, b) => (a.pri ?? 10) - (b.pri ?? 10) || last(b) - last(a))
-      .map(b => ({ ...b, tag: ts(b.at) >= since ? "নতুন" : b.upd && ts(b.upd) >= since ? "নতুন তথ্য" : "" }));
+      .map(b => ({ ...b, tag: ts(b.at) >= since ? oa("নতুন") : b.upd && ts(b.upd) >= since ? oa("নতুন তথ্য") : "" }));
     if (short && depth === 0) {
       const before = new Set(bulletinPick(since, bulletinMs(since) !== 120e3, 1).map(b => b.title));
       const unread = pool.filter(b => !before.has(b.title));
@@ -1471,7 +1476,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     //  stories are logged one by one as they come on)
     if (output && seg.n !== st.asrunN && !["upnext", "ident", "avo"].includes(seg.type)) {
       st.asrunN = seg.n;
-      const NAMES = st.tv?.segNames || {}, title = seg.type === "seg" ? NAMES[seg.name] || seg.name : seg.type === "heads" ? "HEADLINES" : seg.type === "bulletin" ? (bulletinMs(seg.slot || seg.start) === 120e3 ? "সংবাদ বুলেটিন" : "খবর সংক্ষেপে") : seg.title || seg.line || seg.type;
+      const NAMES = st.tv?.segNames || {}, title = seg.type === "seg" ? NAMES[seg.name] || seg.name : seg.type === "heads" ? "HEADLINES" : seg.type === "bulletin" ? (bulletinMs(seg.slot || seg.start) === 120e3 ? oa("সংবাদ বুলেটিন") : oa("খবর সংক্ষেপে")) : seg.title || seg.line || seg.type;
       fetch("/api/tv/asrun", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ch: channel, key, type: seg.type === "seg" ? "segment" : seg.type, title, dur: Math.round(seg.dur || 0) }) }).catch(() => {});
     }
     const transition = seg.sting ? { type: "stinger", ms: 1200 } : { type: "mix", ms: 500 };
@@ -1485,7 +1490,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     if (seg.type === "flash") return { layout: "graphic", graphic: { kind: "flash", n: seg.n || 0 }, startAt: seg.start, dur: seg.dur, key: `c:flash:${seg.start}`, transition };
     if (seg.type === "ident") return { layout: "graphic", graphic: { kind: "ident" }, startAt: seg.start, dur: seg.dur, key: `c:ident:${seg.start}`, transition: { type: "mix", ms: 200 }, full: true };
     if (seg.type === "upnext") return { layout: "graphic", graphic: { kind: "upnext", video: seg.video }, startAt: seg.start, dur: seg.dur, key: `c:upnext:${seg.start}`, transition: { type: "mix", ms: 250 }, full: true };
-    if (seg.type === "card") return { layout: "graphic", graphic: { kind: "headlines", title: "শিরোনাম", lines: [seg.text] }, startAt: seg.start, dur: seg.dur, key: `c:card:${seg.start}`, transition };
+    if (seg.type === "card") return { layout: "graphic", graphic: { kind: "headlines", title: oa("শিরোনাম"), lines: [seg.text] }, startAt: seg.start, dur: seg.dur, key: `c:card:${seg.start}`, transition };
     if (seg.type === "heads") return { layout: "graphic", graphic: { kind: "heads", items: seg.items, at: seg.at }, startAt: seg.start, dur: seg.dur, key: `c:heads:${seg.start}`, transition, full: true };
     if (seg.type === "bulletin") return { layout: "graphic", graphic: { kind: "bulletin", slot: seg.slot }, startAt: seg.start, dur: seg.dur, key: `c:bulletin:${seg.start}`, transition, full: true };
     if (seg.type === "avo") return { layout: "graphic", graphic: { kind: "avo", stories: seg.stories }, startAt: seg.start, dur: seg.dur, key: `c:avo:${seg.start}`, transition, full: true };
@@ -1613,8 +1618,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // The news backdrop behind the bulletin and segment cards, faded: the world in dots, the
   // newsrooms lit up with lines from the site's own city (its first weather place), a turning
   // globe, signal rings and NEWS in outline.
-  const HOME_PIN = REGION.weather[0] ? [REGION.weather[0].bn || REGION.weather[0].en, REGION.weather[0].lon, REGION.weather[0].lat, 1] : null;
-  const DECO_CITIES = [...(HOME_PIN ? [HOME_PIN] : []), ...[["দিল্লি", 77.2, 28.6], ["ঢাকা", 90.4, 23.8], ["লন্ডন", -0.1, 51.5], ["নিউ ইয়র্ক", -74, 40.7], ["বেজিং", 116.4, 39.9], ["দুবাই", 55.3, 25.3], ["মস্কো", 37.6, 55.8], ["সিডনি", 151.2, -33.9], ["নাইরোবি", 36.8, -1.3], ["লাগোস", 3.4, 6.5], ["সাও পাওলো", -46.6, -23.5]]
+  const HOME_PIN = REGION.weather[0] ? [oaName(REGION.weather[0]), REGION.weather[0].lon, REGION.weather[0].lat, 1] : null;
+  const DECO_CITIES = [...(HOME_PIN ? [HOME_PIN] : []), ...[[oa("দিল্লি"), 77.2, 28.6], [oa("ঢাকা"), 90.4, 23.8], [oa("লন্ডন"), -0.1, 51.5], [oa("নিউ ইয়র্ক"), -74, 40.7], [oa("বেজিং"), 116.4, 39.9], [oa("দুবাই"), 55.3, 25.3], [oa("মস্কো"), 37.6, 55.8], [oa("সিডনি"), 151.2, -33.9], [oa("নাইরোবি"), 36.8, -1.3], [oa("লাগোস"), 3.4, 6.5], [oa("সাও পাওলো"), -46.6, -23.5]]
     .filter(c => !HOME_PIN || Math.hypot(c[1] - HOME_PIN[1], c[2] - HOME_PIN[2]) > 3)];
   function newsDeco(theme = "bulletin") {
     if (LITE) return "";   // (the light player: no decorative background art)
@@ -1642,10 +1647,10 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       art = `<svg class="nd-chart" viewBox="0 0 1600 700" preserveAspectRatio="none"><g class="grid">${Array.from({ length: 9 }, (_, i) => `<line x1="0" x2="1600" y1="${70 * i + 50}" y2="${70 * i + 50}"/>`).join("")}${Array.from({ length: 17 }, (_, i) => `<line y1="0" y2="700" x1="${100 * i}" x2="${100 * i}"/>`).join("")}</g>
         <path class="ln" d="M0 520 L100 480 L200 500 L300 420 L400 440 L500 360 L600 390 L700 300 L800 330 L900 250 L1000 280 L1100 210 L1200 240 L1300 170 L1400 200 L1500 130 L1600 150"/>
         ${Array.from({ length: 14 }, (_, i) => { const x = 60 + i * 110, h = 40 + (i * 37) % 90, y = 560 - (i * 23) % 200 - h; return `<g class="cdl ${i % 3 ? "up" : "dn"}" style="--i:${i}"><line x1="${x}" x2="${x}" y1="${y - 20}" y2="${y + h + 20}"/><rect x="${x - 14}" y="${y}" width="28" height="${h}"/></g>`; }).join("")}</svg>
-        <div class="nd-digits" data-no-tr>${Array.from({ length: 12 }, (_, i) => `<b style="left:${(i * 31 + 4) % 95}%;--i:${i}">${"০১২৩৪৫৬৭৮৯%৳₹"[i % 13]}</b>`).join("")}</div>`;
+        <div class="nd-digits" data-no-tr>${Array.from({ length: 12 }, (_, i) => `<b style="left:${(i * 31 + 4) % 95}%;--i:${i}">${(oaDigits("0123456789") + "%$₹")[i % 13]}</b>`).join("")}</div>`;
     } else if (T === "time") {
       art = `<svg class="nd-clock" viewBox="-110 -110 220 220"><circle r="100"/><circle r="92" class="thin"/>${Array.from({ length: 12 }, (_, i) => `<line y1="-92" y2="-80" transform="rotate(${i * 30})"/>`).join("")}<line class="hh" y2="-50"/><line class="mm" y2="-78"/><circle r="4" class="dot"/></svg>
-        <div class="nd-cal">${Array.from({ length: 35 }, (_, i) => `<i style="--i:${i}">${"০১২৩৪৫৬৭৮৯"[(i + 1) % 10]}</i>`).join("")}</div><i class="nd-sepia"></i>`;
+        <div class="nd-cal">${Array.from({ length: 35 }, (_, i) => `<i style="--i:${i}">${oaDigits((i + 1) % 10)}</i>`).join("")}</div><i class="nd-sepia"></i>`;
     } else if (T === "weather") {
       art = `<svg class="nd-sun" viewBox="-110 -110 220 220"><circle r="40"/><g class="rays">${Array.from({ length: 12 }, (_, i) => `<line y1="-58" y2="-90" transform="rotate(${i * 30})"/>`).join("")}</g></svg>
         ${[0, 1, 2, 3].map(i => `<svg class="nd-cloud" style="--i:${i};top:${10 + i * 20}%" viewBox="0 0 200 100"><path d="M40 80 Q10 80 15 60 Q15 38 45 42 Q55 15 90 22 Q120 5 140 35 Q180 30 180 60 Q185 82 155 80 Z"/></svg>`).join("")}
@@ -1656,8 +1661,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     return `<div class="nd nd-t-${T}" aria-hidden="true">${words}${art}</div>`;
   }
 
-  // The desk's name in Bengali (an AVO made from a breaking: খবর, not এইমাত্র).
-  function deskOf(x) { return x?.origin === "breaking" || String(x?.id || "").startsWith("brk:") ? "খবর" : DESK_BN[x?.desk] || x?.desk || "খবর"; }
+  // The desk's name on air (an AVO made from a breaking: খবর, not এইমাত্র).
+  function deskOf(x) { return x?.origin === "breaking" || String(x?.id || "").startsWith("brk:") ? oa("খবর") : DESK_BN[x?.desk] || x?.desk || oa("খবর"); }
   // A bulletin or segment the broadcast output has aired, recorded once for the Segment & bulletin
   // desk (src/progs.js), where it can be edited and played again.
   // The ads due now on this screen (the Ad library desk, src/ads.js), at most three in a break:
@@ -1697,16 +1702,11 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       body: JSON.stringify({ ch: channel, key, kind, name, slot: new Date(slot).toISOString(), short: !!short, title, items }) }).catch(() => {});
   }
   function slotWords(d) {
-    const { h, m } = istParts(d), h12 = h % 12 || 12;
-    const part = h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 15 ? "দুপুর" : h < 18 ? "বিকেল" : h < 20 ? "সন্ধ্যা" : "রাত";
-    const tail = n => `${bnDigits(n)}${n === 2 ? "টো" : n === 3 || n === 4 ? "টে" : "টা"}`;
+    const { h, m } = istParts(d);
     // (on the hour, quarter past, half past, quarter to: ৬টা, সোয়া ৬টা, সাড়ে ৬টা, পৌনে ৭টা)
-    if (m < 15) return `${part} ${tail(h12)}`;
-    if (m < 30) return `${part} সোয়া ${tail(h12)}`;
-    if (m < 45) return `${part} ${h12 === 1 ? "দেড়টা" : h12 === 2 ? "আড়াইটে" : `সাড়ে ${tail(h12)}`}`;
-    return `${part} পৌনে ${tail(h12 % 12 + 1)}`;
+    return oaSlot(h, m);
   }
-  const bnDate = d => { try { return bnDigits(d.toLocaleDateString("bn-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" })); } catch { return ""; } };
+  const bnDate = d => oaDate(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const ist = () => bnDigits(new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }));
   const tickerHTML = all => { const list = mode === "app" ? all.slice(0, 12) : all, items = list.map(t => `<span>${esc(t)}</span>`).join("<i>◆</i>"); return `<div class="tk-move" style="--dur:${Math.max(40, list.length * 9)}s"><div>${items}<i>◆</i></div><div aria-hidden="true">${items}<i>◆</i></div></div>`; };
   // The ad box shows the ad (or "your ad here").
@@ -1718,7 +1718,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   function headlineSets() {
     const Hs = st.tv?.headlines || [], sets = [], used = new Set();
     const take = (pred, label) => { const l = Hs.filter(h => !used.has(h.text) && pred(h)).slice(0, 5); l.forEach(h => used.add(h.text)); if (l.length >= 3) sets.push({ label, items: l.map(h => h.text) }); };
-    take(() => true, "সর্বশেষ"); take(h => REGION.homeDesks.includes(h.desk), [REGION.city, REGION.home].filter(Boolean).map(d => d.name.bn || d.name.en).join(" ও ") || "শহর ও রাজ্য"); take(h => REGION.countryDesks.includes(h.desk), "দেশ"); take(h => h.desk === REGION.world?.category, "বিশ্ব"); take(() => true, "আরও খবর");
+    take(() => true, oa("সর্বশেষ")); take(h => REGION.homeDesks.includes(h.desk), [REGION.city, REGION.home].filter(Boolean).map(d => d.name[OA] || d.name.en).join(` ${oa("ও")} `) || oa("শহর ও রাজ্য")); take(h => REGION.countryDesks.includes(h.desk), oa("দেশ")); take(h => h.desk === REGION.world?.category, oa("বিশ্ব")); take(() => true, oa("আরও খবর"));
     return sets.slice(0, st.tv?.sets || 3);
   }
   const setHTML = (name, label, items, step) => `<div class="nu-set"><div class="nu-head"><span>${esc(name)}</span><b>${esc(label)}</b><i style="--d:${step}s"></i></div><ol>${items.map((h, n) => `<li style="--n:${n}"><em>${bnDigits(n + 1)}</em><span>${esc(h)}</span></li>`).join("")}</ol></div>`;
@@ -1733,12 +1733,12 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   ];
   const identHTML = () => { const n = (st.cidN = ((st.cidN ?? Math.floor(Math.random() * 5)) + 1) % 5); return `<div class="cid cid-v${n}${channel === "v" ? " v" : ""}">${CID_ART[n]}<i class="cid-beam b1"></i><i class="cid-beam b2"></i><i class="cid-ring"></i><i class="cid-ring r2"></i><i class="cid-ring r3"></i>
     <div class="cid-logo"><img src="${LOGO}" alt="${esc(BRAND_EN.name)}"><i class="cid-shine"></i></div>
-    <div class="cid-tag">${siteTagline("bn")}</div><i class="cid-line"></i><div class="cid-sub" data-no-tr>${esc(["LIVE", siteCity("en")].filter(Boolean).join(" · ").toUpperCase())}</div></div>`; };
+    <div class="cid-tag">${siteTagline(OA)}</div><i class="cid-line"></i><div class="cid-sub" data-no-tr>${esc(["LIVE", siteCity("en")].filter(Boolean).join(" · ").toUpperCase())}</div></div>`; };
   function graphic(sc) {
     const g = sc.graphic, el = document.createElement("div"); el.className = "tvp-pkg";
     const wrapV = (inner, band) => channel === "v" ? vJacket(inner, band) : inner;
     if (g.kind === "news") {   // News Update / Bulletin from the latest headlines
-      const name = new Date(sc.startAt || now()).getMinutes() < 5 ? "বুলেটিন" : "নিউজ আপডেট", sets = headlineSets(), step = st.tv?.setSeconds || 7;
+      const name = new Date(sc.startAt || now()).getMinutes() < 5 ? oa("বুলেটিন") : oa("নিউজ আপডেট"), sets = headlineSets(), step = st.tv?.setSeconds || 7;
       const card = () => wrapV(`<div class="nu-title${channel === "v" ? " v" : ""}"><img src="${LOGO}" alt=""><b>${name}</b><small>${ist()}</small></div>`, name);
       const draw = () => { if (!el.isConnected && st.current) return; const e = (now() - (sc.startAt || now())) / 1000, k = Math.floor((e - 5) / step), x = sets[Math.min(sets.length - 1, k)]; el.innerHTML = e < 5 || !x ? card() : wrapV(setHTML(name, x.label, x.items, step), x.label); };
       draw(); const t = setInterval(() => el.isConnected ? draw() : clearInterval(t), 1000);
@@ -1746,15 +1746,15 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       // First a short card names what is coming (HEADLINES or BREAKING NEWS), then it wipes to it.
       setTimeout(() => { const html = el.innerHTML; el.innerHTML = introCard(!!(st.ctl?.breaking || st.tv?.breaking)?.text); setTimeout(() => { if (!el.isConnected && st.current) return; el.innerHTML = html; }, 1400); }, 0);
       const br = st.ctl?.breaking || st.tv?.breaking;
-      if (br?.text) el.innerHTML = channel === "h" ? `<div class="tv-breaking static"><div class="br-slash"></div><div class="br-in"><span class="br-tag">এইমাত্র পাওয়া খবর</span><b>${esc(br.text)}</b><img src="${LOGO}" alt=""></div><div class="br-bar"></div></div>` : vJacket(`<div class="br-v"><span class="br-tag">এইমাত্র পাওয়া খবর</span><b>${esc(br.text)}</b></div>`, "এইমাত্র পাওয়া খবর");
+      if (br?.text) el.innerHTML = channel === "h" ? `<div class="tv-breaking static"><div class="br-slash"></div><div class="br-in"><span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span><b>${esc(br.text)}</b><img src="${LOGO}" alt=""></div><div class="br-bar"></div></div>` : vJacket(`<div class="br-v"><span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span><b>${esc(br.text)}</b></div>`, oa("এইমাত্র পাওয়া খবর"));
       else {
         const Hs = st.tv?.headlines || [], per = channel === "h" ? 6 : 4, from = Hs.length > per ? (g.n * per) % Hs.length : 0;
         const pick = vary([...Hs.slice(from), ...Hs.slice(0, from)].slice(0, per));
         // The horizontal screen fills its width: six headlines in two columns of cards, each with
         // its desk, under a full-width head.
         el.innerHTML = channel === "h"
-          ? `<div class="nu-set nu-wide"><div class="nu-head"><span>শিরোনাম</span><b>সর্বশেষ</b><small data-no-tr>HEADLINES</small><i style="--d:${(sc.dur || 8) - 1.4}s"></i></div><ol>${pick.map((h, n) => `<li style="--n:${n}"><em>${bnDigits(n + 1)}</em><div><small>${esc(DESK_BN[h.desk] || h.desk || "খবর")}</small><span>${esc(h.text)}</span></div></li>`).join("")}</ol></div>`
-          : wrapV(setHTML("শিরোনাম", "সর্বশেষ", pick.map(h => h.text), sc.dur || 10), "শিরোনাম");
+          ? `<div class="nu-set nu-wide"><div class="nu-head"><span>${oa("শিরোনাম")}</span><b>${oa("সর্বশেষ")}</b><small data-no-tr>HEADLINES</small><i style="--d:${(sc.dur || 8) - 1.4}s"></i></div><ol>${pick.map((h, n) => `<li style="--n:${n}"><em>${bnDigits(n + 1)}</em><div><small>${esc(DESK_BN[h.desk] || h.desk || oa("খবর"))}</small><span>${esc(h.text)}</span></div></li>`).join("")}</ol></div>`
+          : wrapV(setHTML(oa("শিরোনাম"), oa("সর্বশেষ"), pick.map(h => h.text), sc.dur || 10), oa("শিরোনাম"));
       }
     } else if (g.kind === "ident") {   // the channel ID: the the site logo, five seconds
       el.innerHTML = identHTML();
@@ -1764,7 +1764,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const thumb = `https://i.ytimg.com/vi/${esc(v.ytId)}/hqdefault.jpg`;
       el.innerHTML = `<div class="un${channel === "v" ? " v" : ""}"><div class="un-bg" style="background-image:url('${thumb}')"></div><i class="un-shade"></i>
         <i class="un-slab s1"></i><i class="un-slab s2"></i><i class="un-slab s3"></i>
-        <div class="un-kick"><span data-no-tr>UP NEXT</span><b>এরপর</b></div>
+        <div class="un-kick"><span data-no-tr>UP NEXT</span><b>${oa("এরপর")}</b></div>
         <div class="un-card"><img src="${thumb}" alt=""><i class="un-play"></i><i class="un-shine"></i></div>
         <h2 class="un-line">${line.split(/\s+/).map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(" ")}</h2>
         <div class="un-count"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="p" cx="50" cy="50" r="44" style="--d:${dur}s"/></svg><b></b></div>
@@ -1782,10 +1782,10 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const chg = x => { if (!x || x.change == null) return ["", ""]; const sgn = up(x) ? "+" : "−", c = fx(Math.abs(x.change)), p = fx(Math.abs(x.pct)); return [`${sgn}${c} (${sgn}${p}%)`, `${sgn}${bnDigits(c)} (${sgn}${bnDigits(p)}%)`]; };
       const chip = (x, f = chg) => x?.change == null ? "" : `<div class="sg-chg ${up(x) ? "up" : "down"}"><i class="mk-arrow"></i>${flip(...f(x))}</div>`;
       const spark = arr => { if (!arr?.length) return ""; const lo = Math.min(...arr), hi = Math.max(...arr), w = 600, h = 120, d = arr.map((v, i) => `${i ? "L" : "M"}${(i / (arr.length - 1 || 1) * w).toFixed(1)},${(h - (hi === lo ? h / 2 : (v - lo) / (hi - lo) * h)).toFixed(1)}`).join(" "); return `<svg class="mk-spark" viewBox="-4 -4 ${w + 8} ${h + 8}" preserveAspectRatio="none"><path d="${d}"/></svg>`; };
-      const idx = (x, i) => x ? `<div class="sg-card mi ${up(x) ? "up" : "down"}" style="--i:${i}"><div class="sg-band"><div class="sg-name">${flip(esc(x.en), esc(x.bn), "mn")}</div></div><div class="sg-body"><div class="mi-val">${flip(...pair(x.value))}</div>${chip(x)}</div>${spark(x.spark)}</div>` : "";
-      const mover = (x, i) => `<div class="sg-mover ${up(x) ? "up" : "down"}" style="--i:${i}"><span class="mv-rank">${flip(String(i + 1), bnDigits(i + 1))}</span><span class="mv-co">${flip(esc(x.en), esc(x.bn), "mn")}</span><span class="mv-px">${flip(`₹${fx(x.value)}`, `₹${bnDigits(fx(x.value))}`)}</span>${chip(x, pct)}</div>`;
+      const idx = (x, i) => x ? `<div class="sg-card mi ${up(x) ? "up" : "down"}" style="--i:${i}"><div class="sg-band"><div class="sg-name">${flip(esc(x.en), esc(oaName(x)), "mn")}</div></div><div class="sg-body"><div class="mi-val">${flip(...pair(x.value))}</div>${chip(x)}</div>${spark(x.spark)}</div>` : "";
+      const mover = (x, i) => `<div class="sg-mover ${up(x) ? "up" : "down"}" style="--i:${i}"><span class="mv-rank">${flip(String(i + 1), bnDigits(i + 1))}</span><span class="mv-co">${flip(esc(x.en), esc(oaName(x)), "mn")}</span><span class="mv-px">${flip(`₹${fx(x.value)}`, `₹${bnDigits(fx(x.value))}`)}</span>${chip(x, pct)}</div>`;
       // Commodities also in rupees, in Indian units (at the international rate, before Indian duties and taxes).
-      const inr = x => x?.inr ? `<div class="mt-inr">${flip(`≈ ₹${fx(x.inr, 0)} ${esc(x.inrUnitEn)}`, `≈ ₹${bnDigits(fx(x.inr, 0))} ${esc(x.inrUnitBn)}`)}</div>` : "";
+      const inr = x => x?.inr ? `<div class="mt-inr">${flip(`≈ ₹${fx(x.inr, 0)} ${esc(x.inrUnitEn)}`, `≈ ₹${bnDigits(fx(x.inr, 0))} ${esc(OA === "bn" ? x.inrUnitBn : OA === "hi" ? x.inrUnitHi || x.inrUnitEn : x.inrUnitEn)}`)}</div>` : "";
       // An animated picture for each commodity and currency: gold and silver bars catching the
       // light, an oil barrel with a falling drop, and a coin turning with the currency's sign.
       const bar = c => `<svg viewBox="0 0 160 120"><defs><linearGradient id="mk${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hi)"/><stop offset="1" stop-color="var(--lo)"/></linearGradient></defs>${[[10, 70], [86, 70], [48, 26]].map(([x, y], j) => `<g style="--j:${j}"><path d="M${x + 10},${y} h44 l10,36 h-64z" fill="url(#mk${c})" stroke="var(--edge)" stroke-width="2"/><path d="M${x + 10},${y} h44 l-4,8 h-36z" fill="var(--top)" opacity=".7"/></g>`).join("")}</svg><i class="mk-shine"></i>`;
@@ -1798,23 +1798,23 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         eur: () => `<div class="mk-ico coin"><b>€</b></div>`
       };
       const icon = x => { const k = Object.keys(ICON).find(k => M[k] === x); return k ? ICON[k]() : ""; };
-      const short = { "Crude oil (Brent)": ["Brent crude", "অপরিশোধিত তেল"] };
-      const tile = (x, unit, i, d = 2) => x ? `<div class="sg-card mt ${up(x) ? "up" : "down"}" style="--i:${i}"><div class="sg-band">${icon(x)}<div class="sg-name">${flip(esc(short[x.en]?.[0] || x.en), esc(x.bn), "mn")}</div></div><div class="sg-body"><div class="mt-val">${flip(`${unit[0]}${fx(x.value, d)}`, `${unit[1]}${bnDigits(fx(x.value, d))}`)}</div>${inr(x)}${chip(x)}</div></div>` : "";
-      const head = (en, bn) => segHead(en, bn, M.at, M.open ? ["LIVE", "লাইভ"] : ["LAST CLOSE", "শেষ দর"]);
+      const short = { "Crude oil (Brent)": ["Brent crude", oa("অপরিশোধিত তেল")] };
+      const tile = (x, unit, i, d = 2) => x ? `<div class="sg-card mt ${up(x) ? "up" : "down"}" style="--i:${i}"><div class="sg-band">${icon(x)}<div class="sg-name">${flip(esc(short[x.en]?.[0] || x.en), esc(oaName(x)), "mn")}</div></div><div class="sg-body"><div class="mt-val">${flip(`${unit[0]}${fx(x.value, d)}`, `${unit[1]}${bnDigits(fx(x.value, d))}`)}</div>${inr(x)}${chip(x)}</div></div>` : "";
+      const head = (en, bn) => segHead(en, bn, M.at, M.open ? ["LIVE", oa("লাইভ")] : ["LAST CLOSE", oa("শেষ দর")]);
       const screens = [
-        { d: 2.5, h: () => segOpen("MARKET", "বাজারের খবর", M.open ? "লাইভ · LIVE" : "শেষ দর · LAST CLOSE", `<svg class="mk-line" viewBox="0 0 1920 400" preserveAspectRatio="none"><path d="M0,330 L180,300 L320,320 L470,240 L620,262 L760,180 L900,210 L1060,120 L1220,150 L1380,80 L1540,110 L1700,40 L1920,60"/></svg>`) },
-        { d: 4, h: () => `<div class="sg-screen">${head("Indices", "সূচক")}<div class="sg-row n2">${idx(M.nifty, 0)}${idx(M.sensex, 1)}</div></div>` },
-        ...(M.gainers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top gainers", "সবচেয়ে বেশি বেড়েছে")}<div class="sg-list">${M.gainers.map(mover).join("")}</div></div>` }] : []),
-        ...(M.losers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top losers", "সবচেয়ে বেশি কমেছে")}<div class="sg-list">${M.losers.map(mover).join("")}</div></div>` }] : []),
-        { d: 3.5, h: () => `<div class="sg-screen">${head("Commodities", "পণ্য")}<div class="sg-row n3">${tile(M.crude, ["$", "$"], 0)}${tile(M.gold, ["$", "$"], 1)}${tile(M.silver, ["$", "$"], 2)}</div><div class="sg-note">${flip("Rupee values at the international rate, before Indian duties and taxes", "টাকার দর আন্তর্জাতিক দামে, ভারতের শুল্ক ও কর ছাড়া", "mnote")}</div></div>` },
-        { d: 3, h: () => `<div class="sg-screen">${head("Rupee", "টাকা")}<div class="sg-row n3">${tile(M.usd, ["₹", "₹"], 0)}${tile(M.gbp, ["₹", "₹"], 1)}${tile(M.eur, ["₹", "₹"], 2)}</div></div>` },
-        { d: 2, h: () => segOpen("MARKET", "বাজারের খবর", `${BRAND_BN.short}-এর সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`) }
+        { d: 2.5, h: () => segOpen("MARKET", oa("বাজারের খবর"), M.open ? oa("লাইভ · LIVE") : oa("শেষ দর · LAST CLOSE"), `<svg class="mk-line" viewBox="0 0 1920 400" preserveAspectRatio="none"><path d="M0,330 L180,300 L320,320 L470,240 L620,262 L760,180 L900,210 L1060,120 L1220,150 L1380,80 L1540,110 L1700,40 L1920,60"/></svg>`) },
+        { d: 4, h: () => `<div class="sg-screen">${head("Indices", oa("সূচক"))}<div class="sg-row n2">${idx(M.nifty, 0)}${idx(M.sensex, 1)}</div></div>` },
+        ...(M.gainers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top gainers", oa("সবচেয়ে বেশি বেড়েছে"))}<div class="sg-list">${M.gainers.map(mover).join("")}</div></div>` }] : []),
+        ...(M.losers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top losers", oa("সবচেয়ে বেশি কমেছে"))}<div class="sg-list">${M.losers.map(mover).join("")}</div></div>` }] : []),
+        { d: 3.5, h: () => `<div class="sg-screen">${head("Commodities", oa("পণ্য"))}<div class="sg-row n3">${tile(M.crude, ["$", "$"], 0)}${tile(M.gold, ["$", "$"], 1)}${tile(M.silver, ["$", "$"], 2)}</div><div class="sg-note">${flip("Rupee values at the international rate, before Indian duties and taxes", oa("টাকার দর আন্তর্জাতিক দামে, ভারতের শুল্ক ও কর ছাড়া"), "mnote")}</div></div>` },
+        { d: 3, h: () => `<div class="sg-screen">${head("Rupee", oa("টাকা"))}<div class="sg-row n3">${tile(M.usd, ["₹", "₹"], 0)}${tile(M.gbp, ["₹", "₹"], 1)}${tile(M.eur, ["₹", "₹"], 2)}</div></div>` },
+        { d: 2, h: () => segOpen("MARKET", oa("বাজারের খবর"), `${OA === "en" ? oaStayWith() : `${oaStayWith()} · Stay with ${BRAND_EN.short}`}`) }
       ];
       const sum = screens.reduce((n, x) => n + x.d, 0), scale = total / sum;
       let at = 0; screens.forEach(x => { x.d *= scale; x.at = at; at += x.d; });
       let shownM = -1;
       const drawM = () => { if (!el.isConnected && st.current) return; const e = (now() - (sc.startAt || now())) / 1000, k = Math.max(0, screens.findLastIndex(x => e >= x.at)); if (k === shownM) return; const first = shownM < 0; shownM = k;
-        const paint = () => { el.innerHTML = `<div class="seg mk${channel === "v" ? " v" : ""}"><i class="bs-bg"></i>${newsDeco("markets")}<i class="bs-glow"></i>${screens[k].h()}${k > 0 && k < screens.length - 1 ? segStrap("MARKET UPDATE", "বাজারের খবর", screens, k) : ""}</div>`; };
+        const paint = () => { el.innerHTML = `<div class="seg mk${channel === "v" ? " v" : ""}"><i class="bs-bg"></i>${newsDeco("markets")}<i class="bs-glow"></i>${screens[k].h()}${k > 0 && k < screens.length - 1 ? segStrap("MARKET UPDATE", oa("বাজারের খবর"), screens, k) : ""}</div>`; };
         if (first || !el.isConnected) return paint();
         const w = document.createElement("div"); w.className = "bs-wipe mk-wipe"; w.innerHTML = "<i></i><i></i><i></i>";
         stage.append(w); if (!st.muted) whoosh(st.audio);
@@ -1834,19 +1834,19 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       cardScreens.forEach(x => screens.push({ ...x, d: x.t === "sec" ? secD : per }));
       screens.push({ t: "close", d: close });
       let at = 0; screens.forEach(x => { x.at = at; at += x.d; });
-      const homeD = REGION.home || REGION.city, ZONE = { wb: [(homeD?.name.en || siteCity("en") || "HOME").toUpperCase(), homeD?.name.bn || siteCity("bn") || "রাজ্য"], in: [(REGION.country?.name.en || "THE COUNTRY").toUpperCase(), "দেশ"] };
+      const homeD = REGION.home || REGION.city, ZONE = { wb: [(homeD?.name.en || siteCity("en") || "HOME").toUpperCase(), homeD?.name[OA] || siteCity(OA) || oa("রাজ্য")], in: [(REGION.country?.name.en || "THE COUNTRY").toUpperCase(), oa("দেশ")] };
       const day = new Date(sc.startAt || now()).toLocaleDateString("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
       const sky = k => `<div class="wx-sky k-${k}"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>`;
-      const card = (p, i) => `<div class="sg-card wc" style="--i:${i}"><div class="sg-band k-${p.kind}">${sky(p.kind)}<div class="sg-name">${flip(esc(p.en), esc(p.bn), "wn")}</div></div>
-        <div class="sg-body"><div class="wc-temp">${flip(`${p.temp}<sup>°C</sup>`, `${bnDigits(p.temp)}<sup>°সে</sup>`, "wt")}</div>
-        <div class="wc-kind">${flip(esc(p.kindEn), esc(p.kindBn), "wk")}</div>
-        <div class="wc-facts"><span>${flip(`High ${p.hi}° · Low ${p.lo}°`, `সর্বোচ্চ ${bnDigits(p.hi)}° · সর্বনিম্ন ${bnDigits(p.lo)}°`, "wf")}</span><span>${flip(`Humidity ${p.hum}% · Wind ${p.wind} km/h`, `আর্দ্রতা ${bnDigits(p.hum)}% · হাওয়া ${bnDigits(p.wind)} কিমি`, "wf")}</span></div></div></div>`;
-      const screenHTML = x => x.t === "open" ? segOpen("WEATHER", "আবহাওয়ার খবর", esc(day), sky("sun")) : x.t === "close" ? segOpen("WEATHER", "আবহাওয়ার খবর", `${BRAND_BN.short}-এর সঙ্গে থাকুন · Stay with ${BRAND_EN.short}`, sky("sun"))
+      const card = (p, i) => `<div class="sg-card wc" style="--i:${i}"><div class="sg-band k-${p.kind}">${sky(p.kind)}<div class="sg-name">${flip(esc(p.en), esc(oaName(p)), "wn")}</div></div>
+        <div class="sg-body"><div class="wc-temp">${flip(`${p.temp}<sup>°C</sup>`, `${bnDigits(p.temp)}<sup>${OA_C}</sup>`, "wt")}</div>
+        <div class="wc-kind">${flip(esc(p.kindEn), esc(oaKind(p)), "wk")}</div>
+        <div class="wc-facts"><span>${flip(`High ${p.hi}° · Low ${p.lo}°`, `${oa("সর্বোচ্চ")} ${bnDigits(p.hi)}° · ${oa("সর্বনিম্ন")} ${bnDigits(p.lo)}°`, "wf")}</span><span>${flip(`Humidity ${p.hum}% · Wind ${p.wind} km/h`, `${oa("আর্দ্রতা")} ${bnDigits(p.hum)}% · ${oa("হাওয়া")} ${bnDigits(p.wind)} ${oa("কিমি")}`, "wf")}</span></div></div></div>`;
+      const screenHTML = x => x.t === "open" ? segOpen("WEATHER", oa("আবহাওয়ার খবর"), esc(day), sky("sun")) : x.t === "close" ? segOpen("WEATHER", oa("আবহাওয়ার খবর"), `${OA === "en" ? oaStayWith() : `${oaStayWith()} · Stay with ${BRAND_EN.short}`}`, sky("sun"))
         : x.t === "sec" ? `<div class="sg-sec"><b data-no-tr>${ZONE[x.zone][0]}</b><span>${ZONE[x.zone][1]}</span><i></i></div>`
         : `<div class="sg-screen">${segHead(ZONE[x.zone][0], ZONE[x.zone][1], st.tv?.weatherAt)}<div class="sg-row n${x.c.length}">${x.c.map(card).join("")}</div></div>`;
       let shownW = -1;
       const drawW = () => { if (!el.isConnected && st.current) return; const e = (now() - (sc.startAt || now())) / 1000, k = Math.max(0, screens.findLastIndex(x => e >= x.at)); if (k === shownW) return; const first = shownW < 0; shownW = k;
-        const paint = () => { el.innerHTML = `<div class="seg wx${channel === "v" ? " v" : ""}"><i class="bs-bg"></i>${newsDeco("weather")}<i class="bs-glow"></i>${screenHTML(screens[k])}${k > 0 && k < screens.length - 1 ? segStrap("WEATHER UPDATE", "আবহাওয়ার খবর", screens, k) : ""}</div>`; };
+        const paint = () => { el.innerHTML = `<div class="seg wx${channel === "v" ? " v" : ""}"><i class="bs-bg"></i>${newsDeco("weather")}<i class="bs-glow"></i>${screenHTML(screens[k])}${k > 0 && k < screens.length - 1 ? segStrap("WEATHER UPDATE", oa("আবহাওয়ার খবর"), screens, k) : ""}</div>`; };
         if (first || !el.isConnected) return paint();
         const w = document.createElement("div"); w.className = "bs-wipe wx-wipe"; w.innerHTML = "<i></i><i></i><i></i>";
         stage.append(w); if (!st.muted) whoosh(st.audio);
@@ -1859,28 +1859,27 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       // A sentence as words, the figures and the places it names marked (the screen lights each word
       // as the newsreader reaches it).
       const wordsOf = (l, d) => soWords(l, d, places);
-      const partOfDay = h => h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকেল" : h < 20 ? "সন্ধ্যা" : "রাত";
-      const clockBn = t => { const d = zoned(t), h = d.getUTCHours(), m = d.getUTCMinutes(); return `${partOfDay(h)} ${bnDigits(h % 12 || 12)}টা${m ? ` ${bnDigits(String(m).padStart(2, "0"))}` : ""}`; };
+      const clockBn = t => { const d = zoned(t); return oaClock(d.getUTCHours(), d.getUTCMinutes()); };
       const dayOf = t => zoned(t).toISOString().slice(0, 10);
-      const tIST = x => { const t = Date.parse(x); if (!t) return ""; const dd = Math.round((Date.parse(dayOf(now())) - Date.parse(dayOf(t))) / 864e5); return `${dd === 1 ? "গতকাল " : dd > 1 ? `${bnDigits(dd)} দিন আগে ` : ""}${clockBn(t)}`; };
+      const tIST = x => { const t = Date.parse(x); if (!t) return ""; const dd = Math.round((Date.parse(dayOf(now())) - Date.parse(dayOf(t))) / 864e5); return `${dd === 1 ? `${oa3("গতকাল", "yesterday", "कल")} ` : dd > 1 ? `${oa3(`${bnDigits(dd)} দিন আগে`, `${dd} days ago`, `${dd} दिन पहले`)} ` : ""}${clockBn(t)}`; };
       const count = n => { const to = Number(n.dataset.to), dec = n.dataset.dec === "1", t0 = performance.now(); const step = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); n.textContent = bnDigits((dec ? (to * e).toFixed(1) : Math.round(to * e)).toLocaleString("en-IN")); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
       const nOf = items.filter(x => x.line != null && x.k !== "end").length;
       const beatHTML = (x, i) => {
         const tag = (t, cls = "") => `<span class="so-tag ${cls}">${esc(t)}</span>`;
-        if (x.k === "head") return `<div class="so-beat so-head"><div class="so-ico">${icon}<i></i><i></i></div><div class="so-hd">${tag(x.upd ? "নতুন তথ্য" : "এইমাত্র", "red")}${tag(DESK_BN[x.d] || x.d || "খবর")}<h1>${wordsOf(x.t, x.d0 * 0.6)}</h1></div></div>`;
-        if (x.k === "type") return `<div class="so-beat so-type"><b class="so-n">${bnDigits(String(x.n + 1).padStart(2, "০"))}</b><p>${wordsOf(x.line, x.d0)}</p></div>`;
+        if (x.k === "head") return `<div class="so-beat so-head"><div class="so-ico">${icon}<i></i><i></i></div><div class="so-hd">${tag(x.upd ? oa("নতুন তথ্য") : oa("এইমাত্র"), "red")}${tag(DESK_BN[x.d] || x.d || oa("খবর"))}<h1>${wordsOf(x.t, x.d0 * 0.6)}</h1></div></div>`;
+        if (x.k === "type") return `<div class="so-beat so-type"><b class="so-n">${bnDigits(String(x.n + 1).padStart(2, oaDigits("0")))}</b><p>${wordsOf(x.line, x.d0)}</p></div>`;
         if (x.k === "split") return `<div class="so-beat so-split"><div class="so-ico sm">${icon}</div><p>${wordsOf(x.line, x.d0)}</p></div>`;
-        if (x.k === "stat") return `<div class="so-beat so-stat"><div class="so-fig"><b class="num" data-to="${x.fig.n}" data-dec="${x.fig.dec ? 1 : 0}">০</b><em>${esc(x.fig.unit)}</em></div><p>${wordsOf(x.line, x.d0)}</p></div>`;
+        if (x.k === "stat") return `<div class="so-beat so-stat"><div class="so-fig"><b class="num" data-to="${x.fig.n}" data-dec="${x.fig.dec ? 1 : 0}">${oaDigits(0)}</b><em>${esc(x.fig.unit)}</em></div><p>${wordsOf(x.line, x.d0)}</p></div>`;
         if (x.k === "map") return `<div class="so-beat so-map"><div class="so-mapbox"><svg preserveAspectRatio="xMidYMid meet"></svg></div>${x.line ? `<p class="so-cap">${wordsOf(x.line, x.d0)}</p>` : ""}</div>`;
-        if (x.k === "quote") return `<div class="so-beat so-quote"><b class="q">“</b><p>${wordsOf(x.quote, 4.5)}</p><small>প্রতিবেদন থেকে</small></div>`;
-        if (x.k === "tl") return `<div class="so-beat so-tl">${tag("এখনও পর্যন্ত", "gold")}<ol>${x.timeline.map((r, j) => `<li style="--i:${j}"><em>${esc(tIST(r.at))}</em><span>${esc(r.t)}</span></li>`).join("")}<li class="now" style="--i:${x.timeline.length}"><em>এখন</em><span>${esc(x.t)}</span></li></ol></div>`;
-        if (x.k === "end") return `<div class="so-beat so-end"><img src="${LOGO}" alt=""><div><b>আরও খবর আসছে</b><span>দেখতে থাকুন ${BRAND_BN.short}</span></div></div>`;
+        if (x.k === "quote") return `<div class="so-beat so-quote"><b class="q">“</b><p>${wordsOf(x.quote, 4.5)}</p><small>${oa("প্রতিবেদন থেকে")}</small></div>`;
+        if (x.k === "tl") return `<div class="so-beat so-tl">${tag(oa("এখনও পর্যন্ত"), "gold")}<ol>${x.timeline.map((r, j) => `<li style="--i:${j}"><em>${esc(tIST(r.at))}</em><span>${esc(r.t)}</span></li>`).join("")}<li class="now" style="--i:${x.timeline.length}"><em>${oa("এখন")}</em><span>${esc(x.t)}</span></li></ol></div>`;
+        if (x.k === "end") return `<div class="so-beat so-end"><img src="${LOGO}" alt=""><div><b>${oa("আরও খবর আসছে")}</b><span>${oa("দেখতে থাকুন")} ${OA_BRAND.short}</span></div></div>`;
         return "";
       };
       el.innerHTML = `<div class="so${v ? " v" : ""}" data-tone="0" style="--o:${head}s"><i class="so-bg"></i><i class="so-stripes"></i><div class="so-wm">${icon}</div>
-        <div class="so-open"><i class="sl a"></i><i class="sl b"></i><i class="sl c"></i><div class="so-open-in"><small>এই ঘণ্টার</small><b>বড় খবর</b><span>${esc(clockBn(now()))}</span></div></div>
+        <div class="so-open"><i class="sl a"></i><i class="sl b"></i><i class="sl c"></i><div class="so-open-in"><small>${oa("এই ঘণ্টার")}</small><b>${oa("বড় খবর")}</b><span>${esc(clockBn(now()))}</span></div></div>
         <div class="so-stage"></div>
-        <div class="so-bar"><b><i></i>ঘণ্টার বড় খবর</b><span class="so-bar-t">${esc(H0.t || "")}</span><em class="so-ct"></em><div class="so-steps">${items.map(x => `<i style="--d:${x.d0}s"></i>`).join("")}</div></div></div>`;
+        <div class="so-bar"><b><i></i>${oa("ঘণ্টার বড় খবর")}</b><span class="so-bar-t">${esc(H0.t || "")}</span><em class="so-ct"></em><div class="so-steps">${items.map(x => `<i style="--d:${x.d0}s"></i>`).join("")}</div></div></div>`;
       const root = el.querySelector(".so");
       // The map (soMap): South Asia's states or the world's countries, the places pinned; it flies in from
       // a wide view to the places, and the labels always sit inside the frame.
@@ -1920,32 +1919,32 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const NAMES = st.tv?.segNames || {}, name = g.name, title = NAMES[name] || "", items = g.items || [], v = channel === "v" ? " v" : "";
       if (output && !g.replay && items.length) progRecord("segment", name, Math.floor((sc.startAt || now()) / QUARTER) * QUARTER, items, false, title);
       const head = g.head || 4, starts = []; { let a = head; for (const x of items) { starts.push(a); a += x.d0; } }
-      const kick = { entertainment: "পর্দা, মঞ্চ আর তারকাদের খবর", lifestyle: "স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো", home10: "শহর ও রাজ্যের দশ খবর", world: "দুনিয়ার বড় খবর", near: "পড়শি দেশের খবর", sports: "মাঠের খবর", numbers: "আজকের খবরের অঙ্ক", onthisday: "ইতিহাসের পাতা থেকে", city: "আবহাওয়া, যাতায়াত, শহর", soth: "বিস্তারিত" }[name] || "";
+      const kick = { entertainment: oa("পর্দা, মঞ্চ আর তারকাদের খবর"), lifestyle: oa("স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো"), home10: oa("শহর ও রাজ্যের দশ খবর"), world: oa("দুনিয়ার বড় খবর"), near: oa("পড়শি দেশের খবর"), sports: oa("মাঠের খবর"), numbers: oa("আজকের খবরের অঙ্ক"), onthisday: oa("ইতিহাসের পাতা থেকে"), city: oa("আবহাওয়া, যাতায়াত, শহর"), soth: oa("বিস্তারিত") }[name] || "";
       const count = n => { const to = Number(n.dataset.to), dec = n.dataset.dec === "1", t0 = performance.now(); const step = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / 1300), e = 1 - Math.pow(1 - p, 3); n.textContent = bnDigits((dec ? (to * e).toFixed(1) : Math.round(to * e)).toLocaleString("en-IN")); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
       const tIST = v => { try { return bnDigits(zoned(Date.parse(v)).toISOString().slice(11, 16)); } catch { return ""; } };
       const itemHTML = (x, i) => {
-        if (x.lead) { const L = x.lead, im = (L.images || [])[0]; return `<div class="sx-item sx-lead">${im ? `<div class="sx-lead-img"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="sx-lead-in"><span class="brk-tag">${L.upd ? "নতুন তথ্য" : "এই ঘণ্টার বড় খবর"}</span><small>${esc(DESK_BN[L.d] || L.d || "খবর")}</small><b>${esc(L.t)}</b></div></div>`; }
-        if (x.map) return `<div class="sx-item sx-map"><span class="sx-lbl">কোথায়</span><div class="sx-mapbox"><svg viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid meet"></svg></div></div>`;
-        if (x.quote) return `<div class="sx-item sx-quote"><b class="q">“</b><p>${esc(x.quote)}</p><small>— প্রতিবেদন থেকে</small></div>`;
-        if (x.timeline) return `<div class="sx-item sx-tl"><span class="sx-lbl">ঘটনাক্রম</span><ol>${x.timeline.map((r, j) => `<li style="--i:${j}"><em>${tIST(r.at)}</em><span>${esc(r.t)}</span></li>`).join("")}<li class="now" style="--i:${x.timeline.length}"><em>এখন</em><span>${esc(x.title)}</span></li></ol></div>`;
-        if (x.pts) return `<div class="sx-item sx-pts"><span class="sx-lbl">মূল তথ্য</span><ol>${x.pts.map((t, j) => `<li style="--i:${j}"><i>${bnDigits(j + 1)}</i><span>${esc(t)}</span></li>`).join("")}</ol></div>`;
+        if (x.lead) { const L = x.lead, im = (L.images || [])[0]; return `<div class="sx-item sx-lead">${im ? `<div class="sx-lead-img"><img src="${esc(im.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="sx-lead-in"><span class="brk-tag">${L.upd ? oa("নতুন তথ্য") : oa("এই ঘণ্টার বড় খবর")}</span><small>${esc(DESK_BN[L.d] || L.d || oa("খবর"))}</small><b>${esc(L.t)}</b></div></div>`; }
+        if (x.map) return `<div class="sx-item sx-map"><span class="sx-lbl">${oa("কোথায়")}</span><div class="sx-mapbox"><svg viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid meet"></svg></div></div>`;
+        if (x.quote) return `<div class="sx-item sx-quote"><b class="q">“</b><p>${esc(x.quote)}</p><small>— ${oa("প্রতিবেদন থেকে")}</small></div>`;
+        if (x.timeline) return `<div class="sx-item sx-tl"><span class="sx-lbl">${oa("ঘটনাক্রম")}</span><ol>${x.timeline.map((r, j) => `<li style="--i:${j}"><em>${tIST(r.at)}</em><span>${esc(r.t)}</span></li>`).join("")}<li class="now" style="--i:${x.timeline.length}"><em>${oa("এখন")}</em><span>${esc(x.title)}</span></li></ol></div>`;
+        if (x.pts) return `<div class="sx-item sx-pts"><span class="sx-lbl">${oa("মূল তথ্য")}</span><ol>${x.pts.map((t, j) => `<li style="--i:${j}"><i>${bnDigits(j + 1)}</i><span>${esc(t)}</span></li>`).join("")}</ol></div>`;
         if (x.photo) return `<div class="sx-item sx-photo"><img src="${esc(x.photo.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"><b>${esc(x.title)}</b>${x.photo.credit ? `<small>${esc(x.photo.credit)}</small>` : ""}</div>`;
-        if (x.wx) return `<div class="sx-item sx-wx"><span class="sx-lbl">আবহাওয়া</span><div class="sx-wxl">${x.wx.map(w => `<div><b>${esc(w.bn || w.en)}</b><em>${bnDigits(Math.round(w.temp))}°</em><small>${esc(w.kindBn || "")}</small></div>`).join("")}</div></div>`;
-        if (x.notice) return `<div class="sx-item sx-notice"><span class="sx-lbl">ডেস্কের বার্তা</span><p>${esc(x.notice)}</p></div>`;
-        if (name === "numbers") return `<div class="sx-item sx-fig"><span class="sx-lbl">${esc(DESK_BN[x.d] || x.d || "খবর")}</span><div class="fig"><b class="num" data-to="${x.n}" data-dec="${x.dec ? 1 : 0}">০</b><em>${esc(x.unit)}</em></div><p>${esc(x.line)}</p></div>`;
+        if (x.wx) return `<div class="sx-item sx-wx"><span class="sx-lbl">${oa("আবহাওয়া")}</span><div class="sx-wxl">${x.wx.map(w => `<div><b>${esc(oaName(w))}</b><em>${bnDigits(Math.round(w.temp))}°</em><small>${esc(w.kindBn || "")}</small></div>`).join("")}</div></div>`;
+        if (x.notice) return `<div class="sx-item sx-notice"><span class="sx-lbl">${oa("ডেস্কের বার্তা")}</span><p>${esc(x.notice)}</p></div>`;
+        if (name === "numbers") return `<div class="sx-item sx-fig"><span class="sx-lbl">${esc(DESK_BN[x.d] || x.d || oa("খবর"))}</span><div class="fig"><b class="num" data-to="${x.n}" data-dec="${x.dec ? 1 : 0}">${oaDigits(0)}</b><em>${esc(x.unit)}</em></div><p>${esc(x.line)}</p></div>`;
         if (name === "onthisday") return `<div class="sx-item sx-otd"><b class="sx-year">${bnDigits(x.y)}</b><p>${esc(x.text)}</p></div>`;
-        return `<div class="sx-item${x.img ? " has-img" : ""}"><div class="sx-num">${bnDigits(i + 1)}</div><div class="sx-body"><span class="sx-lbl">${esc(DESK_BN[x.d] || x.d || "খবর")}</span><h2>${esc(x.t)}</h2>${x.line && x.line !== x.t ? `<p>${esc(x.line)}</p>` : ""}</div>${x.img ? `<div class="sx-img"><img src="${esc(x.img)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}</div>`;
+        return `<div class="sx-item${x.img ? " has-img" : ""}"><div class="sx-num">${bnDigits(i + 1)}</div><div class="sx-body"><span class="sx-lbl">${esc(DESK_BN[x.d] || x.d || oa("খবর"))}</span><h2>${esc(x.t)}</h2>${x.line && x.line !== x.t ? `<p>${esc(x.line)}</p>` : ""}</div>${x.img ? `<div class="sx-img"><img src="${esc(x.img)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}</div>`;
       };
-      const score = name === "sports" && st.tv?.segs?.score ? `<div class="sx-score"><span>স্কোর</span><b>${esc(st.tv.segs.score)}</b></div>` : "";
+      const score = name === "sports" && st.tv?.segs?.score ? `<div class="sx-score"><span>${oa("স্কোর")}</span><b>${esc(st.tv.segs.score)}</b></div>` : "";
       el.innerHTML = `<div class="sx sx-${esc(name)}${v}"><i class="sx-bg"></i>${newsDeco(name)}<div class="sx-stage"></div>
-        <div class="sx-title"><small>${BRAND_BN.short}</small><b>${esc(title)}</b><span>${esc(kick)}</span><i></i></div>${score}
+        <div class="sx-title"><small>${OA_BRAND.short}</small><b>${esc(title)}</b><span>${esc(kick)}</span><i></i></div>${score}
         <div class="sx-strap"><b>${esc(title)}</b><div class="sx-steps">${items.map((x, j) => `<i style="--d:${x.d0}s"></i>`).join("")}</div><img src="${LOGO}" alt=""></div></div>`;
       let shownI = -1, tok = {};
       // An item's line (or, for the story of the hour, its recordings one after the other).
       const say = x => { tok.off = true; try { tok.src?.stop(); } catch { /* done */ } tok = {}; const me = tok, list = x.lead ? x.lead.voice || [] : x.voice ? [x.voice] : [];
         const play = k => { if (me.off || k >= list.length || st.muted || !st.audio) return; voiceBuf(list[k]).then(buf => { if (me.off || !buf || st.muted || !el.isConnected) return; me.src = voPlay(buf, 1.25, () => setTimeout(() => play(k + 1), 120)); }); };
         play(0); };
-      // The map: the region's outlines (Natural Earth, public/tv/), the places as pins, in Bengali.
+      // The map: the region's outlines (Natural Earth, public/tv/), the places as pins, in the on-air language.
       const drawMap = async (svg, places) => {
         const near = places.every(p => p.lon > 60 && p.lon < 100 && p.lat > 5 && p.lat < 40);
         const shapes = await (MAPS[near ? "sa" : "w"] ||= fetch(near ? "/tv/map-southasia.json" : "/tv/map-world.json").then(r => r.json()).catch(() => []));
@@ -2038,9 +2037,9 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       // photos are few) the channel's animated cards: BREAKING NEWS, a Bengali infographic with a
       // key figure counting up, the story's key points one by one, and its photos re-treated (a red
       // duotone with the headline, a split frame). Never a logo card, never a blank.
-      const BN0 = "০১২৩৪৫৬৭৮৯", toNum = t => Number(String(t).replace(/[০-৯]/g, d => BN0.indexOf(d)).replace(/,/g, ""));
-      const UNITS = "কোটি|লক্ষ|লাখ|হাজার|টাকা|জন|শতাংশ|%|ফুট|কিমি|কিলোমিটার|ডিগ্রি|বছর|দিন|ঘণ্টা|মিটার|টন|বিঘা|একর|কেজি|বার|টি";
-      const factOf = x => { for (const l of x.lines || []) { const m = l.match(new RegExp(`([০-৯0-9][০-৯0-9,.]*)\\s*(${UNITS})`)); if (m && toNum(m[1]) > 0) return { n: toNum(m[1]), dec: /[.]/.test(m[1]), unit: m[2], line: l }; } return null; };
+      const toNum = oaNum;
+      const UNITS = OA_UNITS;
+      const factOf = x => { for (const l of x.lines || []) { const m = l.match(new RegExp(OA_FIG, "u")); if (m && toNum(m[1]) > 0) return { n: toNum(m[1]), dec: /[.]/.test(m[1]), unit: m[2], line: l }; } return null; };
       const pointsOf = x => (x.lines || []).slice(1, 4);
       // A story with fewer than two verified photos (src/bulletinimg.js) is told in motion
       // graphics: its headline with the story's icon, the map of its places, its figure counting up,
@@ -2085,11 +2084,11 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const bgOf = x => imgsOf(x).find(i => !i.video && imgState.get(i.src) === "ok");
       const gHTML = (x, sl, d) => {
         const icon = SOTH_ICONS[x.topic] || SOTH_ICONS.news, pl = x.places || [], tone = { head: 1, map: 3, stat: 2, type: 0, split: 2 }[sl.g] ?? 0;
-        const beat = sl.g === "head" ? `<div class="so-beat so-head"><div class="so-ico">${icon}<i></i><i></i></div><div class="so-hd"><span class="so-tag red">${x.upd ? "নতুন তথ্য" : calm(x) ? "বিস্তারিত" : "এইমাত্র"}</span><span class="so-tag">${esc(deskOf(x))}</span><h1>${soWords(x.title, d * 0.6, pl)}</h1></div></div>`
+        const beat = sl.g === "head" ? `<div class="so-beat so-head"><div class="so-ico">${icon}<i></i><i></i></div><div class="so-hd"><span class="so-tag red">${x.upd ? oa("নতুন তথ্য") : calm(x) ? oa("বিস্তারিত") : oa("এইমাত্র")}</span><span class="so-tag">${esc(deskOf(x))}</span><h1>${soWords(x.title, d * 0.6, pl)}</h1></div></div>`
           : sl.g === "map" ? `<div class="so-beat so-map"><div class="so-mapbox"><svg preserveAspectRatio="xMidYMid meet"></svg></div></div>`
-          : sl.g === "stat" ? `<div class="so-beat so-stat"><div class="so-fig"><b class="num" data-to="${sl.f.n}" data-dec="${sl.f.dec ? 1 : 0}">০</b><em>${esc(sl.f.unit)}</em></div><p>${soWords(sl.f.line, d, pl)}</p></div>`
+          : sl.g === "stat" ? `<div class="so-beat so-stat"><div class="so-fig"><b class="num" data-to="${sl.f.n}" data-dec="${sl.f.dec ? 1 : 0}">${oaDigits(0)}</b><em>${esc(sl.f.unit)}</em></div><p>${soWords(sl.f.line, d, pl)}</p></div>`
           : sl.g === "split" ? `<div class="so-beat so-split"><div class="so-ico sm">${icon}</div><p>${soWords(sl.l, d, pl)}</p></div>`
-          : `<div class="so-beat so-type"><b class="so-n">${bnDigits(String(sl.n).padStart(2, "০"))}</b><p>${soWords(sl.l, d, pl)}</p></div>`;
+          : `<div class="so-beat so-type"><b class="so-n">${bnDigits(String(sl.n).padStart(2, oaDigits("0")))}</b><p>${soWords(sl.l, d, pl)}</p></div>`;
         return `<div class="avo-slide avo-g"><div class="so on${channel === "v" ? " v" : ""}" data-tone="${tone}"><i class="so-bg"></i><i class="so-stripes"></i><div class="so-wm">${icon}</div><div class="so-stage">${beat}</div></div></div>`;
       };
       // ---- The explainer look (political and world stories; src/avo.js screenStory `ex`): paper,
@@ -2099,19 +2098,22 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       // the photo again full frame to close. Cuts run hard, whip, hard, zoom; every shot pushes in.
       // (lines stay whole sentences; a long one is set smaller to fit, never cut with a "…")
       const exShort = t => String(t || "");
+      // The speaker of a quote, per on-air language: the words before "said" (never a pronoun).
+      const SPEAKER = { bn: /([^\s,।:]+(?:\s[^\s,।:]+)?)\s+(?:বলেন|বলেছেন|বললেন|জানান|জানিয়েছেন|দাবি করেন|মন্তব্য করেন)/, en: /([A-Z][\w.'-]*(?:\s[A-Z][\w.'-]*)?),?\s+(?:said|says|told|added|claimed)\b/, hi: /([^\s,।:]+(?:\s[^\s,।:]+)?)\s+(?:ने कहा|ने बताया|का कहना|ने दावा किया)/ };
+      const NOT_WHO = { bn: /^(তিনি|তাঁরা|তাঁর|উনি|ওঁরা|এদিন|সেখানে|তবে|আর)/, en: /^(He|She|They|It|We|I|The|This|But|And)\b/, hi: /^(उन्होंने|उन्हों|वे|इस|लेकिन|और)/ };
       const quoteOf = x => {
         for (const l of x.lines || []) {
           const m = l.match(/[“"‘]([^”"’]{14,170})[”"’]/); if (!m || m[1].split(/\s+/).length < 4) continue;
           // The speaker: the words before "বলেন / বলেছেন / জানান…" in the same line (never a pronoun).
-          const sp = l.replace(m[0], " ").match(/([^\s,।:]+(?:\s[^\s,।:]+)?)\s+(?:বলেন|বলেছেন|বললেন|জানান|জানিয়েছেন|দাবি করেন|মন্তব্য করেন)/);
-          const who = sp && !/^(তিনি|তাঁরা|তাঁর|উনি|ওঁরা|এদিন|সেখানে|তবে|আর)/.test(sp[1]) ? sp[1] : "";
+          const sp = l.replace(m[0], " ").match(SPEAKER[OA]);
+          const who = sp && !NOT_WHO[OA].test(sp[1]) ? sp[1] : "";
           return { text: m[1].trim(), who, line: l };
         }
         return null;
       };
       const versusOf = x => {
         for (const l of x.lines || []) {
-          const ms = [...l.matchAll(new RegExp(`([০-৯0-9][০-৯0-9,.]*)\\s*(${UNITS})`, "g"))].map(m => ({ n: toNum(m[1]), dec: /[.]/.test(m[1]), unit: m[2] })).filter(m => m.n > 0);
+          const ms = [...l.matchAll(new RegExp(OA_FIG, "gu"))].map(m => ({ n: toNum(m[1]), dec: /[.]/.test(m[1]), unit: m[2] })).filter(m => m.n > 0);
           for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) if (ms[i].unit === ms[j].unit && ms[i].n !== ms[j].n) return { a: ms[i], b: ms[j], line: exShort(l, 130) };
         }
         return null;
@@ -2141,25 +2143,25 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
           return `<span class="${cls}" style="--t:${t.toFixed(2)}s">${esc(wd)}</span>`;
         }).join(" ");
       };
-      const exDate = () => bnDigits(zoned(now()).toLocaleDateString("bn-IN", { timeZone: "UTC", day: "numeric", month: "long" }));
+      const exDate = () => oaDigits(zoned(now()).toLocaleDateString(OA_LOCALE, { timeZone: "UTC", day: "numeric", month: "long" }));
       const exHTML = (x, sl, d) => {
         const pl = x.places || [], desk = esc(deskOf(x)), bg = bgOf(x);
         const back = bg && sl.ex !== "clip" && sl.ex !== "close" ? `<img class="ex-bgimg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer">` : "";
         const kick = t => `<span class="ex-kick">${t}</span>`;
-        const body = sl.ex === "head" ? `<div class="ex-head">${kick(`${desk} · ${x.upd ? "নতুন তথ্য" : sl.close ? "এক নজরে" : "এইমাত্র"}`)}<h1>${exWords(x.title, d * 0.55, pl)}</h1></div>`
-          : sl.ex === "clip" ? `<figure class="ex-clip" style="--tilt:${[-2.2, 1.8, -1.2][sl.n] || -2}deg">${mediaTag(sl.img)}<i class="tape a"></i><i class="tape b"></i><i class="sweep"></i><b class="ex-stamp">${esc(pl[0]?.name || DESK_BN[x.desk] || "খবর")}</b></figure>`
+        const body = sl.ex === "head" ? `<div class="ex-head">${kick(`${desk} · ${x.upd ? oa("নতুন তথ্য") : sl.close ? oa("এক নজরে") : oa("এইমাত্র")}`)}<h1>${exWords(x.title, d * 0.55, pl)}</h1></div>`
+          : sl.ex === "clip" ? `<figure class="ex-clip" style="--tilt:${[-2.2, 1.8, -1.2][sl.n] || -2}deg">${mediaTag(sl.img)}<i class="tape a"></i><i class="tape b"></i><i class="sweep"></i><b class="ex-stamp">${esc(pl[0]?.name || DESK_BN[x.desk] || oa("খবর"))}</b></figure>`
           : sl.ex === "close" ? `<div class="ex-full">${mediaTag(sl.img)}<i class="ex-fade"></i><div class="ex-fullt">${kick(desk)}<h2>${exWords(x.title, d * 0.5, pl)}</h2></div></div>`
-          : sl.ex === "num" ? `<div class="ex-num">${kick(`${desk} · সংখ্যায়`)}<div class="ex-fig"><b class="num" data-to="${sl.f.n}" data-dec="${sl.f.dec ? 1 : 0}">০</b><em>${esc(sl.f.unit)}</em></div><p>${esc(exShort(sl.f.line, 120))}</p></div>`
-          : sl.ex === "vs" ? `<div class="ex-vs">${kick(`${desk} · তুলনায়`)}<div class="ex-vsrow"><div class="a"><b class="num" data-to="${sl.vs.a.n}" data-dec="${sl.vs.a.dec ? 1 : 0}">০</b><em>${esc(sl.vs.a.unit)}</em></div><i class="ex-arrow"></i><div class="b"><b class="num" data-to="${sl.vs.b.n}" data-dec="${sl.vs.b.dec ? 1 : 0}">০</b><em>${esc(sl.vs.b.unit)}</em></div></div><p>${esc(sl.vs.line)}</p></div>`
+          : sl.ex === "num" ? `<div class="ex-num">${kick(`${desk} · ${oa("সংখ্যায়")}`)}<div class="ex-fig"><b class="num" data-to="${sl.f.n}" data-dec="${sl.f.dec ? 1 : 0}">${oaDigits(0)}</b><em>${esc(sl.f.unit)}</em></div><p>${esc(exShort(sl.f.line, 120))}</p></div>`
+          : sl.ex === "vs" ? `<div class="ex-vs">${kick(`${desk} · ${oa("তুলনায়")}`)}<div class="ex-vsrow"><div class="a"><b class="num" data-to="${sl.vs.a.n}" data-dec="${sl.vs.a.dec ? 1 : 0}">${oaDigits(0)}</b><em>${esc(sl.vs.a.unit)}</em></div><i class="ex-arrow"></i><div class="b"><b class="num" data-to="${sl.vs.b.n}" data-dec="${sl.vs.b.dec ? 1 : 0}">${oaDigits(0)}</b><em>${esc(sl.vs.b.unit)}</em></div></div><p>${esc(sl.vs.line)}</p></div>`
           : sl.ex === "quote" ? `<div class="ex-quote"><div class="ex-paper"><span class="ex-src">${esc(sl.q.who ? `${sl.q.who} · ${exDate()}` : exDate())}</span><blockquote>“${exWords(sl.q.text, d * 0.85, [])}”</blockquote></div></div>`
-          : sl.ex === "map" ? `<div class="ex-map">${kick(`${desk} · কোথায়`)}<h3>${esc(pl.slice(0, 3).map(p => p.name).join(" · "))}</h3><div class="so-mapbox"><svg preserveAspectRatio="xMidYMid meet"></svg></div></div>`
-          : `<div class="ex-line"><span class="ex-n">${bnDigits(String(sl.n).padStart(2, "০"))}</span><p>${exWords(sl.l, d * 0.85, pl)}</p></div>`;
+          : sl.ex === "map" ? `<div class="ex-map">${kick(`${desk} · ${oa("কোথায়")}`)}<h3>${esc(pl.slice(0, 3).map(p => p.name).join(" · "))}</h3><div class="so-mapbox"><svg preserveAspectRatio="xMidYMid meet"></svg></div></div>`
+          : `<div class="ex-line"><span class="ex-n">${bnDigits(String(sl.n).padStart(2, oaDigits("0")))}</span><p>${exWords(sl.l, d * 0.85, pl)}</p></div>`;
         return `<div class="avo-slide ex-s ex-${sl.ex}">${back}<div class="ex-cam">${body}</div></div>`;
       };
       const slideHTML = (x, sl, d = 5) => {
         if (calm(x) && !sl.ex && !sl.g && !sl.img && !sl.fact && !sl.pts) {
           const vid = imgsOf(x).find(i => i.video), bg = vid ? null : bgOf(x), look = vid ? "vid" : bg ? "img" : "plain";
-          return `<div class="avo-slide"><div class="avo-brk calm ${look}">${vid ? `<div class="brk-v">${mediaTag(vid)}</div><i class="tint"></i>` : bg ? `<div class="brk-p"><img class="bg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="in"><span class="brk-tag">বিস্তারিত</span><small data-no-tr>${BRAND_EN.short.toUpperCase()} NEWS</small><b>${esc(x.title)}</b></div></div></div>`;
+          return `<div class="avo-slide"><div class="avo-brk calm ${look}">${vid ? `<div class="brk-v">${mediaTag(vid)}</div><i class="tint"></i>` : bg ? `<div class="brk-p"><img class="bg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="in"><span class="brk-tag">${oa("বিস্তারিত")}</span><small data-no-tr>${BRAND_EN.short.toUpperCase()} NEWS</small><b>${esc(x.title)}</b></div></div></div>`;
         }
         if (sl.ex) return exHTML(x, sl, d);
         if (sl.g) return gHTML(x, sl, d);
@@ -2167,12 +2169,12 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         if (sl.img && sl.fx === "duo") return `<div class="avo-slide fx-duo">${mediaTag(sl.img)}<i class="duo"></i><b class="avo-big">${esc(x.title)}</b></div>`;
         if (sl.img && sl.fx === "split") return `<div class="avo-slide fx-split"><div class="sp a">${mediaTag(sl.img)}</div><div class="sp b">${mediaTag(sl.img)}</div><i class="sp-line"></i></div>`;
         if (sl.img) return `<div class="avo-slide">${mediaTag(sl.img)}</div>`;
-        if (sl.fact) return `<div class="avo-slide"><div class="avo-info fact"><span class="lbl">${desk} · সংখ্যায়</span><div class="fig"><b class="num" data-to="${sl.fact.n}" data-dec="${sl.fact.dec ? 1 : 0}">০</b><em>${esc(sl.fact.unit)}</em></div><p>${esc(sl.fact.line)}</p><i class="rule"></i></div></div>`;
-        if (sl.pts) return `<div class="avo-slide"><div class="avo-info pts"><span class="lbl">মূল তথ্য</span><ol>${sl.pts.map((p, i) => `<li style="--i:${i}"><i>${bnDigits(i + 1)}</i><span>${esc(p)}</span></li>`).join("")}</ol></div></div>`;
+        if (sl.fact) return `<div class="avo-slide"><div class="avo-info fact"><span class="lbl">${desk} · ${oa("সংখ্যায়")}</span><div class="fig"><b class="num" data-to="${sl.fact.n}" data-dec="${sl.fact.dec ? 1 : 0}">${oaDigits(0)}</b><em>${esc(sl.fact.unit)}</em></div><p>${esc(sl.fact.line)}</p><i class="rule"></i></div></div>`;
+        if (sl.pts) return `<div class="avo-slide"><div class="avo-info pts"><span class="lbl">${oa("মূল তথ্য")}</span><ol>${sl.pts.map((p, i) => `<li style="--i:${i}"><i>${bnDigits(i + 1)}</i><span>${esc(p)}</span></li>`).join("")}</ol></div></div>`;
         const vid = imgsOf(x).find(i => i.video), bg = vid ? null : bgOf(x), look = vid ? "vid" : bg ? "img" : "plain";
-        return `<div class="avo-slide"><div class="avo-brk ${look}">${vid ? `<div class="brk-v">${mediaTag(vid)}</div><i class="tint"></i>` : bg ? `<div class="brk-p"><img class="bg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="in"><span class="brk-tag">${x.upd ? "নতুন তথ্য" : "এইমাত্র পাওয়া খবর"}</span><small data-no-tr>BREAKING NEWS</small><b>${esc(x.title)}</b></div></div></div>`;
+        return `<div class="avo-slide"><div class="avo-brk ${look}">${vid ? `<div class="brk-v">${mediaTag(vid)}</div><i class="tint"></i>` : bg ? `<div class="brk-p"><img class="bg" src="${esc(bg.src)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></div>` : ""}<i class="s1"></i><i class="s2"></i><div class="in"><span class="brk-tag">${x.upd ? oa("নতুন তথ্য") : oa("এইমাত্র পাওয়া খবর")}</span><small data-no-tr>BREAKING NEWS</small><b>${esc(x.title)}</b></div></div></div>`;
       };
-      // The key figure counts up in Bengali digits.
+      // The key figure counts up in the on-air language's digits.
       const countUp = box => box.querySelectorAll(".num[data-to]").forEach(n => { if (n.dataset.done) return; n.dataset.done = 1; const to = Number(n.dataset.to), dec = n.dataset.dec === "1", t0 = performance.now(), dur = 1300;
         const step = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3), v = to * e; n.textContent = bnDigits((dec ? v.toFixed(1) : Math.round(v)).toLocaleString("en-IN")); if (p < 1) requestAnimationFrame(step); };
         requestAnimationFrame(step); });
@@ -2180,8 +2182,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         <small class="avo-credit"></small>
         <div class="avo-steps ex-steps">${list.map((_, j) => `<i class="${j < k ? "done" : j === k ? "on" : ""}" style="--d:${lens[j]}s"></i>`).join("")}</div></div>`
         : `<div class="avo${channel === "v" ? " v" : ""}${x.bg ? ` bg-${x.bg}` : ""}" data-k="${k}"><div class="avo-pics"></div><i class="avo-shade"></i>
-        <div class="avo-kick"><i class="lt-pulse"></i><b>${calm(x) ? "খবর" : "এই মুহূর্তে"}</b><span>${esc(calm(x) ? "বিস্তারিত" : deskOf(x))}</span></div>
-        <div class="avo-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${calm(x) ? "বিস্তারিত" : "এই মুহূর্তে"}</small></span><span class="lt-text">${esc(x.title)}</span></div>
+        <div class="avo-kick"><i class="lt-pulse"></i><b>${calm(x) ? oa("খবর") : oa("এই মুহূর্তে")}</b><span>${esc(calm(x) ? oa("বিস্তারিত") : deskOf(x))}</span></div>
+        <div class="avo-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${calm(x) ? oa("বিস্তারিত") : oa("এই মুহূর্তে")}</small></span><span class="lt-text">${esc(x.title)}</span></div>
         <small class="avo-credit"></small>
         <div class="avo-steps">${list.map((_, j) => `<i class="${j < k ? "done" : j === k ? "on" : ""}" style="--d:${lens[j]}s"></i>`).join("")}</div></div>`;
       // The newsreader: the story's recordings one after the other, through the music's sound engine.
@@ -2208,7 +2210,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const lift = () => { if (w.isConnected) { w.classList.add("out"); setTimeout(() => w.remove(), 450); } };
         const hold = `<div class="byte-hold"><img src="${LOGO}" alt=""></div>`;
         setTimeout(() => { if (!el.isConnected || st.byteKey !== bkey) return;
-          el.innerHTML = `<div class="avo-byte${channel === "v" ? " v" : ""}${playing ? "" : " wait"}">${media}${hold}<div class="byte-super"><span class="bs-tag"><i class="lt-pulse"></i>বক্তব্য</span><span class="bs-who">${b.name ? `<b>${esc(b.name)}</b>` : ""}${b.title ? `<small>${esc(b.title)}</small>` : ""}</span></div>${bl.length > 1 ? `<span class="byte-n">${bnDigits(bi + 1)}/${bnDigits(bl.length)}</span>` : ""}<div class="avo-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${calm(x) ? "বিস্তারিত" : "এই মুহূর্তে"}</small></span><span class="lt-text">${esc(x.title)}</span></div></div>`;
+          el.innerHTML = `<div class="avo-byte${channel === "v" ? " v" : ""}${playing ? "" : " wait"}">${media}${hold}<div class="byte-super"><span class="bs-tag"><i class="lt-pulse"></i>${oa("বক্তব্য")}</span><span class="bs-who">${b.name ? `<b>${esc(b.name)}</b>` : ""}${b.title ? `<small>${esc(b.title)}</small>` : ""}</span></div>${bl.length > 1 ? `<span class="byte-n">${bnDigits(bi + 1)}/${bnDigits(bl.length)}</span>` : ""}<div class="avo-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${calm(x) ? oa("বিস্তারিত") : oa("এই মুহূর্তে")}</small></span><span class="lt-text">${esc(x.title)}</span></div></div>`;
           // An uploaded byte: the element loaded in advance (bytePre), put in place, started (muted where
           // sound is refused); shown only once its picture really moves, the frame over it until then.
           let fv = null;
@@ -2291,11 +2293,11 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const paint = () => { if (!el.isConnected || st.phoneKey !== pkey) return;
           el.innerHTML = `<div class="avo-phone${V}${p.transcript ? " has-tx" : ""}"><div class="ph-bg${pics.length > 1 ? " cyc" : ""}">${bg}</div><i class="ph-shade"></i>
             <div class="ph-card"><div class="ph-who"><div class="ph-face">${face}<i class="ph-ring"></i><i class="ph-ring r2"></i><i class="ph-ring r3"></i></div>
-              <div class="ph-id"><span class="ph-tag"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>ফোনে</span>${p.name ? `<b>${esc(p.name)}</b>` : ""}${p.place ? `<small>${esc(p.place)}</small>` : ""}</div>
-              <em class="ph-time">০০:০০</em></div>
+              <div class="ph-id"><span class="ph-tag"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>${oa("ফোনে")}</span>${p.name ? `<b>${esc(p.name)}</b>` : ""}${p.place ? `<small>${esc(p.place)}</small>` : ""}</div>
+              <em class="ph-time">${oaDigits("00:00")}</em></div>
               <div class="ph-wave">${Array.from({ length: 36 }, (_, i) => `<i style="--i:${i};--h:${(30 + ((i * 37) % 70))}%"></i>`).join("")}</div>
               ${p.transcript ? `<div class="ph-tx"></div>` : ""}</div>
-            <div class="avo-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${calm(x) ? "বিস্তারিত" : "এই মুহূর্তে"}</small></span><span class="lt-text">${esc(x.title)}</span></div></div>`;
+            <div class="avo-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${calm(x) ? oa("বিস্তারিত") : oa("এই মুহূর্তে")}</small></span><span class="lt-text">${esc(x.title)}</span></div></div>`;
           el.querySelector(".avo-phone").__lines = String(p.transcript || "").split(/\n+|(?<=[।!?])\s+/).map(v => v.trim()).filter(Boolean);
           tick();
           // The call itself, from where it should be by the clock, through the sound engine (an
@@ -2334,7 +2336,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const media = f.kind === "yt" ? `<iframe class="fv-yt" src="https://www.youtube.com/embed/${esc(f.id)}?autoplay=1&mute=${sound ? 0 : 1}&start=${Math.floor(off)}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&loop=1&playlist=${esc(f.id)}" allow="autoplay; encrypted-media" title=""></iframe>`
           : `<video class="fv-vid" src="${esc(f.url)}" autoplay playsinline ${sound ? "" : "muted"} ${f.sound ? "" : "loop"} preload="auto"></video>`;
         el.innerHTML = `<div class="avo-full${V}"><div class="fv-media">${media}</div><i class="fv-shade"></i>
-          <div class="fv-top"><span class="fv-tag"><i class="lt-pulse"></i>${calm(x) ? "খবর" : "এই মুহূর্তে"}</span><span class="fv-desk">${esc(deskOf(x))}</span></div>
+          <div class="fv-top"><span class="fv-tag"><i class="lt-pulse"></i>${calm(x) ? oa("খবর") : oa("এই মুহূর্তে")}</span><span class="fv-desk">${esc(deskOf(x))}</span></div>
           <h2 class="fv-title">${String(x.title || "").split(/\s+/).map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(" ")}</h2>
           <div class="fv-cap"></div>
           <div class="fv-prog"><i></i></div>
@@ -2382,7 +2384,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         if (e0 < AVO_INTRO && shownK < 0) {
           if (!el.querySelector(".nn")) {
             el.innerHTML = `<div class="nn${channel === "v" ? " v" : ""}"><i class="nn-bg"></i><i class="nn-bar a"></i><i class="nn-bar b"></i><i class="nn-bar c"></i><i class="nn-flash"></i>
-              <div class="nn-in"><img class="nn-logo" src="${LOGO}" alt=""><div class="nn-word" data-no-tr><b>NEWS</b><b class="now"><i></i>NOW</b></div><div class="nn-bn">এই মুহূর্তের খবর</div></div><i class="nn-line"></i></div>`;
+              <div class="nn-in"><img class="nn-logo" src="${LOGO}" alt=""><div class="nn-word" data-no-tr><b>NEWS</b><b class="now"><i></i>NOW</b></div><div class="nn-bn">${oa("এই মুহূর্তের খবর")}</div></div><i class="nn-line"></i></div>`;
             if (!st.muted && st.audio && loud) { stingerSound(st.audio); setTimeout(() => { if (el.isConnected && !st.muted) whoosh(st.audio); }, 2900); }
           }
           return;
@@ -2423,9 +2425,9 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
           // progress stay on screen; the strip's headline changes, and its picture comes in under the
           // stinger with a whoosh.
           box0.dataset.k = k;
-          const kick = box0.querySelector(".avo-kick span"); if (kick) kick.textContent = calm(x) ? "বিস্তারিত" : deskOf(x);
-          const kb = box0.querySelector(".avo-kick b"); if (kb) kb.textContent = calm(x) ? "খবর" : "এই মুহূর্তে";
-          const ls = box0.querySelector(".avo-l3 .lt-tag small"); if (ls) ls.textContent = calm(x) ? "বিস্তারিত" : "এই মুহূর্তে";
+          const kick = box0.querySelector(".avo-kick span"); if (kick) kick.textContent = calm(x) ? oa("বিস্তারিত") : deskOf(x);
+          const kb = box0.querySelector(".avo-kick b"); if (kb) kb.textContent = calm(x) ? oa("খবর") : oa("এই মুহূর্তে");
+          const ls = box0.querySelector(".avo-l3 .lt-tag small"); if (ls) ls.textContent = calm(x) ? oa("বিস্তারিত") : oa("এই মুহূর্তে");
           const lt = box0.querySelector(".avo-l3 .lt-text, .ex-cap .lt-text"); if (lt) { lt.textContent = x.title; lt.classList.remove("swap"); void lt.offsetWidth; lt.classList.add("swap"); }
           box0.querySelectorAll(".avo-steps i").forEach((n, j) => { n.className = j < k ? "done" : j === k ? "on" : ""; });
           if (!st.muted) whoosh(st.audio);
@@ -2468,9 +2470,9 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       if (output && !g.stories && list.length) progRecord("bulletin", "", bslot, list, short);
       const at = new Date(sc.playAt || sc.startAt || now()), when = slotWords(new Date(bslot)), day = bnDate(at);
       const opening = () => `<div class="nb${channel === "v" ? " v" : ""}">${newsDeco()}<i class="nb-ray"></i><i class="nb-ray r2"></i><i class="nb-ring"></i><i class="nb-ring b"></i>
-        <div class="nb-logo"><img src="${LOGO}" alt="${BRAND_BN.short}"></div>
+        <div class="nb-logo"><img src="${LOGO}" alt="${OA_BRAND.short}"></div>
         <div class="nb-word" data-no-tr><b class="w1">NEWS</b><b class="w2">BULLETIN</b></div><i class="nb-line"></i>
-        <div class="nb-bn">${short ? "খবর সংক্ষেপে" : "সংবাদ বুলেটিন"} · ${esc(when)}</div><div class="nb-when"><span>${esc(day)}</span></div></div>`;
+        <div class="nb-bn">${short ? oa("খবর সংক্ষেপে") : oa("সংবাদ বুলেটিন")} · ${esc(when)}</div><div class="nb-when"><span>${esc(day)}</span></div></div>`;
       // A story with a photo (free-licence, from Wikimedia Commons) shows it wiping in beside the
       // text, slowly zooming, with its credit in small type.
       const story = (x, k) => `<div class="bs${channel === "v" ? " v" : ""}${x.image ? " has-img" : ""}"><i class="bs-bg"></i>${newsDeco()}<i class="bs-glow"></i>${x.image ? `<div class="bs-img" style="--d:${plan[k]?.d || per}s"><img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer"></div>${x.credit ? `<small class="bs-credit">${esc(x.credit)}</small>` : ""}` : ""}
@@ -2520,14 +2522,14 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const clockBn = `${slotWords(d0).split(" ")[0]} ${bnDigits(h12)}`;
       const word = "HEADLINES".split("").map((c, i) => `<b style="--i:${i}">${c}</b>`).join("");
       const opening = () => `<div class="hx-open${V}"><i class="hx-o-bg"></i>${newsDeco()}<i class="hx-streak s1"></i><i class="hx-streak s2"></i><i class="hx-streak s3"></i><i class="hx-o-ring"></i>
-        <div class="hx-o-in"><img class="hx-o-logo" src="${LOGO}" alt="${BRAND_BN.short}"><div class="hx-o-word" data-no-tr>${word}</div><i class="hx-o-line"></i>
-        <div class="hx-o-bn">এক নজরে শিরোনাম</div><div class="hx-o-when"><span data-no-tr>${esc(en)} ${tzLabel()}</span><em>${esc(clockBn)}</em></div></div><i class="hx-flash"></i></div>`;
+        <div class="hx-o-in"><img class="hx-o-logo" src="${LOGO}" alt="${OA_BRAND.short}"><div class="hx-o-word" data-no-tr>${word}</div><i class="hx-o-line"></i>
+        <div class="hx-o-bn">${oa("এক নজরে শিরোনাম")}</div><div class="hx-o-when"><span data-no-tr>${esc(en)} ${tzLabel()}</span><em>${esc(clockBn)}</em></div></div><i class="hx-flash"></i></div>`;
       const media = x => x.video ? `<video class="hx-vid" src="${esc(x.video)}" muted autoplay playsinline loop preload="auto"></video>` : x.image ? `<img class="hx-pic" src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">` : "";
       const story = (x, k) => `<div class="hx${V}${x.image || x.video ? " has-m" : ""}" style="--d:${plan[k].d}s">
         <i class="hx-bg"></i>${x.image || x.video ? `<div class="hx-m">${media(x)}</div>` : newsDeco()}<i class="hx-shade"></i><i class="hx-sweep"></i>
         <b class="hx-big" data-no-tr>${bnDigits(String(k + 1).padStart(2, "0"))}</b>
-        <div class="hx-bug"><b data-no-tr>HEADLINES</b><span>শিরোনাম</span><em data-no-tr>${esc(en)}</em></div>
-        <div class="hx-main"><div class="hx-tag"><em>${bnDigits(k + 1)}<small>/${bnDigits(list.length)}</small></em>${x.brk ? `<b class="hx-brk">এইমাত্র</b>` : ""}<span>${esc(deskOf(x))}</span></div>
+        <div class="hx-bug"><b data-no-tr>HEADLINES</b><span>${oa("শিরোনাম")}</span><em data-no-tr>${esc(en)}</em></div>
+        <div class="hx-main"><div class="hx-tag"><em>${bnDigits(k + 1)}<small>/${bnDigits(list.length)}</small></em>${x.brk ? `<b class="hx-brk">${oa("এইমাত্র")}</b>` : ""}<span>${esc(deskOf(x))}</span></div>
           <h2>${String(x.text || "").split(/\s+/).map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(" ")}</h2></div>
         <div class="hx-strip"><img src="${LOGO}" alt=""><div class="hx-steps">${list.map((_, j) => `<i class="${j < k ? "done" : j === k ? "on" : ""}"><b>${bnDigits(j + 1)}</b></i>`).join("")}</div></div></div>`;
       let shown = -9;
@@ -2549,9 +2551,9 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       draw(); const ti = setInterval(() => el.isConnected ? draw() : clearInterval(ti), 200);
     } else if (g.kind === "headlines") {
       const items = g.lines?.length ? g.lines : (st.tv?.headlines || []).slice(0, 5).map(h => h.text);
-      el.innerHTML = wrapV(setHTML("শিরোনাম", g.title || "সর্বশেষ", items, sc.dur || 10), g.title || "শিরোনাম");
+      el.innerHTML = wrapV(setHTML(oa("শিরোনাম"), g.title || oa("সর্বশেষ"), items, sc.dur || 10), g.title || oa("শিরোনাম"));
     } else if (g.kind === "breaking") {
-      el.innerHTML = channel === "h" ? `<div class="tv-breaking static"><div class="br-slash"></div><div class="br-in"><span class="br-tag">এইমাত্র পাওয়া খবর</span><b>${esc(g.text)}</b><img src="${LOGO}" alt=""></div><div class="br-bar"></div></div>` : vJacket(`<div class="br-v"><span class="br-tag">এইমাত্র পাওয়া খবর</span><b>${esc(g.text)}</b></div>`, "এইমাত্র পাওয়া খবর");
+      el.innerHTML = channel === "h" ? `<div class="tv-breaking static"><div class="br-slash"></div><div class="br-in"><span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span><b>${esc(g.text)}</b><img src="${LOGO}" alt=""></div><div class="br-bar"></div></div>` : vJacket(`<div class="br-v"><span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span><b>${esc(g.text)}</b></div>`, oa("এইমাত্র পাওয়া খবর"));
       if (g.music && !st.muted) breakingSting(st.audio, Math.min(8, sc.dur || 8));
     } else if (g.kind === "explainer") {   // a long-form explainer (src/xpl.js): its own canvas, voice, bytes and music
       el.innerHTML = `<div class="xpl-host" style="position:absolute;inset:0;background:#000"></div>`;
@@ -2564,7 +2566,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const stop = setInterval(() => { if (!el.isConnected) { clearInterval(stop); p.destroy(); } }, 500);
       })();
     } else if (g.kind === "slate") {
-      el.innerHTML = g.image ? `<div class="tv-promo"><img src="${esc(g.image)}" alt=""></div>` : wrapV(`<div class="nu-title${channel === "v" ? " v" : ""}"><img src="${LOGO}" alt=""><b>${esc(g.text || `${BRAND_BN.short}`)}</b></div>`, g.text || "");
+      el.innerHTML = g.image ? `<div class="tv-promo"><img src="${esc(g.image)}" alt=""></div>` : wrapV(`<div class="nu-title${channel === "v" ? " v" : ""}"><img src="${LOGO}" alt=""><b>${esc(g.text || `${OA_BRAND.short}`)}</b></div>`, g.text || "");
     } else if (g.kind === "promo") {
       el.innerHTML = `<div class="tv-promo"><img src="${esc(g.image)}" alt=""></div>`;
     } else if (g.kind === "ads") {   // an ad break: each card for its seconds
@@ -2575,18 +2577,18 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       el.className = "tvp-lband";
       const lines = g.lines?.length ? g.lines : (st.tv?.headlines || []).slice(0, 5).map(h => h.text);
       el.innerHTML = channel === "h"
-        ? `<div class="lb-side"><span class="lb-kicker">শিরোনাম</span>${lines.map(t => `<p>${esc(t)}</p>`).join("")}</div><div class="lb-bottom"><b>${esc(g.text || lines[0] || "")}</b><div class="tv-adslot"></div></div>`
+        ? `<div class="lb-side"><span class="lb-kicker">${oa("শিরোনাম")}</span>${lines.map(t => `<p>${esc(t)}</p>`).join("")}</div><div class="lb-bottom"><b>${esc(g.text || lines[0] || "")}</b><div class="tv-adslot"></div></div>`
         : `<div class="lbv-bottom"><b>${esc(g.text || lines[0] || "")}</b>${lines.slice(0, 3).map(t => `<p>${esc(t)}</p>`).join("")}</div>`;
     } else if (g.kind === "results") el.innerHTML = resultsHTML(g.id, true);
-    else if (g.kind === "poll") el.innerHTML = g.res === undefined ? pollHTML(g.id, true) : `<div class="poll-auto${channel === "v" ? " v" : ""}"><i class="sx-bg"></i><div class="poll-head">${g.res ? "জনমতের ফলাফল" : `জনমত · ${BRAND_BN.short} অ্যাপে ভোট দিন`}</div>${pollHTML(g.id, true)}</div>`;
+    else if (g.kind === "poll") el.innerHTML = g.res === undefined ? pollHTML(g.id, true) : `<div class="poll-auto${channel === "v" ? " v" : ""}"><i class="sx-bg"></i><div class="poll-head">${g.res ? oa("জনমতের ফলাফল") : `${oa("জনমত")} · ${OA_BRAND.short} ${oa("অ্যাপে ভোট দিন")}`}</div>${pollHTML(g.id, true)}</div>`;
     return el;
   }
   function resultsHTML(id, full) {
     const b = (st.tv?.boards || []).find(x => x.id === id); if (!b) return "";
-    if (b.blackout) return full ? `<div class="res-full"><div class="res-head"><b>${esc(b.title)}</b></div><p class="res-block">ফল প্রকাশের সময় হয়নি। নির্বাচন কমিশনের নির্দেশ অনুযায়ী এখন কোনও ফল বা বুথফেরত সমীক্ষা দেখানো যাবে না।</p></div>` : "";
+    if (b.blackout) return full ? `<div class="res-full"><div class="res-head"><b>${esc(b.title)}</b></div><p class="res-block">${oa("ফল প্রকাশের সময় হয়নি। নির্বাচন কমিশনের নির্দেশ অনুযায়ী এখন কোনও ফল বা বুথফেরত সমীক্ষা দেখানো যাবে না।")}</p></div>` : "";
     const max = Math.max(1, ...b.rows.map(r => (r.won || 0) + (r.leading || 0)));
     const rows = b.rows.map(r => `<li style="--c:${esc(r.colour || SHADES.primary)}"><b>${esc(r.party)}</b><span class="res-bar"><i style="width:${100 * ((r.won || 0) + (r.leading || 0)) / max}%"></i></span><em>${bnDigits(r.won || 0)}${b.kind === "seats" ? ` <small>+${bnDigits(r.leading || 0)}</small>` : ""}</em></li>`).join("");
-    return `<div class="${full ? "res-full" : "res-bar-ovl"}"><div class="res-head"><b>${esc(b.title)}</b><small>${b.kind === "seats" ? `জয়ী + এগিয়ে · মোট আসন ${bnDigits(b.total)}` : "প্রাপ্ত ভোট"}</small></div><ol>${rows}</ol><p class="res-src">সূত্র: ${esc(b.source || "নির্বাচন কমিশন")} · শুধু সরকারি তথ্য</p></div>`;
+    return `<div class="${full ? "res-full" : "res-bar-ovl"}"><div class="res-head"><b>${esc(b.title)}</b><small>${b.kind === "seats" ? `${oa("জয়ী + এগিয়ে")} · ${oa("মোট আসন")} ${bnDigits(b.total)}` : oa("প্রাপ্ত ভোট")}</small></div><ol>${rows}</ol><p class="res-src">${oa("সূত্র")}: ${esc(b.source || oa("নির্বাচন কমিশন"))} · ${oa("শুধু সরকারি তথ্য")}</p></div>`;
   }
   // The poll on the band: the one the desk has put on air, else the newest open poll.
   function bandPoll() {
@@ -2600,18 +2602,18 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     const total = p.counts.reduce((a, b) => a + b, 0), pc = i => total ? Math.round(100 * p.counts[i] / total) : 0, top = Math.max(...p.options.map((_, i) => pc(i)));
     return `<div class="pb-wrap"><div class="pb-top"></div>
       <div class="pb-band"><i class="pb-edge"></i>
-        <span class="pb-tag"><i></i>জনমত</span>
+        <span class="pb-tag"><i></i>${oa("জনমত")}</span>
         <b class="pb-q${p.question.length > 90 ? " long" : p.question.length > 55 ? " mid" : ""}">${esc(p.question)}</b>
         <ol class="pb-opts">${p.options.slice(0, 5).map((o, i) => `<li class="${total && pc(i) === top ? "lead" : ""}" style="--i:${i};--p:${pc(i)}%"><i class="pb-fill"></i><span>${esc(o)}</span><em>${bnDigits(pc(i))}%</em></li>`).join("")}</ol>
-        <small class="pb-total">মোট ${bnDigits(total)} ভোট · এটি বৈজ্ঞানিক সমীক্ষা নয়</small>
+        <small class="pb-total">${oa("মোট")} ${bnDigits(total)} ${oa("ভোট")} · ${oa("এটি বৈজ্ঞানিক সমীক্ষা নয়")}</small>
         <div class="pb-logo"><img src="${LOGO}" alt=""><i></i></div>
         <i class="pb-timer"></i></div>
-      <div class="pb-cta"><b>আপনার মত জানান</b><span>${BRAND_BN.short} অ্যাপে ভোট দিন · ${SITE_HOST}</span></div></div>`;
+      <div class="pb-cta"><b>${oa("আপনার মত জানান")}</b><span>${OA_BRAND.short} ${oa("অ্যাপে ভোট দিন")} · ${SITE_HOST}</span></div></div>`;
   }
   function pollHTML(id, full) {
     const p = (st.tv?.polls || []).find(x => x.id === id); if (!p) return "";
     const total = p.counts.reduce((a, b) => a + b, 0) || 1;
-    return `<div class="${full ? "poll-full" : "poll-bar"}"><div class="poll-q"><span>জনমত</span><b>${esc(p.question)}</b></div><div class="poll-opts">${p.options.map((o, i) => `<span><b>${esc(o)}</b><i style="width:${Math.round(100 * p.counts[i] / total)}%"></i><em>${bnDigits(Math.round(100 * p.counts[i] / total))}%</em></span>`).join("")}</div><small class="poll-note">অ্যাপে ভোট দিন · এটি বৈজ্ঞানিক সমীক্ষা নয় · মোট ${bnDigits(p.counts.reduce((a, b) => a + b, 0))} ভোট</small></div>`;
+    return `<div class="${full ? "poll-full" : "poll-bar"}"><div class="poll-q"><span>${oa("জনমত")}</span><b>${esc(p.question)}</b></div><div class="poll-opts">${p.options.map((o, i) => `<span><b>${esc(o)}</b><i style="width:${Math.round(100 * p.counts[i] / total)}%"></i><em>${bnDigits(Math.round(100 * p.counts[i] / total))}%</em></span>`).join("")}</div><small class="poll-note">${oa("অ্যাপে ভোট দিন")} · ${oa("এটি বৈজ্ঞানিক সমীক্ষা নয়")} · ${oa("মোট")} ${bnDigits(p.counts.reduce((a, b) => a + b, 0))} ${oa("ভোট")}</small></div>`;
   }
   // Writes a layer only when its content changed, so its animations are not restarted.
   const put = (sel, html) => { const el = $(sel); if (el && el.__html !== html) { el.innerHTML = html; el.__html = html; } };
@@ -2621,7 +2623,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // English and Bengali take turns in the time and date: a flip every five seconds. The bar is
   // redrawn when the minute changes, which starts the ten-second cycle afresh on the minute.
   const enTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const bnDayDate = () => new Date().toLocaleDateString("bn-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
+  const bnDayDate = () => oaDate(Date.now());
   // The bulletin's bottom strap, shared by the weather and market updates so they read as the
   // same channel: the red label, the gold progress bars (one per screen) and the logo.
   // The newsreader's readings, decoded once for the sound engine (and kept for the bulletin).
@@ -2650,16 +2652,17 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // gold Bengali) with the time the figures were updated, and the big opening/closing card.
   const updWords = at => { if (!at) return null; const d = new Date(at), o = { timeZone: TZ };
     const t = d.toLocaleTimeString("en-GB", { ...o, hour: "2-digit", minute: "2-digit" }), en = d.toLocaleDateString("en-GB", { ...o, day: "numeric", month: "short" });
-    let bn = ""; try { bn = bnDigits(d.toLocaleDateString("bn-IN", { ...o, day: "numeric", month: "long" })); } catch { bn = bnDigits(en); }
-    return [`UPDATED ${t} ${tzLabel()} · ${en.toUpperCase()}`, `আপডেট ${bnDigits(t)} · ${bn}`]; };
+    let bn = ""; try { bn = oaDigits(d.toLocaleDateString(OA_LOCALE, { ...o, day: "numeric", month: "long" })); } catch { bn = bnDigits(en); }
+    return [`UPDATED ${t} ${tzLabel()} · ${en.toUpperCase()}`, `${oa("আপডেট")} ${bnDigits(t)} · ${bn}`]; };
   const segHead = (en, bn, at, state) => { const u = updWords(at);
     return `<div class="sg-head"><div class="sg-title"><b data-no-tr>${esc(en.toUpperCase())}</b><span>${esc(bn)}</span></div>${u || state ? `<div class="sg-upd">${state ? `<em>${flip(state[0], state[1], "ss")}</em>` : ""}${u ? `<span><i></i>${flip(u[0], u[1], "su")}</span>` : ""}</div>` : ""}</div>`; };
   const segOpen = (word, bn, sub, art = "") => `<div class="sg-open">${art}<div class="sg-open-in"><div class="sg-logo"><img src="${LOGO}" alt=""></div><b class="w1" data-no-tr>${word}</b><b class="w2" data-no-tr>UPDATE</b><i class="sg-line"></i><span class="sg-bn">${bn}</span><small>${sub}</small></div></div>`;
   const segStrap = (en, bn, screens, k) => `<div class="bs-strap seg-strap"><b data-no-tr>${en}</b><span>${bn}</span><div class="bs-steps">${screens.slice(1, -1).map((x, j) => `<i class="${j < k - 1 ? "done" : j === k - 1 ? "on" : ""}" style="--d:${x.d}s"></i>`).join("")}</div><img src="${LOGO}" alt=""></div>`;
-  const flip = (a, b, cls) => `<span class="dt-flip ${cls}"><span class="ff a">${a}</span><span class="ff b">${b}</span></span>`;
+  // English and the on-air language take turns; an English channel shows the English alone.
+  const flip = (a, b, cls) => OA === "en" ? `<span class="dt-flip one ${cls || ""}"><span class="ff a">${a}</span></span>` : `<span class="dt-flip ${cls}"><span class="ff a">${a}</span><span class="ff b">${b}</span></span>`;
   // One block at the top left: LIVE and the time on top; under it, a slim row of the date
   // (flipping between English and Bengali) and the Bengali calendar date, the same width.
-  const dtBar = (L, s) => (L.live || L.clock) ? `<div class="tv-dt"><div class="dt-top">${L.live ? `<span class="dt-live"><i></i>LIVE</span>` : ""}${L.clock ? `<b class="dt-time">${flip(`${enTime()}<small>${tzLabel()}</small>`, `${ist()}`, "t")}</b>` : ""}</div>${L.clock ? `<div class="dt-sub"><span class="dt-date">${flip(esc(enDate()), esc(bnDayDate()), "d")}</span>${s.bangabda ? `<span class="dt-bn">${esc(s.bangabda)}</span>` : ""}</div>` : ""}${L.weather !== false && (s.weatherPlaces || []).length ? `<div class="tv-wxslot"></div>` : ""}</div>` : "";
+  const dtBar = (L, s) => (L.live || L.clock) ? `<div class="tv-dt"><div class="dt-top">${L.live ? `<span class="dt-live"><i></i>LIVE</span>` : ""}${L.clock ? `<b class="dt-time">${flip(`${enTime()}<small>${tzLabel()}</small>`, `${ist()}`, "t")}</b>` : ""}</div>${L.clock ? `<div class="dt-sub"><span class="dt-date">${flip(esc(enDate()), esc(bnDayDate()), "d")}</span>${OA === "bn" && s.bangabda ? `<span class="dt-bn">${esc(s.bangabda)}</span>` : ""}</div>` : ""}${L.weather !== false && (s.weatherPlaces || []).length ? `<div class="tv-wxslot"></div>` : ""}</div>` : "";
   // Every ad box on screen (corner, L-band, headlines, vertical band) is filled here on its own,
   // so a change of ad never redraws the other graphics; a new face turns in.
   // The weather row under the clock: two places at a time, the next two every eight seconds,
@@ -2670,7 +2673,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     // (the site's own city, the first place, always, beside each of the others in turn)
     const kol = P[0], rest = P.filter(p => p !== kol), k = Math.floor(Date.now() / 8000) % Math.max(1, rest.length);
     const pair = kol ? [kol, rest[k]].filter(Boolean) : P.slice((k % Math.ceil(P.length / 2)) * 2, (k % Math.ceil(P.length / 2)) * 2 + 2);
-    const html = pair.map(p => `<span class="wx-mini k-${p.kind}"><i class="wx-ico k-${p.kind}"></i><span class="wm-n">${flip(esc(p.en), esc(p.bn), "wm")}</span><b>${flip(`${p.temp}°C`, `${bnDigits(p.temp)}°সে`, "wm")}</b></span>`).join("");
+    const html = pair.map(p => `<span class="wx-mini k-${p.kind}"><i class="wx-ico k-${p.kind}"></i><span class="wm-n">${flip(esc(p.en), esc(oaName(p)), "wm")}</span><b>${flip(`${p.temp}°C`, `${bnDigits(p.temp)}${OA_C}`, "wm")}</b></span>`).join("");
     if (slot.__html === html) return;
     slot.innerHTML = `<div class="wx-pair">${html}</div>`; slot.__html = html;
   }
@@ -2706,8 +2709,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // stories when they are due after this video (its last twenty-five seconds).
   // What the promo lower third can show: the programmes the desk set (src/tvchannel.js programs)
   // and the segments that have material now, each with its next time on air in the coming day.
-  const SEG_TEASE = { home10: "শহর ও রাজ্যের দশ খবর", world: "দুনিয়ার বড় খবর এক মিনিটে", near: "পড়শি দেশের খবর", sports: "মাঠের সব খবর", numbers: "আজকের খবর, সংখ্যায়", onthisday: "ইতিহাসের পাতা থেকে",
-    city: "আবহাওয়া, যাতায়াত, শহরের খবর", soth: "এই ঘণ্টার সবচেয়ে বড় খবর, বিস্তারিত", entertainment: "পর্দা, মঞ্চ আর তারকাদের খবর", lifestyle: "স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো" };
+  const SEG_TEASE = { home10: oa("শহর ও রাজ্যের দশ খবর"), world: oa("দুনিয়ার বড় খবর এক মিনিটে"), near: oa("পড়শি দেশের খবর"), sports: oa("মাঠের সব খবর"), numbers: oa("আজকের খবর, সংখ্যায়"), onthisday: oa("ইতিহাসের পাতা থেকে"),
+    city: oa("আবহাওয়া, যাতায়াত, শহরের খবর"), soth: oa("এই ঘণ্টার সবচেয়ে বড় খবর, বিস্তারিত"), entertainment: oa("পর্দা, মঞ্চ আর তারকাদের খবর"), lifestyle: oa("স্বাস্থ্য, খাওয়াদাওয়া, বেড়ানো") };
   function nextSegTimes(t) {
     const out = new Map(), start = Math.floor(t / 1800e3) * 1800e3;
     for (let h = start; h < t + 24 * 3600e3; h += 1800e3) {
@@ -2726,11 +2729,11 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const at = Date.parse(`${p.date}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00+05:30`);
         if (!(at > t - 30 * 60e3) || at - t > 14 * 864e5) continue;
         out.push({ title: p.title, tag: p.tag, when: bnDayDate(at), time: bnTimeHM(hh, mm), image: p.image || "", icon: "news" });
-      } else out.push({ title: p.title, tag: p.tag, when: p.kind === "weekly" ? `প্রতি ${BN_DAYS[p.day ?? 6]}` : "প্রতিদিন", time: bnTimeHM(hh, mm), image: p.image || "", icon: "news" });
+      } else out.push({ title: p.title, tag: p.tag, when: p.kind === "weekly" ? `${oa("প্রতি")} ${BN_DAYS[p.day ?? 6]}` : oa("প্রতিদিন"), time: bnTimeHM(hh, mm), image: p.image || "", icon: "news" });
     }
     const segs = [];
     const ICON = { sports: "sport", world: "globe", near: "globe", entertainment: "film", lifestyle: "leaf", numbers: "chart", onthisday: "book", home10: "politics", city: "weather", soth: "news" };
-    for (const [name, at] of nextSegTimes(t)) if (segBuild(name)) segs.push({ title: NAMES[name] || name, tag: SEG_TEASE[name] || "", when: "প্রতিদিন", time: bnTime(at), icon: ICON[name] || "news" });
+    for (const [name, at] of nextSegTimes(t)) if (segBuild(name)) segs.push({ title: NAMES[name] || name, tag: SEG_TEASE[name] || "", when: oa("প্রতিদিন"), time: bnTime(at), icon: ICON[name] || "news" });
     // The desk's programmes take every other turn.
     const mixed = []; for (let i = 0; i < Math.max(out.length, segs.length); i++) { if (out[i]) mixed.push(out[i]); if (segs[i]) mixed.push(segs[i]); }
     return mixed;
@@ -2760,12 +2763,12 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     if (onVideo && (st.tv?.bulletin || []).length) {
       const toQ = toBulletin(t) / 1000;
       const left = (q.start + ((q.item.dur || 0) - (q.item.in || 0)) * 1000 - t) / 1000;
-      if (toQ <= 300 && toQ > 60) cdText = `${st.cueHeads ? "শিরোনাম" : "পরের বুলেটিন"} ${bnDigits(Math.ceil(toQ / 60))} মিনিটে`;
-      if (toQ <= 60) tease = { k: "আসছে", b: st.cueHeads ? "এক নজরে শিরোনাম" : "খবরের বুলেটিন" };
+      if (toQ <= 300 && toQ > 60) { const n = Math.ceil(toQ / 60); cdText = `${st.cueHeads ? oa("শিরোনাম") : oa("পরের বুলেটিন")} ${oa3(`${bnDigits(n)} মিনিটে`, `in ${n} minute${n === 1 ? "" : "s"}`, `${n} मिनट में`)}`; }
+      if (toQ <= 60) tease = { k: oa("আসছে"), b: st.cueHeads ? oa("এক নজরে শিরোনাম") : oa("খবরের বুলেটিন") };
       else {
         const sp = segPeek(t, q), NAMES = st.tv?.segNames || {};
-        if (sp && (t >= sp.at || sp.at - t <= 90e3)) tease = { k: "একটু পরেই", b: NAMES[sp.name] || "" };
-        else if (left > 0 && left <= 25 && (q.sinceAvo ?? 0) + 1 > avoEvery() - 1 && avoBlock().length) tease = { k: "এরপর", b: "এই মুহূর্তের বড় খবর" };
+        if (sp && (t >= sp.at || sp.at - t <= 90e3)) tease = { k: oa("একটু পরেই"), b: NAMES[sp.name] || "" };
+        else if (left > 0 && left <= 25 && (q.sinceAvo ?? 0) + 1 > avoEvery() - 1 && avoBlock().length) tease = { k: oa("এরপর"), b: oa("এই মুহূর্তের বড় খবর") };
       }
     }
     // The poll band (the TV channel only, never on Shorts): the poll the On-air desk has put on air,
@@ -2790,7 +2793,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const cms = st.tv?.comments || [], showCm = onVideo && cms.length && (q.n % 2 === 0);
       const into = q ? (t - q.start) / 1000 : 0;
       let html = "";
-      if (showCm && into >= 15 && into < 47) { const c = cms[Math.floor(into / 8 + q.n) % cms.length]; html = `<div class="cm-one"><span>দর্শকের কথা</span><p><b>${esc(c.author)}</b>${esc(c.text)}</p><small>${c.platform === "youtube" ? "ইউটিউব" : c.platform === "facebook" ? "ফেসবুক" : `${BRAND_BN.short} অ্যাপ`}</small></div>`; }
+      if (showCm && into >= 15 && into < 47) { const c = cms[Math.floor(into / 8 + q.n) % cms.length]; html = `<div class="cm-one"><span>${oa("দর্শকের কথা")}</span><p><b>${esc(c.author)}</b>${esc(c.text)}</p><small>${c.platform === "youtube" ? oa("ইউটিউব") : c.platform === "facebook" ? oa("ফেসবুক") : `${OA_BRAND.short} ${oa("অ্যাপ")}`}</small></div>`; }
       if (pb.dataset.h !== html) { pb.dataset.h = html; pb.hidden = !html; pb.innerHTML = html; }
     }
     if (cd.dataset.t !== cdText) { cd.dataset.t = cdText; cd.hidden = !cdText; cd.innerHTML = cdText ? `<i class="lt-pulse"></i>${esc(cdText)}` : ""; }
@@ -2856,7 +2859,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     // The explainer AVO keeps the tickers running under it (the headlines and, on the TV channel, the markets).
     if (exOn) {
       const tk = [...(c.ticker || []), ...(L.weather && s.weather ? [s.weather] : []), ...(s.ticker || [])];
-      const bar = L.ticker ? (channel === "h" ? `<div class="tv-ticker"><span class="tk-label">শিরোনাম</span><div class="tk-track">${tickerHTML(tk)}</div></div>` : `<div class="tv-ticker v"><span class="tk-label">খবর</span><div class="tk-track">${tickerHTML(tk)}</div></div>`) : "";
+      const bar = L.ticker ? (channel === "h" ? `<div class="tv-ticker"><span class="tk-label">${oa("শিরোনাম")}</span><div class="tk-track">${tickerHTML(tk)}</div></div>` : `<div class="tv-ticker v"><span class="tk-label">${oa("খবর")}</span><div class="tk-track">${tickerHTML(tk)}</div></div>`) : "";
       put(".tvp-gfx", (channel === "h" ? dtBar(L, s) : `<div class="tv-liveclock">${L.live ? `<span class="tv-live"><i></i>LIVE</span>` : ""}${L.clock ? `<span class="tv-clock">${ist()}</span>` : ""}</div>`) + bar); put(".tvp-ovl", ""); return;
     }
     // Full-screen graphics (the bulletin, promos): LIVE and the clock stay on screen.
@@ -2869,21 +2872,21 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     if (channel === "h") {
       gfx = `
         ${dtBar(L, s)}
-        ${!lband && L.lower && (strap || (isVideo && (s.lowerThird || airLabel(sc)))) ? `<div class="tv-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>এই মুহূর্তে</small></span><span class="lt-text">${strap ? `${esc(strap.name)}${strap.title ? `<small>${esc(strap.title)}</small>` : ""}` : esc(s.lowerThird || airLabel(sc))}</span></div>` : ""}
+        ${!lband && L.lower && (strap || (isVideo && (s.lowerThird || airLabel(sc)))) ? `<div class="tv-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${oa("এই মুহূর্তে")}</small></span><span class="lt-text">${strap ? `${esc(strap.name)}${strap.title ? `<small>${esc(strap.title)}</small>` : ""}` : esc(s.lowerThird || airLabel(sc))}</span></div>` : ""}
         ${!lband && L.ad && isVideo ? `<div class="tv-adslot"></div>` : ""}
-        ${L.ticker ? `<div class="tv-ticker"><span class="tk-label">শিরোনাম</span><div class="tk-track">${tickerHTML(ticker)}</div></div>` : ""}`;
+        ${L.ticker ? `<div class="tv-ticker"><span class="tk-label">${oa("শিরোনাম")}</span><div class="tk-track">${tickerHTML(ticker)}</div></div>` : ""}`;
     } else {
       const flash = s.band || (s.headlines || [])[st.flash % Math.max(1, (s.headlines || []).length)]?.text || "";
       gfx = `
-        ${isVideo && L.lower && !sp ? `<div class="v-flash"><i class="vf-wipe"></i><span>${strap ? `${BRAND_BN.short}` : s.band ? `${BRAND_BN.short}` : "শিরোনাম"}</span><b>${esc(strap ? `${strap.name}${strap.title ? ` · ${strap.title}` : ""}` : flash)}</b></div>` : ""}
+        ${isVideo && L.lower && !sp ? `<div class="v-flash"><i class="vf-wipe"></i><span>${strap ? `${OA_BRAND.short}` : s.band ? `${OA_BRAND.short}` : oa("শিরোনাম")}</span><b>${esc(strap ? `${strap.name}${strap.title ? ` · ${strap.title}` : ""}` : flash)}</b></div>` : ""}
         ${L.live ? `<div class="tv-live v"><i></i>LIVE</div>` : ""}${L.clock ? `<div class="tv-clock v">${ist()}</div>` : ""}
-        ${L.ticker ? `<div class="tv-ticker v"><span class="tk-label">খবর</span><div class="tk-track">${tickerHTML(ticker)}</div></div>` : ""}`;
+        ${L.ticker ? `<div class="tv-ticker v"><span class="tk-label">${oa("খবর")}</span><div class="tk-track">${tickerHTML(ticker)}</div></div>` : ""}`;
     }
     // The automatic L-band on the horizontal channel: while a video plays, every 40 seconds the
     // picture moves up and right for 7 seconds and the headlines fill the L around it.
     // Overlays: poll bar, results bar, curated comments.
     const o = c.overlay || {};
-    ovl = `<div class="ovl-right">${o.results ? resultsHTML(o.results, false) : ""}${o.comments?.length ? `<div class="cm-box">${o.comments.slice(0, 3).map(x => `<p><b>${esc(x.author)}</b><span>${esc(x.text)}</span><small>${x.platform === "youtube" ? "ইউটিউব" : x.platform === "facebook" ? "ফেসবুক" : `${BRAND_BN.short} অ্যাপ`}</small></p>`).join("")}</div>` : ""}</div>`;
+    ovl = `<div class="ovl-right">${o.results ? resultsHTML(o.results, false) : ""}${o.comments?.length ? `<div class="cm-box">${o.comments.slice(0, 3).map(x => `<p><b>${esc(x.author)}</b><span>${esc(x.text)}</span><small>${x.platform === "youtube" ? oa("ইউটিউব") : x.platform === "facebook" ? oa("ফেসবুক") : `${OA_BRAND.short} ${oa("অ্যাপ")}`}</small></p>`).join("")}</div>` : ""}</div>`;
 
     put(".tvp-gfx", gfx); put(".tvp-ovl", ovl);
     fillAds();
@@ -2906,10 +2909,10 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     const first = sets.slice(0, k).reduce((n, x) => n + x.length, 0);
     const title = sp.title || st.tv?.live?.title || "";
     // The panel comes in once and stays; only the pointers inside change (each set slides in).
-    if (!layer.querySelector(".sp-panel")) { layer.innerHTML = `<div class="sp-panel"><div class="sp-head"><span class="sp-live"><i></i>সরাসরি</span><b>আপডেট</b><span class="sp-count"></span></div><div class="sp-body"></div></div><div class="sp-tl"></div>`; layer.__html = null; ["sp-count", "sp-body", "sp-tl"].forEach(c => { layer.querySelector(`.${c}`).__html = null; }); }
+    if (!layer.querySelector(".sp-panel")) { layer.innerHTML = `<div class="sp-panel"><div class="sp-head"><span class="sp-live"><i></i>${oa("সরাসরি")}</span><b>${oa("আপডেট")}</b><span class="sp-count"></span></div><div class="sp-body"></div></div><div class="sp-tl"></div>`; layer.__html = null; ["sp-count", "sp-body", "sp-tl"].forEach(c => { layer.querySelector(`.${c}`).__html = null; }); }
     put(".tvp-split .sp-count", sets.length > 1 ? `${bnDigits(k + 1)}/${bnDigits(sets.length)}` : "");
     put(".tvp-split .sp-body", sets.length ? `<ol class="sp-list" data-k="${k}">${sets[k].map((t, i) => `<li style="--n:${i}"><span class="sp-no">${bnDigits(first + i + 1)}</span><p>${esc(t)}</p></li>`).join("")}</ol>
-      ${sets.length > 1 ? `<div class="sp-bar"><i style="animation-duration:${every}s"></i></div>` : ""}` : `<div class="sp-wait">আপডেট আসছে…</div>`);
+      ${sets.length > 1 ? `<div class="sp-bar"><i style="animation-duration:${every}s"></i></div>` : ""}` : `<div class="sp-wait">${oa("আপডেট আসছে")}…</div>`);
     put(".tvp-split .sp-tl", title ? `<div class="sp-title"><span>LIVE</span><b>${esc(title)}</b></div>` : "");
     // (the pointers' type as large as the panel holds: short pointers fill it, long ones fit)
     // (measured again whenever the pointers or the panel's height change, so it is right once the
@@ -2938,12 +2941,12 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     const Hs = (st.tv?.headlines || []).filter(h => h.text), n = Hs.length;
     const main = st.tv?.lband?.text || (n ? Hs[k % n].text : airLabel(sc));
     const side = n ? [1, 2, 3, 4].map(i => Hs[(k + i) % n]).filter((h, i, a) => h && a.indexOf(h) === i && h.text !== main) : [];
-    put(".tvp-lbl", `<div class="lb-auto-box${on ? "" : " out"}" data-k="${k}"><div class="lb-side"><span class="lb-kicker">শিরোনাম</span>${side.slice(0, 3).map((h, i) => `<p style="--n:${i}"><small>${esc(DESK_BN[h.desk] || h.desk || "")}</small>${esc(h.text)}</p>`).join("")}<div class="lb-logo lb-studio"><img src="${STUDIO_SQUARE}" alt=""><i></i></div></div><div class="lb-bottom"><b>${esc(main)}</b>${L.ad ? `<div class="tv-adslot"></div>` : ""}</div></div>`);
+    put(".tvp-lbl", `<div class="lb-auto-box${on ? "" : " out"}" data-k="${k}"><div class="lb-side"><span class="lb-kicker">${oa("শিরোনাম")}</span>${side.slice(0, 3).map((h, i) => `<p style="--n:${i}"><small>${esc(DESK_BN[h.desk] || h.desk || "")}</small>${esc(h.text)}</p>`).join("")}<div class="lb-logo lb-studio"><img src="${STUDIO_SQUARE}" alt=""><i></i></div></div><div class="lb-bottom"><b>${esc(main)}</b>${L.ad ? `<div class="tv-adslot"></div>` : ""}</div></div>`);
   }
   // The card that names what is coming, before the headlines or a breaking story: the word
   // wipes in over a bar of light, in English and Bengali, then the screen wipes to the story.
   function introCard(breaking) {
-    return `<div class="gx-intro${breaking ? " br" : ""}${channel === "v" ? " v" : ""}"><i class="gx-bg"></i><i class="gx-bar"></i><div class="gx-in"><img src="${LOGO}" alt=""><b data-no-tr>${breaking ? "BREAKING NEWS" : "HEADLINES"}</b><span>${breaking ? "এইমাত্র পাওয়া খবর" : "শিরোনাম"}</span></div></div>`;
+    return `<div class="gx-intro${breaking ? " br" : ""}${channel === "v" ? " v" : ""}"><i class="gx-bg"></i><i class="gx-bar"></i><div class="gx-in"><img src="${LOGO}" alt=""><b data-no-tr>${breaking ? "BREAKING NEWS" : "HEADLINES"}</b><span>${breaking ? oa("এইমাত্র পাওয়া খবর") : oa("শিরোনাম")}</span></div></div>`;
   }
   // While a full-screen breaking is on air, only it and its sound play: the video on air is paused,
   // the music, the newsreader, a byte and anything else under it are silenced, and the running
@@ -2995,8 +2998,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     const dots = lines.length > 1 ? `<span class="br-dots">${lines.map((_, i) => `<i data-i="${i}"></i>`).join("")}</span>` : "";
     const el = document.createElement("div"); el.className = `tv-breaking${!m ? " br-plain" : ["yt", "video"].includes(m.kind) ? " has-media has-vid" : " has-media has-img"}`;
     el.innerHTML = channel === "h"
-      ? `${media}<div class="br-slash"></div><div class="br-in"><span class="br-tag">এইমাত্র পাওয়া খবর</span>${dots}<b class="br-line"></b>${m ? "" : `<img src="${LOGO}" alt="">`}</div><div class="br-bar"></div>`
-      : vJacket(`<div class="br-v">${media}<span class="br-tag">এইমাত্র পাওয়া খবর</span>${dots}<b class="br-line"></b></div>`, "এইমাত্র পাওয়া খবর");
+      ? `${media}<div class="br-slash"></div><div class="br-in"><span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span>${dots}<b class="br-line"></b>${m ? "" : `<img src="${LOGO}" alt="">`}</div><div class="br-bar"></div>`
+      : vJacket(`<div class="br-v">${media}<span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span>${dots}<b class="br-line"></b></div>`, oa("এইমাত্র পাওয়া খবর"));
     stage.append(el);
     if (snd) { const v = el.querySelector(".br-media video"); if (v) { const pr = v.play(); if (pr?.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } }
     const show = i => { const t = el.querySelector(".br-line"); if (!t) return; t.textContent = lines[i]; t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; el.querySelectorAll(".br-dots i").forEach((d, j) => d.classList.toggle("on", j === i)); };

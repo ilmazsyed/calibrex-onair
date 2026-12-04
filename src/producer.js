@@ -8,6 +8,7 @@ import { digits } from "./i18n.js";
 import { SEG_NAMES } from "./segments.js";
 import { libraryPicker } from "./libpick.js";
 import { BRAND_EN, TZ, tzLabel, REGION as REG } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 import { AVO_REGIONS, normRegion } from "./site/region.js";
 
 const S = { ch: "h", day: istDay(), list: [], rd: null, sel: null, clips: [], templates: [], onair: null, archive: false };
@@ -117,7 +118,7 @@ function drawList() {
 }
 async function newRundown() {
   const dlg = document.createElement("dialog");
-  dlg.innerHTML = `<form method="dialog" class="stack"><h3>New rundown</h3><label>Show<input name="title" required placeholder="e.g. সন্ধ্যার খবর"></label>
+  dlg.innerHTML = `<form method="dialog" class="stack"><h3>New rundown</h3><label>Show<input name="title" required placeholder="e.g. ${oa3("সন্ধ্যার খবর", "The Evening News", "शाम की ख़बरें")}"></label>
     <div class="grid2"><label>Starts (${tzLabel()})<input name="slotStart" type="time"></label><label>Slot (minutes)<input name="slotMinutes" type="number" min="1" max="720" value="30"></label></div>
     <div class="row"><button class="btn green" value="ok">Create</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div></form>`;
   document.body.append(dlg); dlg.showModal();
@@ -251,10 +252,10 @@ function drawItem() {
   if (it.type === "live") specific = `<label>Layout<select name="layout" ${dis}>${Object.entries(LAYOUTS).filter(([k]) => k !== "graphic").map(([k, l]) => `<option value="${k}" ${d.layout === k ? "selected" : ""}>${l.name}</option>`).join("")}</select></label><div class="stack" id="srcs"></div>`;
   if (it.type === "breaking") specific = `<label>Breaking headline (on screen)<input name="text" value="${esc(d.text || "")}" data-no-tr ${dis}></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="music" ${d.music !== false ? "checked" : ""} ${dis}> Breaking music</label>`;
   if (it.type === "headlines" && d.fixed) specific = `<p class="muted">The channel's HEADLINES from the Headlines desk, as they are at air time. Fixed at ${digits(d.at || "")} by the channel's clock, straight before the bulletin.</p>`;
-  else if (it.type === "headlines") specific = `<label>Title<input name="htitle" value="${esc(d.title || "")}" placeholder="শিরোনাম" ${dis}></label><label>Headlines (one a line, up to 5; empty = the latest from the site)<textarea name="lines" rows="5" ${dis}>${esc(d.lines || "")}</textarea></label>`;
+  else if (it.type === "headlines") specific = `<label>Title<input name="htitle" value="${esc(d.title || "")}" placeholder="${oa3("শিরোনাম", "Headlines", "सुर्ख़ियाँ")}" ${dis}></label><label>Headlines (one a line, up to 5; empty = the latest from the site)<textarea name="lines" rows="5" ${dis}>${esc(d.lines || "")}</textarea></label>`;
   if (it.type === "lband") specific = `<label>Band headline<input name="text" value="${esc(d.text || "")}" ${dis}></label><label>Band lines (one a line)<textarea name="lines" rows="4" ${dis}>${esc(d.lines || "")}</textarea></label><div class="src-row"><select name="lbKind" ${dis}>${["continuity", "yt", "clip", "hls", "whep", "image"].map(k => `<option value="${k}" ${(d.source?.kind || "continuity") === k ? "selected" : ""}>${SOURCE_KINDS[k]}</option>`).join("")}</select><input name="lbRef" value="${esc(d.source?.id || d.source?.url || "")}" placeholder="Link (not needed for the running order)" ${dis}></div>`;
   if (it.type === "promo" || it.type === "slate") specific = `<label>Picture (Google Drive link or https address; copied into the app)<input name="image" value="${esc(d.image || "")}" ${dis}></label>${it.type === "slate" ? `<label>Slate text<input name="text" value="${esc(d.text || "")}" ${dis}></label>` : ""}`;
-  if (it.type === "bulletin") specific = `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="short" ${d.short ? "checked" : ""} ${dis}> Quick bulletin (খবর সংক্ষেপে)</label><p class="muted">The channel's bulletin: its stories, pictures and the newsreader, as it is at air time.${d.fixed ? ` Fixed at ${digits(d.at || "")} by the channel's clock.` : ""}</p>`;
+  if (it.type === "bulletin") specific = `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="short" ${d.short ? "checked" : ""} ${dis}> Quick bulletin (${oa3("খবর সংক্ষেপে", "News in brief", "ख़बरें संक्षेप में")})</label><p class="muted">The channel's bulletin: its stories, pictures and the newsreader, as it is at air time.${d.fixed ? ` Fixed at ${digits(d.at || "")} by the channel's clock.` : ""}</p>`;
   if (it.type === "segment") specific = `<label>Segment<select name="seg" ${dis}>${Object.entries(SEGS).map(([k, n]) => `<option value="${k}" ${d.name === k ? "selected" : ""}>${n}</option>`).join("")}</select></label><p class="muted">Built from the channel's material at air time.${d.fixed ? ` Fixed at ${digits(d.at || "")} by the channel's clock.` : ""}</p>`;
   if (it.type === "adbreak") specific = `<label>Ads (one a line: picture link, seconds)<textarea name="ads" rows="5" ${dis}>${esc((d.items || []).map(x => `${x.image}, ${x.seconds}`).join("\n"))}</textarea></label>`;
   R.innerHTML = `<form class="stack" autocomplete="off"><h3><span class="type ${it.type}">${ITEM_TYPES[it.type]}</span></h3>

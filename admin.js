@@ -4,6 +4,8 @@ import { GROUPS, mountPhoneNav, foldPanels } from "./src/crmobile.js";
 import { tvSection, tvOverviewStrip } from "./src/tvaudview.js";
 import { BRAND_EN } from "./src/site/runtime.js";
 import { watchOff } from "./src/site/prune.js";
+import { OA, oa3 } from "./src/site/onair.js";
+import { SEG_NAMES } from "./src/segments.js";
 // Links and buttons for switched-off features leave every screen (src/site/prune.js).
 watchOff();
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -375,8 +377,8 @@ async function render(view){
     const DP={morning:"Morning (6–10)",day:"Day (10–17)",prime:"Prime time (17–23)",late:"Late night (23–6)"};
     const showClock=async ch=>{try{const st=await (await fetch(`/api/tv/${ch}`,{cache:"no-store"})).json();const c=st.clock||{},sg=st.segs||{};
       $("#tvClock").innerHTML=`<form id="clockForm" class="form-grid" style="margin-top:12px"><div class="table-wrap"><table><thead><tr><th>Daypart</th><th>Slot at :08 / :38</th><th>Slot at :22 / :52</th><th>After the :15 / :45 bulletin</th><th>AVO every</th></tr></thead><tbody>${Object.entries(DP).map(([k,n])=>`<tr><td><b>${n}</b></td><td><input name="${k}_a" value="${esc((c[k]?.a||[]).join(", "))}"></td><td><input name="${k}_b" value="${esc((c[k]?.b||[]).join(", "))}"></td><td><input name="${k}_c" value="${esc((c[k]?.c||[]).join(", "))}"></td><td><input name="${k}_avo" type="number" min="1" max="8" value="${c[k]?.avoEvery||3}" style="width:70px"></td></tr>`).join("")}</tbody></table></div>
-        <label class="field check"><input type="checkbox" name="scoreOn" ${sg.score?"checked":""}> Score strip in খেলার খবর</label><label class="field"><span>Score (e.g. ভারত ২৪৫/৩, ৪০ ওভার)</span><input name="score" value="${esc(sg.score||"")}" maxlength="140"></label>
-        <label class="field check"><input type="checkbox" name="noticeOn" ${sg.notice?"checked":""}> Desk notice in শহরের খবর</label><label class="field"><span>Notice (Metro, trains, traffic, power cuts)</span><input name="notice" value="${esc(sg.notice||"")}" maxlength="200"></label>
+        <label class="field check"><input type="checkbox" name="scoreOn" ${sg.score?"checked":""}> Score strip in ${SEG_NAMES.sports}</label><label class="field"><span>Score (e.g. ভারত ২৪৫/৩, ৪০ ওভার)</span><input name="score" value="${esc(sg.score||"")}" maxlength="140"></label>
+        <label class="field check"><input type="checkbox" name="noticeOn" ${sg.notice?"checked":""}> Desk notice in ${SEG_NAMES.city}</label><label class="field"><span>Notice (Metro, trains, traffic, power cuts)</span><input name="notice" value="${esc(sg.notice||"")}" maxlength="200"></label>
         <button class="action primary" type="submit">Save the ${ch==="h"?"horizontal":"vertical"} clock</button></form>`;
       $("#clockForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget)),list=t=>String(t||"").split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);
         const clock=Object.fromEntries(Object.keys(DP).map(k=>[k,{a:list(v[k+"_a"]),b:list(v[k+"_b"]),c:list(v[k+"_c"]),avoEvery:Number(v[k+"_avo"])||3}]));
@@ -386,8 +388,8 @@ async function render(view){
     const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     const showProgs=ch=>{const list=(C[ch].programs||[]).map(p=>({...p}));
       const card=(p,i)=>`<div class="panel" data-prow="${i}" style="margin-top:12px"><div class="form-grid">
-        <label class="field">Show<input data-pf="title" value="${esc(p.title||"")}" maxlength="80" lang="bn" placeholder="অনুষ্ঠানের নাম"></label>
-        <label class="field">Teaser line<input data-pf="tag" value="${esc(p.tag||"")}" maxlength="110" lang="bn" placeholder="এক লাইনে কী দেখাবে"></label>
+        <label class="field">Show<input data-pf="title" value="${esc(p.title||"")}" maxlength="80" lang="${OA}" placeholder="${oa3("অনুষ্ঠানের নাম", "Show name", "कार्यक्रम का नाम")}"></label>
+        <label class="field">Teaser line<input data-pf="tag" value="${esc(p.tag||"")}" maxlength="110" lang="${OA}" placeholder="${oa3("এক লাইনে কী দেখাবে", "What it shows, in one line", "एक पंक्ति में क्या दिखाएगा")}"></label>
         <label class="field">When<select data-pf="kind">${[["daily","Every day"],["weekly","Every week"],["once","Once"]].map(([v,n])=>`<option value="${v}" ${p.kind===v?"selected":""}>${n}</option>`).join("")}</select></label>
         <label class="field">Day (every week)<select data-pf="day">${DAYS.map((d,k)=>`<option value="${k}" ${Number(p.day??6)===k?"selected":""}>${d}</option>`).join("")}</select></label>
         <label class="field">Date (once)<input data-pf="date" type="date" value="${esc(p.date||"")}"></label>

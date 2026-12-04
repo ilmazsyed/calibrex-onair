@@ -1,4 +1,4 @@
-// The owner's Desk Brief: five times a day (11:00, 14:00, 17:00, 19:00 and 21:00, India time) the
+// The owner's Desk Brief: five times a day (11:00, 14:00, 17:00, 19:00 and 21:00, the site's time) the
 // owner gets the channel's major news as a push notification on their own devices and on Telegram:
 // the home state's politics (with its city's), the country's politics, the world, and the big developing
 // stories. Fifteen minutes before each brief a draft is ready in the app (/mybrief) for the owner
@@ -10,19 +10,25 @@
 // TELEGRAM_BOT_TOKEN; the owner connects their chat from /mybrief (a one-time code).
 import { sendPush } from "./push.js";
 import { bulletinRank, deskKey } from "./labels.js";
-import { BRAND_BN, SITE_HOST, zoned, fromZoned, DEFAULT_LANG } from "./site/runtime.js";
+import { SITE_HOST, zoned, fromZoned, DEFAULT_LANG } from "./site/runtime.js";
+import { OA_BRAND, oa3, oaDigits, oaSlot } from "./site/onair.js";
 
-const BRIEF_NAME = `${BRAND_BN.short} ডেস্ক ব্রিফ`;
+// The brief is written in the on-air language (src/site/onair.js).
+const BRIEF_NAME = oa3(`${OA_BRAND.short} ডেস্ক ব্রিফ`, `${OA_BRAND.short} Desk Brief`, `${OA_BRAND.short} डेस्क ब्रीफ़`);
 
 export const BRIEF_HOURS = [11, 14, 17, 19, 21];
 const DEFAULT_RULES = { counts: { wb: 3, in: 3, world: 3, dev: 4 }, follow: [], mute: [] };
-const SECTIONS = { wb: "রাজ্যের রাজনীতি", in: "দেশের রাজনীতি", world: "বিশ্ব", dev: "যে খবর এগোচ্ছে" };
+const SECTIONS = { wb: oa3("রাজ্যের রাজনীতি", "Home politics", "राज्य की राजनीति"), in: oa3("দেশের রাজনীতি", "National politics", "देश की राजनीति"), world: oa3("বিশ্ব", "World", "दुनिया"), dev: oa3("যে খবর এগোচ্ছে", "Developing stories", "आगे बढ़ती ख़बरें") };
 const get = async (env, key, d) => { const r = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first().catch(() => null); try { return r ? JSON.parse(r.value) : d; } catch { return d; } };
 const put = (env, key, v) => env.DB.prepare("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key, JSON.stringify(v)).run();
-const bn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
-const part = h => h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকেল" : h < 20 ? "সন্ধ্যা" : "রাত";
-const tta = n => n === 2 ? "টো" : n === 3 || n === 4 ? "টে" : "টা";
-export const slotLabel = h => `${part(h)} ${bn(h % 12 || 12)}${tta(h % 12 || 12)}`;
+const bn = oaDigits;
+// "সকাল ১১টা", "11am", "सुबह 11 बजे".
+export const slotLabel = h => oaSlot(h, 0);
+// "the 11am brief"
+const briefOf = h => oa3(`${slotLabel(h)}র ব্রিফ`, `The ${slotLabel(h)} brief`, `${slotLabel(h)} का ब्रीफ़`);
+const sources = n => oa3(` · ${bn(n)}টি সূত্র`, ` · ${n} sources`, ` · ${n} स्रोत`);
+const NOTHING = oa3("এই সময়ে নতুন বড় খবর নেই।", "No new big stories at this hour.", "इस समय कोई नई बड़ी ख़बर नहीं है।");
+const BIG = oa3("বড় খবর", "Big story", "बड़ी ख़बर");
 const esc = s => String(s || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const site = env => String(env.SITE_URL || (SITE_HOST ? `https://${SITE_HOST}` : "")).replace(/\/$/, "");
 
@@ -110,21 +116,23 @@ export async function telegramHook(request, env) {
   if (code && pending && code === pending.code && Date.now() - pending.at < 30 * 60e3) {
     await put(env, "tg:chat", { id: m.chat.id, name: m.chat.first_name || m.chat.username || "", at: new Date().toISOString() });
     await put(env, "tg:code", null);
-    await tg(env, "sendMessage", { chat_id: m.chat.id, text: `${BRIEF_NAME} এখানে আসবে: সকাল ১১টা, দুপুর ২টো, বিকেল ৫টা, সন্ধ্যা ৭টা আর রাত ৯টা। বড় খবর এলে সঙ্গে সঙ্গে।` });
+    await tg(env, "sendMessage", { chat_id: m.chat.id, text: oa3(`${BRIEF_NAME} এখানে আসবে: ${BRIEF_HOURS.map(slotLabel).join(", ").replace(/, ([^,]*)$/, " আর $1")}। বড় খবর এলে সঙ্গে সঙ্গে।`,
+      `The ${BRIEF_NAME} will come here: ${BRIEF_HOURS.map(slotLabel).join(", ").replace(/, ([^,]*)$/, " and $1")}. Big stories as they break.`,
+      `${BRIEF_NAME} यहाँ आएगा: ${BRIEF_HOURS.map(slotLabel).join(", ").replace(/, ([^,]*)$/, " और $1")}। बड़ी ख़बर आते ही।`) });
   }
   return new Response("ok");
 }
 
 // The brief as Telegram reads it, and as the push says it.
 function briefText(env, slotH, items, mode) {
-  const lines = [`<b>${BRIEF_NAME} · ${slotLabel(slotH)}</b>${mode === "picked" ? " · আপনার বাছাই" : ""}`];
+  const lines = [`<b>${BRIEF_NAME} · ${slotLabel(slotH)}</b>${mode === "picked" ? oa3(" · আপনার বাছাই", " · your pick", " · आपका चुनाव") : ""}`];
   for (const sec of Object.keys(SECTIONS)) {
     const xs = items.filter(x => x.sec === sec); if (!xs.length) continue;
     lines.push("", `<b>${SECTIONS[sec]}</b>`);
-    for (const x of xs) lines.push(`• <a href="${site(env)}/article/${encodeURIComponent(x.slug)}">${esc(x.title)}</a>${x.moved ? " <i>(নতুন তথ্য)</i>" : ""}${x.sources >= 3 ? ` · ${bn(x.sources)}টি সূত্র` : ""}`);
+    for (const x of xs) lines.push(`• <a href="${site(env)}/article/${encodeURIComponent(x.slug)}">${esc(x.title)}</a>${x.moved ? ` <i>(${oa3("নতুন তথ্য", "new details", "नई जानकारी")})</i>` : ""}${x.sources >= 3 ? sources(x.sources) : ""}`);
   }
-  if (lines.length === 1) lines.push("", "এই সময়ে নতুন বড় খবর নেই।");
-  lines.push("", `<a href="${site(env)}/mybrief">অ্যাপে ব্রিফ খুলুন</a>`);
+  if (lines.length === 1) lines.push("", NOTHING);
+  lines.push("", `<a href="${site(env)}/mybrief">${oa3("অ্যাপে ব্রিফ খুলুন", "Open the brief in the app", "ऐप में ब्रीफ़ खोलें")}</a>`);
   return lines.join("\n");
 }
 
@@ -142,8 +150,8 @@ export async function briefStep(env, nowMs = Date.now()) {
       const kept = (mine?.items || []).filter(x => mine.picks.includes(x.id)), ids = new Set(kept.map(x => x.id));
       const items = [...kept, ...auto.filter(x => !ids.has(x.id))];
       await put(env, "brief:draft", { slot, h, since, at: new Date(nowMs).toISOString(), items, picks: mine?.picks || [], confirmed: !!mine?.confirmed, built: true });
-      await ownerPush(env, { title: `${slotLabel(h)}র ব্রিফ তৈরি`, body: `১৫ মিনিটের মধ্যে বেছে নিন, নইলে ডেস্কের বাছাই যাবে। ${items[0]?.title || ""}`, url: "/mybrief" });
-      await ownerTelegram(env, `<b>${slotLabel(h)}র ব্রিফ তৈরি</b>\n১৫ মিনিটের মধ্যে অ্যাপে বেছে নিন, নইলে ডেস্কের বাছাই পাঠানো হবে।\n<a href="${site(env)}/mybrief">বাছাই করুন</a>`);
+      await ownerPush(env, { title: oa3(`${briefOf(h)} তৈরি`, `${briefOf(h)} is ready`, `${briefOf(h)} तैयार`), body: `${oa3("১৫ মিনিটের মধ্যে বেছে নিন, নইলে ডেস্কের বাছাই যাবে।", "Pick within 15 minutes, or the desk's choice goes out.", "15 मिनट में चुनिए, नहीं तो डेस्क का चुनाव जाएगा।")} ${items[0]?.title || ""}`, url: "/mybrief" });
+      await ownerTelegram(env, `<b>${oa3(`${briefOf(h)} তৈরি`, `${briefOf(h)} is ready`, `${briefOf(h)} तैयार`)}</b>\n${oa3("১৫ মিনিটের মধ্যে অ্যাপে বেছে নিন, নইলে ডেস্কের বাছাই পাঠানো হবে।", "Pick in the app within 15 minutes, or the desk's choice will be sent.", "15 मिनट में ऐप में चुनिए, नहीं तो डेस्क का चुनाव भेजा जाएगा।")}\n<a href="${site(env)}/mybrief">${oa3("বাছাই করুন", "Pick", "चुनिए")}</a>`);
       return { draft: slot };
     }
     if (nowMs >= at && nowMs < at + 20 * 60e3 && !sent.some(s => s.slot === slot)) {
@@ -168,7 +176,7 @@ export async function sendBrief(env, atMs, h, draft) {
   const slot = new Date(atMs).toISOString();
   await put(env, "brief:sent", [{ slot, h, at: new Date().toISOString(), mode, items }, ...sent].slice(0, 15));
   const top = items.slice(0, 2).map(x => x.title).join(" · ");
-  await ownerPush(env, { title: `${BRIEF_NAME} · ${slotLabel(h)}`, body: top || "এই সময়ে নতুন বড় খবর নেই।", url: "/mybrief" });
+  await ownerPush(env, { title: `${BRIEF_NAME} · ${slotLabel(h)}`, body: top || NOTHING, url: "/mybrief" });
   await ownerTelegram(env, briefText(env, h, items, mode));
   return { items: items.length, mode };
 }
@@ -184,8 +192,8 @@ async function bigStories(env, nowMs, dayStart) {
   const pick = xs.find(x => rules.follow.some(w => x.text.includes(w))) || xs.filter(x => (x.pri <= 2 && x.sources >= 3) || ((x.dk === "world" || x.dk === "near") && x.sources >= 5)).sort((a, b) => b.sources - a.sources)[0];
   if (!pick) return {};
   await put(env, "brief:big", { sent: [pick.id, ...big.sent].slice(0, 200), last: nowMs });
-  await ownerPush(env, { title: "বড় খবর", body: pick.title, url: `/article/${encodeURIComponent(pick.slug)}` });
-  await ownerTelegram(env, `<b>বড় খবর</b>\n<a href="${site(env)}/article/${encodeURIComponent(pick.slug)}">${esc(pick.title)}</a>${pick.sources >= 3 ? ` · ${bn(pick.sources)}টি সূত্র` : ""}`);
+  await ownerPush(env, { title: BIG, body: pick.title, url: `/article/${encodeURIComponent(pick.slug)}` });
+  await ownerTelegram(env, `<b>${BIG}</b>\n<a href="${site(env)}/article/${encodeURIComponent(pick.slug)}">${esc(pick.title)}</a>${pick.sources >= 3 ? sources(pick.sources) : ""}`);
   return { big: pick.id };
 }
 

@@ -5,6 +5,7 @@ import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { SEG_NAMES } from "./segments.js";
 import { BRAND_EN, zoned } from "./site/runtime.js";
+import { OA_LOCALE } from "./site/onair.js";
 
 const S = { list: [], tab: "all", archived: false, open: null, edit: null, segNames: {} };
 const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
@@ -26,7 +27,7 @@ function draw() {
     <div class="row ad-filters" style="flex-wrap:wrap;gap:6px">${[["all", "All"], ["headlines", "Headlines"], ["bulletin", "News bulletins"], ["segment", "Segments"]].map(([k, l]) => `<button type="button" class="btn sm ${S.tab === k ? "on" : ""}" data-tab="${k}"><span>${l}</span> <small data-no-tr>${digits(S.list.filter(p => k === "all" || p.kind === k).length)}</small></button>`).join("")}
       <button type="button" class="btn sm ${S.archived ? "on" : ""}" id="pdA">${S.archived ? "Back to today and yesterday" : "Archived"}</button></div>
     <p class="muted" style="margin:0">Every bulletin and segment the channels air is recorded here with its stories. Edit one, play it again at once, archive it (kept, out of this list) or delete it. A story whose words are edited is read without its recorded voice.</p>
-    ${days.map(d => `<h3 class="ad-group">${d === today ? "Today" : "Yesterday"} <small class="muted" data-no-tr>${esc(new Date(d + "T12:00:00Z").toLocaleDateString("bn-IN", { day: "numeric", month: "long" }))}</small></h3>
+    ${days.map(d => `<h3 class="ad-group">${d === today ? "Today" : "Yesterday"} <small class="muted" data-no-tr>${esc(new Date(d + "T12:00:00Z").toLocaleDateString(OA_LOCALE, { day: "numeric", month: "long" }))}</small></h3>
       <div class="pd-list">${L.filter(p => dayOf(p.slot) === d).map(card).join("")}</div>`).join("") || `<p class="muted">${S.archived ? "Nothing archived." : "Nothing recorded yet. Bulletins and segments are recorded as the broadcast output airs them."}</p>`}
   </section>`;
   $("#pdR").onclick = load;

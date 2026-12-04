@@ -2,7 +2,7 @@
 // full the site logo, the staff check, the language switch, a clock in India time and helpers.
 import "./control.css";
 // The control room is in English only (its words are not translated, and its numbers are
-// Western digits); what goes on air stays in Bengali.
+// Western digits); what goes on air stays in the on-air language (src/site/onair.js).
 import { digits, setLang } from "./i18n.js";
 export function englishOnly() { setLang("en"); document.documentElement.lang = "en"; document.documentElement.dataset.lang = "en"; }
 englishOnly();

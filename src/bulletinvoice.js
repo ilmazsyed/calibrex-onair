@@ -1,5 +1,5 @@
-// The bulletin read aloud: modern Indian Bengali newsreaders (Google Cloud Text-to-Speech,
-// Chirp 3 HD, bn-IN), a woman and a man taking the stories in turn, at a brisk news pace. Each
+// The bulletin read aloud: newsreaders in the on-air language (Google Cloud Text-to-Speech,
+// Chirp 3 HD; src/site/onair.js), a woman and a man taking the stories in turn, at a brisk news pace. Each
 // story's headline and first sentence are read while it is on screen. Each line is made once by
 // the minute cron, kept in D1 (tts_audio, shared with "Listen") and served from
 // /api/tv/voice/<key>.mp3. Needs the GOOGLE_TTS_API_KEY secret; without it the bulletin stays
@@ -8,9 +8,11 @@
 // change the voices and the pace.
 import { noDots } from "./sentences.js";
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
-import { BRAND_BN, REGION } from "./site/runtime.js";
+import { REGION } from "./site/runtime.js";
+import { OA, OA_BRAND, OA_TTS, OA_STOP, oa3 } from "./site/onair.js";
 
-const VOICE = { f: "bn-IN-Chirp3-HD-Despina", m: "bn-IN-Chirp3-HD-Sadachbia" };   // smooth; lively
+// The newsreaders: a woman and a man in the on-air language (src/site/onair.js), smooth; lively.
+const VOICE = { f: `${OA_TTS}-Chirp3-HD-Despina`, m: `${OA_TTS}-Chirp3-HD-Sadachbia` };
 export const DEFAULT_TV_VOICE = VOICE, DEFAULT_TV_RATE = 1.22;
 export const tvVoice = (env, sex = "f") => (sex === "m" ? env.TV_VOICE_MALE : env.TV_VOICE_FEMALE) || VOICE[sex];
 const rate = env => Math.min(1.4, Math.max(0.9, Number(env.TV_VOICE_RATE) || 1.22));
@@ -28,13 +30,17 @@ const sexAt = i => (i % 2 ? "m" : "f");
 // carries six or seven stories and a 65-second one three or four; with its punctuation made clear for the reader: every sentence ends in a
 // দাঁড়ি (or ? !), line breaks become sentence ends, and spaces follow commas and stops.
 export function readLine(item) {
-  let t = noDots(String(item.text || "")).replace(/\s*\n+\s*/g, "। ").replace(/\s+/g, " ").trim();
-  t = t.replace(/\s*([,;:।!?])\s*/g, "$1 ").replace(/([।!?])\s*([।!?])+/g, "$1").replace(/\.(\s|$)/g, "।$1").trim();
-  const sentences = t.split(/(?<=[।!?])\s+/).map(x => x.trim()).filter(Boolean);
+  // (in English the full stop ends a sentence; in Bengali and Hindi the দাঁড়ি, a full stop becoming one)
+  const EN = OA_STOP === ".";
+  let t = noDots(String(item.text || "")).replace(/\s*\n+\s*/g, `${OA_STOP} `).replace(/\s+/g, " ").trim();
+  t = t.replace(/\s*([,;:।!?])\s*/g, "$1 ").replace(/([।!?])\s*([।!?])+/g, "$1");
+  if (!EN) t = t.replace(/\.(\s|$)/g, "।$1");
+  t = t.trim();
+  const sentences = t.split(EN ? /(?<=[.!?])\s+(?=[A-Z0-9"“‘])/ : /(?<=[।!?])\s+/).map(x => x.trim()).filter(Boolean);
   let line = "";
   for (const x of sentences.slice(0, 3)) { const next = line ? `${line} ${x}` : x; if (line && next.length > 190) break; line = next; }
   if (!line) line = String(item.title || "").trim();
-  if (!/[।!?]$/.test(line)) line += "।";
+  if (!/[।.!?]$/.test(line)) line += OA_STOP;
   return line;
 }
 export const voiceKey = async (env, item, sex = "f") => (await sha256(`${tvVoice(env, sex)}|tv2|${rate(env)}|${readLine(item)}`)).slice(0, 40);
@@ -56,7 +62,7 @@ export async function prepareBulletinVoices(env, stories, n = 4) {
     const sex = prev ? (prev === "f" ? "m" : "f") : sexAt(i);
     prev = sex;
     if (done >= n) continue;
-    const audio = await synthesize(env, it.line, tvVoice(env, sex), "bn-IN", rate(env));
+    const audio = await synthesize(env, it.line, tvVoice(env, sex), OA_TTS, rate(env));
     await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(it[sex], tvVoice(env, sex), it.line.length, audio.buffer).run();
     done++; chars += it.line.length;
   }
@@ -84,18 +90,47 @@ export async function voiceRoute(env, key) {
 // The voice-over links between segments ("আপনি দেখছেন the site…"): fixed lines, recorded once in
 // the newsreader's voice and kept (a few hundred characters in all), played over each segment's
 // title card and the weather and market updates (src/engine.js).
-export const LINKS = {
-  "seg:home10": `আপনি দেখছেন ${BRAND_BN.name}। এবার ${REGION.homeName("bn") || "শহর ও রাজ্য"} দশ, শহর ও রাজ্যের দশ খবর।`,
-  "seg:city": "শহরের খবরে এবার আবহাওয়া আর যাতায়াতের হালহকিকত।",
-  "seg:near": `এবার চোখ রাখা যাক পড়শি দেশের খবরে: ${REGION.nearName("bn")}।`,
-  "seg:world": "এক মিনিটে দেখে নিন দুনিয়ার বড় খবর।",
-  "seg:numbers": "সংখ্যায় আজ। দিনের খবর, অঙ্কের হিসেবে।",
-  "seg:sports": `আপনি দেখছেন ${BRAND_BN.name}। এবার খেলার খবর।`,
-  "seg:onthisday": "আজকের দিনে, ইতিহাসের পাতা থেকে।",
-  "seg:soth": "এই ঘণ্টার সবচেয়ে বড় খবর, বিস্তারিত।",
-  weather: "এবার আবহাওয়ার খবর।",
-  market: "এক নজরে বাজারের হাল।"
+const HOME = REGION.homeName(OA) || oa3("শহর ও রাজ্য", "the city and the region", "शहर और राज्य"), NEAR = REGION.nearName(OA);
+const LINK_WORDS = {
+  bn: {
+    "seg:home10": `আপনি দেখছেন ${OA_BRAND.name}। এবার ${HOME} দশ, শহর ও রাজ্যের দশ খবর।`,
+    "seg:city": "শহরের খবরে এবার আবহাওয়া আর যাতায়াতের হালহকিকত।",
+    "seg:near": `এবার চোখ রাখা যাক পড়শি দেশের খবরে: ${NEAR}।`,
+    "seg:world": "এক মিনিটে দেখে নিন দুনিয়ার বড় খবর।",
+    "seg:numbers": "সংখ্যায় আজ। দিনের খবর, অঙ্কের হিসেবে।",
+    "seg:sports": `আপনি দেখছেন ${OA_BRAND.name}। এবার খেলার খবর।`,
+    "seg:onthisday": "আজকের দিনে, ইতিহাসের পাতা থেকে।",
+    "seg:soth": "এই ঘণ্টার সবচেয়ে বড় খবর, বিস্তারিত।",
+    weather: "এবার আবহাওয়ার খবর।",
+    market: "এক নজরে বাজারের হাল।"
+  },
+  en: {
+    "seg:home10": `You're watching ${OA_BRAND.name}. Now, ${HOME} in ten: ten stories from the city and the region.`,
+    "seg:city": "City news: the weather and how the roads and trains are running.",
+    "seg:near": `Now, a look at the news from our neighbours: ${NEAR}.`,
+    "seg:world": "The world's big stories, in a minute.",
+    "seg:numbers": "Today in numbers. The day's news, by the figures.",
+    "seg:sports": `You're watching ${OA_BRAND.name}. Now, the sport.`,
+    "seg:onthisday": "On this day, from the pages of history.",
+    "seg:soth": "The biggest story of the hour, in detail.",
+    weather: "Now, the weather.",
+    market: "The markets, at a glance."
+  },
+  hi: {
+    "seg:home10": `आप देख रहे हैं ${OA_BRAND.name}। अब ${HOME} दस, शहर और राज्य की दस ख़बरें।`,
+    "seg:city": "शहर की ख़बरों में अब मौसम और आने-जाने का हाल।",
+    "seg:near": `अब नज़र डालते हैं पड़ोसी देश की ख़बरों पर: ${NEAR}।`,
+    "seg:world": "एक मिनट में देखिए दुनिया की बड़ी ख़बरें।",
+    "seg:numbers": "आज, अंकों में। दिन की ख़बरें, आंकड़ों के हिसाब से।",
+    "seg:sports": `आप देख रहे हैं ${OA_BRAND.name}। अब खेल की ख़बरें।`,
+    "seg:onthisday": "आज के दिन, इतिहास के पन्नों से।",
+    "seg:soth": "इस घंटे की सबसे बड़ी ख़बर, विस्तार से।",
+    weather: "अब मौसम का हाल।",
+    market: "एक नज़र में बाज़ार का हाल।"
+  }
 };
+export const LINKS = LINK_WORDS[OA];
+
 const linkKey = async (env, id) => (await sha256(`${tvVoice(env, "f")}|link|${rate(env)}|${LINKS[id]}`)).slice(0, 40);
 export async function prepareLinks(env) {
   if (!ttsEnabled(env)) return { done: 0 };
@@ -104,7 +139,7 @@ export async function prepareLinks(env) {
   let done = 0, chars = 0;
   for (const [i, id] of ids.entries()) {
     if (have.has(keys[i]) || done >= 4) continue;
-    const audio = await synthesize(env, LINKS[id], tvVoice(env, "f"), "bn-IN", rate(env));
+    const audio = await synthesize(env, LINKS[id], tvVoice(env, "f"), OA_TTS, rate(env));
     await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(keys[i], tvVoice(env, "f"), LINKS[id].length, audio.buffer).run();
     done++; chars += LINKS[id].length;
   }

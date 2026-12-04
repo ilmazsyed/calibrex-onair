@@ -111,7 +111,7 @@ function fields(s, i) {
   const F = (k, label, v, w = "") => `<label class="${w}">${label}<input data-f="${k}" data-i="${i}" value="${esc(v ?? "")}" data-no-tr></label>`;
   switch (s.t) {
     case "kinetic": return F("text", "On screen (| breaks a line)", s.text, "wide") + F("hl", "Highlight (comma between)", (s.hl || []).join(", "));
-    case "number": return F("value", "Number", s.value) + F("prefix", "Before (₹)", s.prefix) + F("suffix", "After ( কোটি, %)", s.suffix) + F("label", "What it is", s.label, "wide");
+    case "number": return F("value", "Number", s.value) + F("prefix", "Before (₹)", s.prefix) + F("suffix", "After (a unit, %)", s.suffix) + F("label", "What it is", s.label, "wide");
     case "versus": return F("a.value", "A: number", s.a?.value) + F("a.label", "A: label", s.a?.label) + F("b.value", "B: number", s.b?.value) + F("b.label", "B: label", s.b?.label);
     case "bars": return F("text", "Title", s.text, "wide") + `<label class="wide">Bars, one a line: label | number<textarea data-f="items" data-i="${i}" rows="3" data-no-tr>${esc((s.items || []).map(x => `${x.label} | ${x.value}`).join("\n"))}</textarea></label>`;
     case "timeline": return `<label class="wide">Events, one a line: when | what<textarea data-f="items" data-i="${i}" rows="3" data-no-tr>${esc((s.items || []).map(x => `${x.when} | ${x.what}`).join("\n"))}</textarea></label>`;

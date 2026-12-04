@@ -1,14 +1,15 @@
 // The language of the control-room and studio screens (producer, PCR, prompter, guest): বাংলা,
-// English or हिन्दी, remembered on the device and, for staff, on their account. On-air graphics
-// stay in Bengali whatever the screen's language.
-import { LANGUAGES, setLang, loadLanguage, startTranslator, lang, tr } from "./i18n.js";
+// English or हिन्दी (the site's main language until one is chosen), remembered on the device and,
+// for staff, on their account. On-air graphics stay in the on-air language (src/site/onair.js)
+// whatever the screen's language.
+import { LANGUAGES, setLang, loadLanguage, startTranslator, lang, tr, DEFAULT_LANG } from "./i18n.js";
 
 const KEY = "rx-ui-lang";
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 export async function initUiLang({ account = true } = {}) {
   let l = new URLSearchParams(location.search).get("lang") || read();
   if (!l && account) l = await fetch("/api/auth/ui-lang", { cache: "no-store" }).then(r => r.json()).then(d => d.lang).catch(() => null);
-  if (!LANGUAGES[l]) l = "bn";
+  if (!LANGUAGES[l]) l = DEFAULT_LANG;
   setLang(l);
   await loadLanguage();
   startTranslator();

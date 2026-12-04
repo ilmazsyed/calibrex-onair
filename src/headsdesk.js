@@ -11,6 +11,7 @@ import { digits } from "./i18n.js";
 import { libraryPicker } from "./libpick.js";
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within, ago } from "./deskgroups.js";
 import { BRAND_EN, zoned, fromZoned, tzLabel } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
 const S = { d: null, items: [], ticker: [], grp: savedTab("heads"), tgrp: savedTab("ticker"), edits: {}, hidden: [], set: null, dirty: false, pv: null, open: null, order: [], lock: false, brk: [], secsOf: {}, runs: {}, run: "", drag: "" };
 const pad = n => String(n).padStart(2, "0");
@@ -181,7 +182,7 @@ function draw() {
       <div class="stack" style="flex:1;gap:6px;min-width:0">
         <input data-own="${i}" value="${esc(x.text)}" placeholder="The headline (Bengali)" maxlength="160" data-no-tr>
         <div class="row" style="flex-wrap:wrap;gap:10px">
-          <label>Desk <input data-odesk="${i}" value="${esc(x.desk || "")}" placeholder="রাজ্য" style="width:110px" data-no-tr></label>
+          <label>Desk <input data-odesk="${i}" value="${esc(x.desk || "")}" placeholder="${oa3("রাজ্য", "Region", "राज्य")}" style="width:110px" data-no-tr></label>
           <label>Airs <input type="number" min="0" max="999" data-orep="${i}" value="${x.repeat || 0}" style="width:70px"> times</label>
           <small class="muted">aired ${digits(x.aired || 0)}${x.repeat ? ` of ${digits(x.repeat)}` : ""}${x.at ? ` · added ${ago(x.at)}` : ""}</small>${within(x.at) ? '<span class="dg-fresh">LAST HOUR</span>' : ""}
           <label class="row" style="gap:6px"><input type="checkbox" data-otop="${i}" ${x.top ? "checked" : ""}> First in line</label>

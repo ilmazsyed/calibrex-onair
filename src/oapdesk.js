@@ -8,10 +8,13 @@ import { shell, toast, fail, esc, $, $$ } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { draw, guides, sizeOf, STYLES, MUSIC, KINDS, SKIES } from "./oap.js";
 import { newsBed } from "./engine.js";
-import { BADGE_SRC, BRAND_BN, SITE, REGION } from "./site/runtime.js";
-// The weather sample's places: the site's own (src/site/region.js), or plain placeholders.
-const WX_SAMPLE = [["partly", "২৯", "১৯", "আকাশ আংশিক মেঘলা"], ["fog", "১৪", "৭", "কুয়াশা"], ["sun", "২৬", "১৫", ""], ["rain", "২৭", "২১", "হালকা বৃষ্টি"]]
-  .map(([sky, max, min, note], i) => ({ city: REGION.weather[i]?.bn || REGION.weather[i]?.en || `শহর ${"১২৩৪"[i]}`, sky, max, min, ...(note ? { note } : {}) }));
+import { BADGE_SRC, SITE, REGION } from "./site/runtime.js";
+import { OA, OA_BRAND, oa3, oaDigits, oaName } from "./site/onair.js";
+// The weather sample's places: the site's own (src/site/region.js), or plain placeholders; the
+// samples are written in the on-air language (src/site/onair.js).
+const WX_NOTES = { bn: ["আকাশ আংশিক মেঘলা", "কুয়াশা", "", "হালকা বৃষ্টি"], en: ["Partly cloudy", "Fog", "", "Light rain"], hi: ["आंशिक बादल", "कोहरा", "", "हल्की बारिश"] }[OA];
+const WX_SAMPLE = [["partly", 29, 19], ["fog", 14, 7], ["sun", 26, 15], ["rain", 27, 21]]
+  .map(([sky, max, min], i) => ({ city: oaName(REGION.weather[i]) || `${oa3("শহর", "City", "शहर")} ${oaDigits(i + 1)}`, sky, max: oaDigits(max), min: oaDigits(min), ...(WX_NOTES[i] ? { note: WX_NOTES[i] } : {}) }));
 
 const FIELDS = {
   promo: [["kicker", "Kicker (e.g. NEW SHOW)"], ["title", "Show name"], ["tagline", "Tagline"], ["when", "Day and time"], ["host", "Presenter"]],
@@ -27,14 +30,34 @@ const ROWS = {
   commodity: [["item", "Item"], ["unit", "Unit"], ["price", "Price"], ["change", "Change (+/−)"]],
   weather: [["city", "Place"], ["sky", "Sky"], ["max", "Max °"], ["min", "Min °"], ["note", "Note"]]
 };
-const SAMPLE = {
-  promo: { kicker: "নতুন অনুষ্ঠান", title: "রাতের খবর", tagline: "দিনের সব বড় খবর, এক জায়গায়", when: "প্রতিদিন রাত ৯টা", host: `সঞ্চালনায় ${BRAND_BN.short} ডেস্ক` },
-  info: { kicker: "সংখ্যায় খবর", title: "রাজ্যের বাজেটে কোন খাতে কত বরাদ্দ", note: "অঙ্ক কোটি টাকায়", rows: [{ label: "শিক্ষা", value: "৪২,৫০০", unit: "কোটি" }, { label: "স্বাস্থ্য", value: "২১,৩০০", unit: "কোটি" }, { label: "কৃষি", value: "১৮,২০০", unit: "কোটি" }, { label: "পরিকাঠামো", value: "৩৫,৮০০", unit: "কোটি" }] },
-  market: { kicker: "শেয়ার বাজার", title: "আজ বাজার বন্ধের সময়", date: "শুক্রবার, বিকেল ৩টে ৩০", rows: [{ name: "সেনসেক্স", value: "৮১,২৪৫.৩০", change: "+৪১২.৬০" }, { name: "নিফটি", value: "২৪,৮৬৫.১০", change: "+১২৮.৪০" }, { name: "সোনা (১০ গ্রাম)", value: "₹৭৬,৪২০", change: "−২১০" }, { name: "রুপো (কেজি)", value: "₹৯২,১০০", change: "+৩৫০" }, { name: "ডলার", value: "₹৮৪.১২", change: "−০.০৬" }] },
-  commodity: { kicker: "বাজারদর", title: "বাজারে আজকের দাম", date: "সকাল ৮টা", rows: [{ item: "আলু (জ্যোতি)", unit: "প্রতি কেজি", price: "₹৩২", change: "+২" }, { item: "পেঁয়াজ", unit: "প্রতি কেজি", price: "₹৫৫", change: "−৫" }, { item: "চাল", unit: "প্রতি কেজি", price: "₹৫০", change: "" }, { item: "মাছ", unit: "প্রতি কেজি", price: "₹৩২০", change: "+১০" }, { item: "ডিম", unit: "প্রতি হালি", price: "₹২৮", change: "+১" }] },
-  weather: { kicker: "আবহাওয়া", title: "আজকের আবহাওয়া", date: "শনিবার, ১৫ নভেম্বর", rows: WX_SAMPLE },
-  tile: { kicker: "উদ্ধৃতি", title: "খবর শুধু দেখার নয়, পড়ারও", text: "দেখুন ঘটনার ছবি। শুনুন ঘটনার বিবরণ। আর পড়ে জানুন ঘটনার সম্পূর্ণ প্রেক্ষাপট।", byline: `${BRAND_BN.short}` }
+const SAMPLES = {
+  bn: {
+    promo: { kicker: "নতুন অনুষ্ঠান", title: "রাতের খবর", tagline: "দিনের সব বড় খবর, এক জায়গায়", when: "প্রতিদিন রাত ৯টা", host: `সঞ্চালনায় ${OA_BRAND.short} ডেস্ক` },
+    info: { kicker: "সংখ্যায় খবর", title: "রাজ্যের বাজেটে কোন খাতে কত বরাদ্দ", note: "অঙ্ক কোটি টাকায়", rows: [{ label: "শিক্ষা", value: "৪২,৫০০", unit: "কোটি" }, { label: "স্বাস্থ্য", value: "২১,৩০০", unit: "কোটি" }, { label: "কৃষি", value: "১৮,২০০", unit: "কোটি" }, { label: "পরিকাঠামো", value: "৩৫,৮০০", unit: "কোটি" }] },
+    market: { kicker: "শেয়ার বাজার", title: "আজ বাজার বন্ধের সময়", date: "শুক্রবার, বিকেল ৩টে ৩০", rows: [{ name: "সেনসেক্স", value: "৮১,২৪৫.৩০", change: "+৪১২.৬০" }, { name: "নিফটি", value: "২৪,৮৬৫.১০", change: "+১২৮.৪০" }, { name: "সোনা (১০ গ্রাম)", value: "₹৭৬,৪২০", change: "−২১০" }, { name: "রুপো (কেজি)", value: "₹৯২,১০০", change: "+৩৫০" }, { name: "ডলার", value: "₹৮৪.১২", change: "−০.০৬" }] },
+    commodity: { kicker: "বাজারদর", title: "বাজারে আজকের দাম", date: "সকাল ৮টা", rows: [{ item: "আলু (জ্যোতি)", unit: "প্রতি কেজি", price: "₹৩২", change: "+২" }, { item: "পেঁয়াজ", unit: "প্রতি কেজি", price: "₹৫৫", change: "−৫" }, { item: "চাল", unit: "প্রতি কেজি", price: "₹৫০", change: "" }, { item: "মাছ", unit: "প্রতি কেজি", price: "₹৩২০", change: "+১০" }, { item: "ডিম", unit: "প্রতি হালি", price: "₹২৮", change: "+১" }] },
+    weather: { kicker: "আবহাওয়া", title: "আজকের আবহাওয়া", date: "শনিবার, ১৫ নভেম্বর", rows: WX_SAMPLE },
+    tile: { kicker: "উদ্ধৃতি", title: "খবর শুধু দেখার নয়, পড়ারও", text: "দেখুন ঘটনার ছবি। শুনুন ঘটনার বিবরণ। আর পড়ে জানুন ঘটনার সম্পূর্ণ প্রেক্ষাপট।", byline: `${OA_BRAND.short}` }
+    },
+  en: {
+    promo: { kicker: "New show", title: "The Night News", tagline: "All the day's big news, in one place", when: "Every day at 9pm", host: `Presented by the ${OA_BRAND.short} desk` },
+    info: { kicker: "News in numbers", title: "Where the state budget goes", note: "Figures in crore rupees", rows: [{ label: "Education", value: "42,500", unit: "crore" }, { label: "Health", value: "21,300", unit: "crore" }, { label: "Farming", value: "18,200", unit: "crore" }, { label: "Infrastructure", value: "35,800", unit: "crore" }] },
+    market: { kicker: "Stock market", title: "Markets at the close", date: "Friday, 3.30pm", rows: [{ name: "Sensex", value: "81,245.30", change: "+412.60" }, { name: "Nifty", value: "24,865.10", change: "+128.40" }, { name: "Gold (10 g)", value: "₹76,420", change: "−210" }, { name: "Silver (kg)", value: "₹92,100", change: "+350" }, { name: "Dollar", value: "₹84.12", change: "−0.06" }] },
+    commodity: { kicker: "Market prices", title: "Today's prices at the market", date: "8am", rows: [{ item: "Potatoes", unit: "per kg", price: "₹32", change: "+2" }, { item: "Onions", unit: "per kg", price: "₹55", change: "−5" }, { item: "Rice", unit: "per kg", price: "₹50", change: "" }, { item: "Fish", unit: "per kg", price: "₹320", change: "+10" }, { item: "Eggs", unit: "per four", price: "₹28", change: "+1" }] },
+    weather: { kicker: "Weather", title: "Today's weather", date: "Saturday, 15 November", rows: WX_SAMPLE },
+    tile: { kicker: "Quote", title: "News is not only to watch, but to read", text: "See the pictures. Hear what happened. And read the whole story behind it.", byline: `${OA_BRAND.short}` }
+  },
+  hi: {
+    promo: { kicker: "नया कार्यक्रम", title: "रात की ख़बरें", tagline: "दिन की सारी बड़ी ख़बरें, एक जगह", when: "हर दिन रात 9 बजे", host: `प्रस्तुति: ${OA_BRAND.short} डेस्क` },
+    info: { kicker: "अंकों में ख़बर", title: "राज्य के बजट में किस मद में कितना", note: "आंकड़े करोड़ रुपये में", rows: [{ label: "शिक्षा", value: "42,500", unit: "करोड़" }, { label: "स्वास्थ्य", value: "21,300", unit: "करोड़" }, { label: "कृषि", value: "18,200", unit: "करोड़" }, { label: "बुनियादी ढांचा", value: "35,800", unit: "करोड़" }] },
+    market: { kicker: "शेयर बाज़ार", title: "आज बाज़ार बंद होते समय", date: "शुक्रवार, दोपहर 3:30 बजे", rows: [{ name: "सेंसेक्स", value: "81,245.30", change: "+412.60" }, { name: "निफ़्टी", value: "24,865.10", change: "+128.40" }, { name: "सोना (10 ग्राम)", value: "₹76,420", change: "−210" }, { name: "चांदी (किलो)", value: "₹92,100", change: "+350" }, { name: "डॉलर", value: "₹84.12", change: "−0.06" }] },
+    commodity: { kicker: "बाज़ार भाव", title: "बाज़ार में आज के दाम", date: "सुबह 8 बजे", rows: [{ item: "आलू", unit: "प्रति किलो", price: "₹32", change: "+2" }, { item: "प्याज़", unit: "प्रति किलो", price: "₹55", change: "−5" }, { item: "चावल", unit: "प्रति किलो", price: "₹50", change: "" }, { item: "मछली", unit: "प्रति किलो", price: "₹320", change: "+10" }, { item: "अंडे", unit: "प्रति दर्जन", price: "₹84", change: "+3" }] },
+    weather: { kicker: "मौसम", title: "आज का मौसम", date: "शनिवार, 15 नवंबर", rows: WX_SAMPLE },
+    tile: { kicker: "उद्धरण", title: "ख़बर सिर्फ़ देखने की नहीं, पढ़ने की भी", text: "देखिए घटना की तस्वीरें। सुनिए घटना का ब्योरा। और पढ़कर जानिए घटना का पूरा संदर्भ।", byline: `${OA_BRAND.short}` }
+  }
 };
+const SAMPLE = SAMPLES[OA];
+
 const KEY = "rx-oap-v1";
 const S = (() => { let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* none */ } return { kind: "promo", orient: "h", style: "brand", dur: 12, music: true, mood: "", data: { ...structuredClone(SAMPLE), ...(saved.data || {}) }, ...saved, media: null, busy: false }; })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ kind: S.kind, orient: S.orient, style: S.style, dur: S.dur, music: S.music, mood: S.mood, data: S.data })); } catch { /* full or blocked */ } };

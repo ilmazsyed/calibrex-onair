@@ -4,6 +4,8 @@
 import { shell, api, toast, fail, esc, $, $$, istDay, printDoc } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { BRAND_EN, zoned, tzLabel, SHADES } from "./site/runtime.js";
+import { OA, oa3 } from "./site/onair.js";
+const OA_NAME = { bn: "Bengali", en: "English", hi: "Hindi" }[OA];
 
 const TABS = { polls: "Polls", results: "Results", comments: "Comments", sponsors: "Sponsors", reports: "Reports" };
 let tab = new URLSearchParams(location.search).get("tab") || "polls";
@@ -20,7 +22,7 @@ async function draw() {
 const VIEWS = {
   async polls(el) {
     const { polls } = await api("/api/admin/polls");
-    el.innerHTML = `<div class="panel"><h2>New poll</h2><form id="pf" class="stack"><input name="q" placeholder="Question (Bengali), e.g. বাসের ভাড়া বাড়ানো কি ঠিক?" required data-no-tr>
+    el.innerHTML = `<div class="panel"><h2>New poll</h2><form id="pf" class="stack"><input name="q" placeholder="Question (${OA_NAME}), e.g. ${oa3("বাসের ভাড়া বাড়ানো কি ঠিক?", "Is the bus fare rise fair?", "क्या बस किराया बढ़ाना ठीक है?")}" required data-no-tr>
       <div class="grid3">${[1, 2, 3, 4, 5].map(i => `<input name="o${i}" placeholder="Answer ${i}${i > 2 ? " (optional)" : ""}" ${i <= 2 ? "required" : ""} data-no-tr>`).join("")}</div><button class="btn green">Open the poll</button>
       <p class="muted" style="font-size:12px">Viewers vote in the app (one vote per device a day; no personal data is kept). On screen it always says it is not a scientific survey.</p></form></div>
       <div class="stack">${polls.map(p => { const total = (p.counts || []).reduce((a, b) => a + b, 0);
@@ -37,8 +39,8 @@ const VIEWS = {
   },
   async results(el) {
     const { boards } = await api("/api/admin/boards");
-    const form = (bd = { title: "", kind: "seats", total: 294, source: "ভারতের নির্বাচন কমিশন (results.eci.gov.in)", rows: [{ party: "", colour: SHADES.primary }] }) => `<form class="stack board" data-id="${bd.id || ""}">
-      <div class="grid3"><label>Title<input name="title" value="${esc(bd.title)}" placeholder="বিধানসভা নির্বাচন ২০২৬" data-no-tr></label><label>Kind<select name="kind"><option value="seats" ${bd.kind === "seats" ? "selected" : ""}>Seats (won + leading)</option><option value="votes" ${bd.kind === "votes" ? "selected" : ""}>Votes</option></select></label><label>Seats in the house<input name="total" type="number" value="${bd.total || 0}"></label></div>
+    const form = (bd = { title: "", kind: "seats", total: 294, source: "", rows: [{ party: "", colour: SHADES.primary }] }) => `<form class="stack board" data-id="${bd.id || ""}">
+      <div class="grid3"><label>Title<input name="title" value="${esc(bd.title)}" placeholder="${oa3("বিধানসভা নির্বাচন ২০২৬", "Assembly election 2026", "विधानसभा चुनाव 2026")}" data-no-tr></label><label>Kind<select name="kind"><option value="seats" ${bd.kind === "seats" ? "selected" : ""}>Seats (won + leading)</option><option value="votes" ${bd.kind === "votes" ? "selected" : ""}>Votes</option></select></label><label>Seats in the house<input name="total" type="number" value="${bd.total || 0}"></label></div>
       <div class="grid2"><label>Official source (shown on screen; required)<input name="source" value="${esc(bd.source || "")}" required data-no-tr></label><label>Blackout until (${tzLabel()}) — nothing goes on air before<input name="blackout" type="datetime-local" value="${bd.blackout_until ? zoned(Date.parse(bd.blackout_until)).toISOString().slice(0, 16) : ""}"></label></div>
       <table class="items"><thead><tr><th>Party</th><th>Colour</th><th>Won</th><th>Leading</th><th>Votes</th></tr></thead><tbody>${(bd.rows || []).map(r => `<tr><td><input data-k="party" value="${esc(r.party)}" data-no-tr></td><td><input data-k="colour" type="color" value="${esc(r.colour || SHADES.primary)}"></td><td><input data-k="won" type="number" value="${r.won || 0}" style="width:80px"></td><td><input data-k="leading" type="number" value="${r.leading || 0}" style="width:80px"></td><td><input data-k="votes" type="number" value="${r.votes || 0}" style="width:110px"></td></tr>`).join("")}</tbody></table>
       <div class="row"><button class="btn sm" type="button" data-addrow>+ Party</button><button class="btn green">Save figures</button>${bd.id ? `${chButtons("resbar", bd.id, "Bar on air")}<button class="btn sm" type="button" data-resfull="${bd.id}">Full screen now · ${CH.h}</button>${Object.keys(CH).map(c => `<button class="btn sm" type="button" data-resoff="${c}">Bar off · ${CH[c]}</button>`).join("")}<button class="btn sm" type="button" data-resdel="${bd.id}">Delete</button>` : ""}</div>

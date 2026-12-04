@@ -7,6 +7,7 @@
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { voiceBudget, chargeVoice, DEFAULT_TV_VOICE, DEFAULT_TV_RATE } from "./bulletinvoice.js";
 import { zoned, fromZoned } from "./site/runtime.js";
+import { OA_TTS } from "./site/onair.js";
 
 // Chirp 3 HD voices (Bengali, India), by how they sound.
 export const VOICE_LIST = {
@@ -50,7 +51,7 @@ export async function handleVoice(request, env, sub, b, { json, err, audit }) {
     let row = await env.DB.prepare("SELECT data FROM tts_audio WHERE key=?").bind(key).first();
     if (!row) {
       if (await voiceBudget(env) < text.length + 500) return err("This month's voice allowance is nearly used up.");
-      const audio = await synthesize(env, text, voice, "bn-IN", rate);
+      const audio = await synthesize(env, text, voice, OA_TTS, rate);
       await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(key, voice, text.length, audio.buffer).run();
       await chargeVoice(env, text.length);
       row = { data: audio };

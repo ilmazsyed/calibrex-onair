@@ -23,9 +23,10 @@ import { readLine, voiceKey, tvVoice, voiceRate, voiceBudget, chargeVoice } from
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { checkedPhotos } from "./bulletinimg.js";
 import { placesIn, topicOf } from "./segments.js";
-import { labelsOf, bulletinRank } from "./labels.js";
+import { labelsOf, bulletinRank, deskKey } from "./labels.js";
 import { zoned, REGION, DESK_CATEGORIES, DESK_LIST, FIRST_DESK, DEFAULT_LANG } from "./site/runtime.js";
 import { normRegion, normDk, DK_KEYS } from "./site/region.js";
+import { OA_TTS, OA_PHOTO, CREDIT_RE } from "./site/onair.js";
 
 // Entertainment and lifestyle desks (by their beat) do not become AVO stories.
 const SOFT_DESKS = DESK_LIST.filter(d => ["entertainment", "lifestyle"].includes(d.beat)).map(d => `'${d.category.replace(/'/g, "''")}'`).join(",") || "''";
@@ -120,7 +121,7 @@ async function prepare(env, row, sex) {
       if (!k || !text) continue;
       const have = await env.DB.prepare("SELECT length(data) AS n FROM tts_audio WHERE key=?").bind(k).first();
       if (have) { keys.push(k); bytes += have.n; continue; }
-      const audio = await synthesize(env, text, voice, "bn-IN", rate);
+      const audio = await synthesize(env, text, voice, OA_TTS, rate);
       await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(k, voice, text.length, audio.buffer).run();
       keys.push(k); bytes += audio.byteLength; chars += text.length;
     }
@@ -225,8 +226,8 @@ export function screenStory(r) {
     ...(() => { const e = j(r.extra, "{}"); return { phone: e.phone || null, order: e.order || null, full: e.full || null, scene: e.scene || "", bg: e.bg || "", len: e.len || 0 }; })(),
     upd: (r.origin || "auto") === "auto" && !!(r.prepared_at && r.created_at && Date.parse(r.prepared_at) - Date.parse(String(r.created_at).replace(" ", "T") + "Z") > 15 * 60e3),
     // The explainer look (src/engine.js exSlides): the region's, the city's and the country's politics, the world
-    // and Bangladesh. Other stories keep the AVO's own look.
-    ex: (() => { const sc = j(r.extra, "{}").scene; return sc ? sc === "explainer" : null; })() ?? (bulletinRank(r.desk, `${r.title} ${j(r.script, "[]").slice(0, 2).join(" ")}`) <= 2 || ["World"].includes(r.desk) || /বাংলাদেশ|ঢাকা/.test(r.title || "")),
+    // and the neighbours the site follows. Other stories keep the AVO's own look.
+    ex: (() => { const sc = j(r.extra, "{}").scene; return sc ? sc === "explainer" : null; })() ?? (bulletinRank(r.desk, `${r.title} ${j(r.script, "[]").slice(0, 2).join(" ")}`) <= 2 || ["World"].includes(r.desk) || deskKey(r.desk, r.title || "") === "near"),
     ...labelsOf(r.desk, `${r.title} ${j(r.script, "[]").join(" ")}`, (() => { try { return JSON.parse(r.labels || "null"); } catch { return null; } })()) };
 }
 
@@ -279,7 +280,7 @@ function cleanManual(b, max = 450) {
   if (brief.length > max) throw new Error(`The brief is longer than ${max} characters.`);
   const images = (Array.isArray(b.images) ? b.images : []).map(x => ({ url: String(x?.url || "").trim(), credit: String(x?.credit || "").replace(/\s+/g, " ").trim().slice(0, 120) }))
     .filter(x => /^(https:\/\/|\/media\/)/.test(x.url)).slice(0, 8)
-    .map(x => ({ url: x.url, credit: x.credit ? (x.credit.startsWith("ছবি") ? x.credit : `ছবি: ${x.credit}`) : "" }));
+    .map(x => ({ url: x.url, credit: x.credit ? (CREDIT_RE.test(x.credit) ? x.credit : `${OA_PHOTO}: ${x.credit}`) : "" }));
   const region = normRegion(b.region);
   const desk = DESK_OK.includes(b.desk) ? b.desk : FIRST_DESK;
   // Videos (links, added by hand): shown like the pictures, muted.

@@ -36,7 +36,7 @@ export const DEFAULT_CHARTER = {
   // Corrections applied to everything written: `find` becomes `replace`, unless `unless` already
   // stands within the twenty-five characters before it.
   corrections: Array.isArray(SITE.charter?.corrections) ? SITE.charter.corrections : [],
-  avoid: ["চাঞ্চল্যকর", "বিস্ফোরক", "ধুন্ধুমার", "shocking", "explosive", "slams", "sensational"],
+  avoid: ["চাঞ্চল্যকর", "বিস্ফোরক", "ধুন্ধুমার", "shocking", "explosive", "slams", "sensational", "सनसनीखेज़", "सनसनीखेज", "विस्फोटक", "धमाकेदार"],
   prefer: [],
   notes: "",
   access: []

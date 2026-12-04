@@ -5,6 +5,7 @@
 // the device's own voice.
 import { getBySlug, isPublic, textBlocks, shownIn } from "./store.js";
 import { isLang, localiseArticles } from "./translate.js";
+import { DEFAULT_LANG } from "./site/runtime.js";
 
 // Voices per language: female and male, each with a fallback. Override in wrangler.toml with
 // TTS_VOICE_<LANG>_<FEMALE|MALE>, e.g. TTS_VOICE_BN_MALE = "bn-IN-Chirp3-HD-Orus".
@@ -13,7 +14,8 @@ const VOICES = {
   en: { code: "en-IN", female: "en-IN-Chirp3-HD-Sulafat", male: "en-IN-Chirp3-HD-Charon", fallback: { female: "en-IN-Neural2-A", male: "en-IN-Neural2-B" } },
   hi: { code: "hi-IN", female: "hi-IN-Chirp3-HD-Sulafat", male: "hi-IN-Chirp3-HD-Charon", fallback: { female: "hi-IN-Neural2-A", male: "hi-IN-Neural2-B" } }
 };
-export const DEFAULT_VOICE = VOICES.bn.female;
+// (the site's main language's woman's voice)
+export const DEFAULT_VOICE = (VOICES[DEFAULT_LANG] || VOICES.en).female;
 const MAX_CHARS = 1500;                                   // well under the 5,000-byte request limit
 
 export const ttsEnabled = env => Boolean(env.GOOGLE_TTS_API_KEY);

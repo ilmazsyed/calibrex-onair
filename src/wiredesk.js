@@ -21,6 +21,7 @@ import { SITE, BRAND_EN, SITE_HOST, siteCity, DEFAULT_LANG, SITE_LANGS } from ".
 import { filingModel } from "./site/filing.js";
 import { writingStyle, writingStyles } from "./site/writing.js";
 import { WIRE_WRITER } from "./writers.js";
+import { OA } from "./site/onair.js";
 
 // How stories are filed: from the site's desks (src/site/filing.js).
 const FILING = filingModel(DESK_SET, SITE);
@@ -186,6 +187,9 @@ const SCHEMA = { type: "OBJECT", properties: { place: PLACE_SCHEMA, scope: { typ
 // The house writing style, from the site (src/site/writing.js): the Bengali one alone, for
 // Bengali-only tasks, and every language the desk writes, for the rewrites.
 export const BENGALI_STYLE = writingStyle(SITE, "bn");
+// The house style of the on-air language (src/site/onair.js): what the channel says and shows.
+export const ONAIR_STYLE = writingStyle(SITE, OA);
+export const ONAIR_LANG = LANG_NAME[OA];
 export const WRITING_STYLE = writingStyles(SITE, WL);
 
 const CITY = siteCity("en");
@@ -420,8 +424,8 @@ export async function videoHeadlines(env, n = 15) {
   let lines = {};
   const q = wireReady(env) ? await quota(env) : null;
   if (q && !q.blockedUntil && q.left > 150) {
-    const text = `For each YouTube video below, write ONE short Bengali headline (at most ten words) that says what the video is about, using its title and description. Bengali words only: leave out the channel's name, "Shorts", "Breaking", "Live", hashtags, emoji, English words, links, dates and every prefix or suffix. No quotation marks and no দাঁড়ি at the end.\n\n${results.map(r => `id: ${r.id}\ntitle: ${r.title}\ndescription: ${String(r.description || "").slice(0, 600)}`).join("\n\n")}`;
-    try { const out = await callGemini(env, text, false, false, 0, { system: BENGALI_STYLE, schema: LINE_SCHEMA }); for (const x of out.items || []) lines[x.id] = tidyLine(x.line); } catch (e) { if (!e.retry) console.error("video headlines:", e?.message || e); else return { done: 0, waiting: true }; }
+    const text = `For each YouTube video below, write ONE short ${ONAIR_LANG} headline (at most ten words) that says what the video is about, using its title and description. ${ONAIR_LANG} words only: leave out the channel's name, "Shorts", "Breaking", "Live", hashtags, emoji, ${OA === "en" ? "words in other languages" : "English words"}, links, dates and every prefix or suffix. No quotation marks and no full stop at the end.\n\n${results.map(r => `id: ${r.id}\ntitle: ${r.title}\ndescription: ${String(r.description || "").slice(0, 600)}`).join("\n\n")}`;
+    try { const out = await callGemini(env, text, false, false, 0, { system: ONAIR_STYLE, schema: LINE_SCHEMA }); for (const x of out.items || []) lines[x.id] = tidyLine(x.line); } catch (e) { if (!e.retry) console.error("video headlines:", e?.message || e); else return { done: 0, waiting: true }; }
   }
   const stmts = results.map(r => env.DB.prepare("UPDATE tv_items SET headline=? WHERE yt_id=?").bind(lines[r.id] || bnLine(r.title, r.description) || " ", r.id));
   await env.DB.batch(stmts);

@@ -4,6 +4,7 @@
 // the site logo). draw(ctx, spec, t) paints the frame at time t (seconds) of a graphic `spec.dur`
 // seconds long; the desk plays it, and records it into a video file (src/oapdesk.js).
 import { BRAND_EN, SHADES, mixHex } from "./site/runtime.js";
+import { oa } from "./site/onair.js";
 
 // The styles the desk offers, each inside the channel's look.
 const hexA = (h, a) => `rgba(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",")},${a})`;
@@ -238,7 +239,7 @@ function info(ctx, s, A, W, H, u, V, t, D) {
 function board(ctx, s, A, W, H, u, V, t, D, kind) {
   const S = A.S; backdrop(ctx, S, W, H, t, A.map); specks(ctx, S, W, H, t);
   const pad = V ? 60 * u : 100 * u;
-  kickerTab(ctx, S, s.kicker || (kind === "market" ? "বাজার" : kind === "weather" ? "আবহাওয়া" : "বাজারদর"), pad, TOP(V), u, t, .5);
+  kickerTab(ctx, S, s.kicker || (kind === "market" ? oa("বাজার") : kind === "weather" ? oa("আবহাওয়া") : oa("বাজারদর")), pad, TOP(V), u, t, .5);
   const T = fitText(ctx, s.title, V ? W - pad * 2 : W - pad * 2 - 200 * u, (V ? 84 : 70) * u, 2, 800, SERIF); ctx.textBaseline = "top";
   const ty = TOP(V) + 70 * u; words(ctx, T.lines, pad, ty, T.px * 1.2, t, .8, .6, S.ink);
   let y = ty + T.lines.length * T.px * 1.2 + (s.date ? 0 : 30 * u);

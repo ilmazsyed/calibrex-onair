@@ -11,6 +11,7 @@ import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
 import { libraryPicker } from "./libpick.js";
 import { BRAND_EN } from "./site/runtime.js";
+import { oa3 } from "./site/onair.js";
 
 const S = { d: null, mon: {}, lines: [""], media: null, bb: null, bbDirty: false };
 const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
@@ -50,7 +51,7 @@ function drawBreak() {
   const keep = $("#bH") ? { h: $("#bH").checked, v: $("#bV").checked, m: $("#bMusic").checked, sec: $("#bSec").value, link: $("#bLink").value } : null;
   $(".bd-break").innerHTML = `<h2>Break in now</h2>
     ${on.length ? `<div class="bd-onair"><span class="tag red">BREAKING ON AIR</span>${on.map(([ch, b]) => `<span><b data-no-tr>${esc(b.text)}</b> <small class="muted">${CH[ch]} · ${when(b.at)}</small></span>`).join("")}</div>` : ""}
-    <div class="bd-lines">${S.lines.map((t, i) => `<label class="bd-line"><span>${digits(i + 1)}</span><textarea rows="2" maxlength="160" data-bl="${i}" data-no-tr placeholder="${i ? "পরের লাইন (ঐচ্ছিক)" : "ব্রেকিং শিরোনাম লিখুন"}">${esc(t)}</textarea>${i ? `<button class="btn sm" type="button" data-blrm="${i}" aria-label="Remove">✕</button>` : ""}</label>`).join("")}</div>
+    <div class="bd-lines">${S.lines.map((t, i) => `<label class="bd-line"><span>${digits(i + 1)}</span><textarea rows="2" maxlength="160" data-bl="${i}" data-no-tr placeholder="${i ? oa3("পরের লাইন (ঐচ্ছিক)", "Next line (optional)", "अगली पंक्ति (वैकल्पिक)") : oa3("ব্রেকিং শিরোনাম লিখুন", "Write the breaking headline", "ब्रेकिंग हेडलाइन लिखिए")}">${esc(t)}</textarea>${i ? `<button class="btn sm" type="button" data-blrm="${i}" aria-label="Remove">✕</button>` : ""}</label>`).join("")}</div>
     <div class="row" style="flex-wrap:wrap">${S.lines.length < 5 ? `<button class="btn sm" type="button" id="bAdd">+ Add a line</button>` : ""}<small class="muted">${digits(S.lines.length)} / ${digits(5)} lines · read back to back, each for the seconds chosen</small></div>
     <div class="bd-media"><b>Picture or video (optional)</b>
       ${S.media ? `<div class="bd-mprev">${S.media.kind === "image" ? `<img src="${esc(S.media.url)}" alt="">` : `<span class="tag">${S.media.kind === "yt" ? "YOUTUBE" : "VIDEO"}</span>`}<small data-no-tr>${esc(S.media.url)}</small><button class="btn sm red" type="button" id="bMx">Remove</button></div>` : ""}
@@ -118,7 +119,7 @@ function drawBig() {
   const B = S.bb, on = !!cur?.on;
   $(".bd-big").innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>BIG BREAKING <small class="muted">(over the ticker)</small></h2>${on ? `<span class="tag red">ON AIR · ${cur.continuous ? "Continuous" : "Every 30 seconds"} · ${[cur.channels?.h && `${BRAND_EN.tv}`, cur.channels?.v && `${BRAND_EN.shorts}`].filter(Boolean).join(" + ")}</span>` : `<span class="tag">OFF</span>`}</div>
     <p class="muted" style="margin:0">Up to seven lines (at least one). Each line comes in with the BIG BREAKING wipe and stays seven seconds.</p>
-    <div class="bd-lines">${B.lines.map((t, i) => `<label class="bd-line"><span>${digits(i + 1)}</span><textarea rows="2" maxlength="160" data-bb="${i}" data-no-tr placeholder="${i ? "পরের লাইন (ঐচ্ছিক)" : "বড় ব্রেকিং লিখুন"}">${esc(t)}</textarea>${B.lines.length > 1 ? `<button class="btn sm" type="button" data-bbrm="${i}" aria-label="Remove">✕</button>` : ""}</label>`).join("")}</div>
+    <div class="bd-lines">${B.lines.map((t, i) => `<label class="bd-line"><span>${digits(i + 1)}</span><textarea rows="2" maxlength="160" data-bb="${i}" data-no-tr placeholder="${i ? oa3("পরের লাইন (ঐচ্ছিক)", "Next line (optional)", "अगली पंक्ति (वैकल्पिक)") : oa3("বড় ব্রেকিং লিখুন", "Write the big breaking", "बड़ी ब्रेकिंग लिखिए")}">${esc(t)}</textarea>${B.lines.length > 1 ? `<button class="btn sm" type="button" data-bbrm="${i}" aria-label="Remove">✕</button>` : ""}</label>`).join("")}</div>
     <div class="row" style="flex-wrap:wrap">${B.lines.length < 7 ? `<button class="btn sm" type="button" id="bbAdd">+ Add a line</button>` : ""}<small class="muted">${digits(B.lines.filter(x => x.trim()).length)} / ${digits(7)} lines</small></div>
     <div class="row" style="flex-wrap:wrap;gap:14px">
       <label class="chk"><input type="checkbox" id="bbH" ${B.h ? "checked" : ""}> ${BRAND_EN.tv}</label>

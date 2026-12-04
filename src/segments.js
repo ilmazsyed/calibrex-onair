@@ -21,10 +21,19 @@ import { sentencesIn } from "./sentences.js";
 import { labelsOf } from "./labels.js";
 import { BRAND_EN, zoned, REGION, DESK_LIST, DEFAULT_LANG } from "./site/runtime.js";
 import { normSeg } from "./site/region.js";
+import { OA, oa3, oaDigits, oaNum, OA_UNITS, OA_MONTHS } from "./site/onair.js";
 
 // The segments' names on air. Two are named from the site's region: the home desks' ten (its city
 // or region desk's name) and the neighbours' desk (only when the site follows neighbours).
-export const SEG_NAMES = { city: "শহরের খবর", home10: `${REGION.homeName("bn") || "শহর ও রাজ্য"} ১০`, ...(REGION.near ? { near: `${REGION.nearName("bn")} ডেস্ক` } : {}), world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর", entertainment: "বিনোদনের খবর", lifestyle: "জীবনধারা" };
+export const SEG_NAMES = {
+  city: oa3("শহরের খবর", "City News", "शहर की ख़बरें"),
+  home10: `${REGION.homeName(OA) || oa3("শহর ও রাজ্য", "Home", "शहर और राज्य")} ${oaDigits(10)}`,
+  ...(REGION.near ? { near: oa3(`${REGION.nearName("bn")} ডেস্ক`, `${REGION.nearName("en")} Desk`, `${REGION.nearName("hi")} डेस्क`) } : {}),
+  world: oa3("এক মিনিটে বিশ্ব", "World in a Minute", "एक मिनट में दुनिया"), numbers: oa3("সংখ্যায় আজ", "Today in Numbers", "आज, अंकों में"),
+  sports: oa3("খেলার খবর", "Sport", "खेल की ख़बरें"), onthisday: oa3("আজকের দিনে", "On This Day", "आज के दिन"),
+  soth: oa3("এই ঘণ্টার বড় খবর", "Story of the Hour", "इस घंटे की बड़ी ख़बर"), entertainment: oa3("বিনোদনের খবর", "Entertainment", "मनोरंजन की ख़बरें"),
+  lifestyle: oa3("জীবনধারা", "Lifestyle", "जीवनशैली")
+};
 // Slots a (:08 and :38) and b (:22 and :52) rotate half-hour by half-hour; slot c follows the
 // quick bulletins at :15 and :45 with the desk segments (sports, entertainment, world, lifestyle),
 // a fixed turn for each quarter so the promos can say when each one plays.
@@ -48,30 +57,47 @@ export function clockOf(s) {
   return out;
 }
 
-const BN = "০১২৩৪৫৬৭৮৯", toNum = t => Number(String(t).replace(/[০-৯]/g, d => BN.indexOf(d)).replace(/,/g, ""));
-const UNITS = "কোটি|লক্ষ|লাখ|হাজার|টাকা|জন|শতাংশ|%|ফুট|কিমি|কিলোমিটার|ডিগ্রি|বছর|দিন|ঘণ্টা|মিটার|টন|বিঘা|একর|কেজি|টি";
+// A figure and the unit it is counted in, in the on-air language (src/site/onair.js); a count of
+// years over 150 is a date, not a figure.
+const toNum = oaNum;
+const UNITS = OA === "bn" ? `${OA_UNITS}|টি` : OA_UNITS;
+const YEARS = /^(বছর|years|साल|वर्ष)$/;
 const FIG = new RegExp(`([০-৯0-9][০-৯0-9,.]*)\\s*(${UNITS})(?![\\p{L}\\p{M}])`, "u");
-const CITY = /মেট্রো|লোকাল ট্রেন|ট্রেন বাতিল|ট্রেন চলাচল|যানজট|ট্র্যাফিক|ট্রাফিক|বাস ধর্মঘট|বাস পরিষেবা|লোডশেডিং|বিদ্যুৎ বিভ্রাট|জল সরবরাহ|ফেরি|উড়ালপুল|রাস্তা বন্ধ|অটো|ক্যাব|বিমানবন্দর|শিয়ালদহ|হাওড়া স্টেশন/;
+// A city-life story (the trains, the roads, the power and the water), in any of the languages.
+const CITY = new RegExp([
+  "মেট্রো|লোকাল ট্রেন|ট্রেন বাতিল|ট্রেন চলাচল|যানজট|ট্র্যাফিক|ট্রাফিক|বাস ধর্মঘট|বাস পরিষেবা|লোডশেডিং|বিদ্যুৎ বিভ্রাট|জল সরবরাহ|ফেরি|উড়ালপুল|রাস্তা বন্ধ|অটো|ক্যাব|বিমানবন্দর",
+  "\\b(?:metro|local trains?|trains? cancelled|train services?|traffic|gridlock|jam|bus strike|bus services?|power cuts?|outage|load.?shedding|water supply|ferry|flyover|road closed|roads? closures?|airport|commuters?)\\b",
+  "मेट्रो|लोकल ट्रेन|ट्रेन रद्द|जाम|ट्रैफ़िक|ट्रैफिक|बस हड़ताल|बिजली कटौती|बिजली गुल|पानी की आपूर्ति|जलापूर्ति|फ्लाईओवर|सड़क बंद|हवाई अड्डा|एयरपोर्ट"
+].join("|"), "i");
 const plain = t => String(t || "").replace(/<[^>]+>/g, " ").replace(/[#*_>]+/g, " ").replace(/\s+/g, " ").trim();
 // The first sentence, whole (never cut with a "…"; src/sentences.js).
 const firstSentence = t => sentencesIn(t)[0] || "";
 
-// আজকের দিনে: Bengali Wikipedia's day page ("১১ নভেম্বর"), its events section, three lines.
-const MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
-const bnNum = n => String(n).replace(/\d/g, d => BN[d]);
+// On this day: the day's page on Wikipedia in the on-air language ("১১ নভেম্বর", "November 11",
+// "11 नवंबर"), its events section, three lines.
+const WIKI_MONTHS = { hi: ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितम्बर", "अक्टूबर", "नवम्बर", "दिसम्बर"] };
+const dayPage = d => OA === "en" ? `${OA_MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
+  : `${oaDigits(d.getUTCDate())} ${(WIKI_MONTHS[OA] || OA_MONTHS)[d.getUTCMonth()]}`;
+const EVENTS = /^(ঘটনা|ঘটনাবলী|ঘটনাবলি|Events|घटनाएँ|घटनाएं|घटनाएँ|प्रमुख घटनाएँ|प्रमुख घटनाएं)/;
+// The events section, its sub-headings (an English page's centuries) included.
+function eventsOf(text) {
+  const parts = text.split(/\n(?===[^=])/), i = parts.findIndex(p => EVENTS.test(p.replace(/^==\s*/, "")));
+  return i < 0 ? "" : parts[i];
+}
 const unwiki = t => String(t).replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g, "").replace(/\{\{[^{}]*\}\}/g, "").replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[https?:\S+\s([^\]]*)\]/g, "$1").replace(/'{2,}/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 async function onThisDay(env) {
-  const d = zoned(), key = `otd:${d.toISOString().slice(5, 10)}`;
+  // (kept per language: a site that changes its main language fetches the day again)
+  const d = zoned(), key = `otd:${OA}:${d.toISOString().slice(5, 10)}`;
   const have = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first().catch(() => null);
   if (have) { try { const j = JSON.parse(have.value); if (j.y === d.getUTCFullYear() && (j.items.length || Date.now() - j.at < 6 * 3600e3)) return j.items; } catch { /* again */ } }
   let items = [];
   try {
-    const page = `${bnNum(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}`;
-    const r = await fetch(`https://bn.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&redirects=1&page=${encodeURIComponent(page)}`, { headers: { "user-agent": `${BRAND_EN.short}TV/1.0 (news channel; on-this-day card)` }, signal: AbortSignal.timeout(8000) });
+    const page = dayPage(d);
+    const r = await fetch(`https://${OA}.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&redirects=1&page=${encodeURIComponent(page)}`, { headers: { "user-agent": `${BRAND_EN.short}TV/1.0 (news channel; on-this-day card)` }, signal: AbortSignal.timeout(8000) });
     const text = (await r.json())?.parse?.wikitext?.["*"] || "";
-    const sec = text.split(/\n==+\s*/).find(s => /^(ঘটনা|ঘটনাবলী|ঘটনাবলি)/.test(s)) || "";
+    const sec = eventsOf(text);
     for (const line of sec.split("\n")) {
-      const m = line.match(/^\*+\s*(?:\[\[)?([০-৯0-9]{3,4})(?:\]\])?\s*(?:খ্রি\S*)?\s*[-–—:]\s*(.+)$/);
+      const m = line.match(/^\*+\s*(?:\[\[)?([০-৯0-9]{3,4})(?:\]\])?\s*(?:খ্রি\S*|AD|CE|ई\.?)?\s*(?:[-–—:]|\{\{snd\}\}|&ndash;)\s*(.+)$/);
       if (!m) continue;
       const y = toNum(m[1]), t = unwiki(m[2]);
       if (y >= 1000 && t.length >= 20 && t.length <= 170) items.push({ y, text: t });
@@ -97,13 +123,14 @@ export const placesIn = text => {
   return out.slice(0, 3);
 };
 // What the story is about, for the segment's icon.
-const TOPICS = [["fire", /আগুন|অগ্নিকাণ্ড|বিস্ফোরণ|দমকল/], ["crash", /দুর্ঘটনা|সংঘর্ষ|লাইনচ্যুত|উল্টে/], ["crime", /পুলিশ|গ্রেফতার|খুন|চুরি|ডাকাতি|অভিযুক্ত|সিবিআই|ইডি|তদন্ত|আটক|হামলা|গুলি|বোমা|জঙ্গি/],
-  ["court", /আদালত|হাইকোর্ট|সুপ্রিম কোর্ট|বিচারপতি|মামলা|রায়/], ["vote", /নির্বাচন|ভোট|প্রার্থী|কমিশন|বিধানসভা|লোকসভা/], ["weather", /বৃষ্টি|ঝড়|ঘূর্ণিঝড়|আবহাওয়া|তাপমাত্রা|শীত|গরম|বন্যা|নিম্নচাপ/],
-  ["health", /হাসপাতাল|চিকিৎসা|ডেঙ্গি|রোগী|স্বাস্থ্য|ডাক্তার|চিকিৎসক/], ["sport", /ম্যাচ|ক্রিকেট|ফুটবল|গোল|উইকেট|মোহনবাগান|ইস্টবেঙ্গল|টুর্নামেন্ট/],
-  ["faith", /পুজো|প্রতিমা|বিসর্জন|উৎসব|মন্দির|ভক্ত|ইদ(?![\p{L}\p{M}])|ইদের|মেলা/], ["travel", /ট্রেন|মেট্রো|বাস|বিমান|উড়ান|ফেরি|রাস্তা|যান চলাচল/], ["protest", /বিক্ষোভ|ধর্মঘট|অবরোধ|মিছিল|আন্দোলন/],
-  ["money", /টাকা|দাম(?![\p{L}\p{M}])|দামে|বাজার|শেয়ার|বাজেট|কর(?![\p{L}\p{M}])|করের|ব্যাংক|ব্যাঙ্ক/], ["school", /পরীক্ষা|স্কুল|বিশ্ববিদ্যালয়|ছাত্র|শিক্ষক|পড়ুয়া/], ["politics", /মন্ত্রী|সরকার|তৃণমূল|বিজেপি|সিপিএম|কংগ্রেস|দল(?![\p{L}\p{M}])|দলের|দলীয়|নেতা/]];
+// (Bengali, English and Hindi words; English is matched in any case, src: TOPIC_RE.)
+const TOPICS = [["fire", /আগুন|অগ্নিকাণ্ড|বিস্ফোরণ|দমকল|fire|blaze|explosion|blast|firefighters|आग|विस्फोट|धमाका|दमकल/], ["crash", /দুর্ঘটনা|সংঘর্ষ|লাইনচ্যুত|উল্টে|accident|crash|collision|derail\w*|overturned|हादसा|दुर्घटना|टक्कर|पटरी से उतर/], ["crime", /পুলিশ|গ্রেফতার|খুন|চুরি|ডাকাতি|অভিযুক্ত|সিবিআই|ইডি|তদন্ত|আটক|হামলা|গুলি|বোমা|জঙ্গি|police|arrest\w*|murder\w*|killed|theft|robbery|accused|CBI|ED|probe|investigation|detained|attack\w*|shot|shooting|bomb|militants?|terror\w*|पुलिस|गिरफ़्तार|गिरफ्तार|हत्या|चोरी|डकैती|आरोपी|सीबीआई|ईडी|जांच|जाँच|हिरासत|हमला|गोली|बम|आतंकी/],
+  ["court", /আদালত|হাইকোর্ট|সুপ্রিম কোর্ট|বিচারপতি|মামলা|রায়|court|High Court|Supreme Court|judge|justice|verdict|case|ruling|अदालत|हाईकोर्ट|हाई कोर्ट|सुप्रीम कोर्ट|न्यायाधीश|मामला|मुक़दमा|फ़ैसला|फैसला/], ["vote", /নির্বাচন|ভোট|প্রার্থী|কমিশন|বিধানসভা|লোকসভা|elections?|polls?|votes?|voting|candidates?|Election Commission|assembly|parliament|चुनाव|वोट|मतदान|उम्मीदवार|प्रत्याशी|चुनाव आयोग|विधानसभा|लोकसभा/], ["weather", /বৃষ্টি|ঝড়|ঘূর্ণিঝড়|আবহাওয়া|তাপমাত্রা|শীত|গরম|বন্যা|নিম্নচাপ|rain\w*|storm|cyclone|weather|temperature|cold|heat\w*|floods?|depression|monsoon|बारिश|तूफ़ान|तूफान|चक्रवात|मौसम|तापमान|ठंड|गर्मी|बाढ़|मानसून/],
+  ["health", /হাসপাতাল|চিকিৎসা|ডেঙ্গি|রোগী|স্বাস্থ্য|ডাক্তার|চিকিৎসক|hospital|treatment|dengue|patients?|health|doctors?|अस्पताल|इलाज|डेंगू|मरीज़|मरीज|स्वास्थ्य|डॉक्टर/], ["sport", /ম্যাচ|ক্রিকেট|ফুটবল|গোল|উইকেট|মোহনবাগান|ইস্টবেঙ্গল|টুর্নামেন্ট|match|cricket|football|goal|wickets?|tournament|league|cup|मैच|क्रिकेट|फ़ुटबॉल|फुटबॉल|गोल|विकेट|टूर्नामेंट/],
+  ["faith", /পুজো|প্রতিমা|বিসর্জন|উৎসব|মন্দির|ভক্ত|ইদ(?![\p{L}\p{M}])|ইদের|মেলা|festival|temple|mosque|church|devotees|puja|Eid|fair|pilgrims?|पूजा|उत्सव|त्योहार|मंदिर|भक्त|ईद|मेला/], ["travel", /ট্রেন|মেট্রো|বাস|বিমান|উড়ান|ফেরি|রাস্তা|যান চলাচল|trains?|metro|bus|flights?|airline|ferry|road|traffic|ट्रेन|मेट्रो|बस|उड़ान|विमान|सड़क|यातायात/], ["protest", /বিক্ষোভ|ধর্মঘট|অবরোধ|মিছিল|আন্দোলন|protests?|strike|blockade|march|rally|agitation|विरोध|प्रदर्शन|हड़ताल|धरना|जुलूस|आंदोलन/],
+  ["money", /টাকা|দাম(?![\p{L}\p{M}])|দামে|বাজার|শেয়ার|বাজেট|কর(?![\p{L}\p{M}])|করের|ব্যাংক|ব্যাঙ্ক|prices?|market|shares?|budget|tax\w*|banks?|economy|inflation|rupees?|dollars?|रुपये|दाम|क़ीमत|कीमत|बाज़ार|बाजार|शेयर|बजट|कर|टैक्स|बैंक/], ["school", /পরীক্ষা|স্কুল|বিশ্ববিদ্যালয়|ছাত্র|শিক্ষক|পড়ুয়া|exams?|schools?|universit\w+|students?|teachers?|परीक्षा|स्कूल|विश्वविद्यालय|छात्र|शिक्षक/], ["politics", /মন্ত্রী|সরকার|তৃণমূল|বিজেপি|সিপিএম|কংগ্রেস|দল(?![\p{L}\p{M}])|দলের|দলীয়|নেতা|minister|government|party|BJP|Congress|leader|opposition|president|prime minister|मंत्री|सरकार|भाजपा|बीजेपी|कांग्रेस|पार्टी|नेता|विपक्ष/]];
 // A word must start where the match starts (so "রায়" is not found in "ইসরায়েল", nor "বাস" in "বিশ্বাস").
-const atWordStart = re => new RegExp(`(?<![\\p{L}\\p{M}])(?:${re.source})`, "u");
+const atWordStart = re => new RegExp(`(?<![\\p{L}\\p{M}])(?:${re.source})(?![a-z])`, "iu");
 const TOPIC_RE = TOPICS.map(([k, re]) => [k, atWordStart(re)]);
 export const topicOf = text => (TOPIC_RE.find(([, re]) => re.test(text)) || ["news"])[0];
 const QUOTE = /[“"‘']([^”"’']{25,170})[”"’']/;
@@ -128,7 +155,7 @@ async function storyOfHour(env, avo) {
     timeline = results.filter(r => { let n = 0; for (const w of words(r.title)) if (W.has(w)) n++; return n >= 2; }).slice(0, 4).map(r => ({ t: r.title, at: r.published_at })).reverse();
   }
   // A figure in each sentence, if it has one (the segment counts it up on screen).
-  const figs = lines.map(l => { const m = l.match(FIG); const n = m ? toNum(m[1]) : 0; return n > 0 && !(m[2] === "বছর" && n > 150) ? { n, dec: /[.]/.test(m[1]), unit: m[2] } : null; });
+  const figs = lines.map(l => { const m = l.match(FIG); const n = m ? toNum(m[1]) : 0; return n > 0 && !(YEARS.test(m[2]) && n > 150) ? { n, dec: /[.]/.test(m[1]), unit: m[2] } : null; });
   // No photographs: the story of the hour is told in the channel's own graphics (a search picture
   // can belong to another story).
   return { id: top.id, t: top.title, d: top.desk, at: top.at, lines, voice: top.voice, secs: top.secs, upd: !!top.upd, topic: topicOf(`${top.title} ${lines.slice(0, 2).join(" ")}`),
@@ -157,7 +184,7 @@ export async function segmentsData(env, s, voices = new Map(), avo = []) {
     const numbers = [];
     for (const x of all) {
       const m = (`${x.t} ${x.line}`).match(FIG); if (!m) continue;
-      const n = toNum(m[1]); if (!(n > 0) || (m[2] === "বছর" && n > 150)) continue;
+      const n = toNum(m[1]); if (!(n > 0) || (YEARS.test(m[2]) && n > 150)) continue;
       numbers.push({ n, dec: /[.]/.test(m[1]), unit: m[2], line: x.t, d: x.d, dk: x.dk });
       if (numbers.length >= 5) break;
     }

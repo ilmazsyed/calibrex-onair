@@ -3,15 +3,18 @@
 // its deadline (45 minutes before the edition) from the stories the desks sent to the newsprint
 // and the day's news; here the editor chooses the lead, moves, orders and removes stories and
 // their pictures, adds others, and approves it. At the edition's time it is printed, approved or
-// not. The owner chooses who is reminded. The English and Hindi editions are made from the Bengali
+// not. The owner chooses who is reminded. The English and Hindi editions are made from the ${LANGS[BASE]}
 // one, and each can be edited on its own (its lead, its stories, their words and pictures), before
 // it is printed and after: a printed paper changes for readers as soon as it is saved.
 import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { digits } from "./i18n.js";
-import { REGION, localeOf } from "./site/runtime.js";
+import { REGION, localeOf, SITE_LANGS } from "./site/runtime.js";
+import { OA } from "./site/onair.js";
 
-const S = { list: null, id: "", ed: null, cands: [], dirty: false, showAdd: "", form: null, lang: "bn" };
-const LANGS = { bn: "Bengali", en: "English", hi: "Hindi" };
+const S = { list: null, id: "", ed: null, cands: [], dirty: false, showAdd: "", form: null, lang: OA };
+// The paper is made in the site's main language (src/site/onair.js) and translated into the others.
+const BASE = OA, LANGS = Object.fromEntries(Object.entries({ bn: "Bengali", en: "English", hi: "Hindi" }).filter(([k]) => k === BASE || SITE_LANGS.includes(k)).sort(([a], [b]) => (b === BASE) - (a === BASE)));
+const OTHER_NAMES = Object.keys(LANGS).filter(k => k !== BASE).map(k => LANGS[k]).join(" and ");
 const LQ = () => `lang=${S.lang}`;
 const BY = { bn: "নিজস্ব সংবাদদাতা", en: "Our Correspondent", hi: "हमारे संवाददाता" };
 const SLOT = { morning: "Morning edition", evening: "Evening edition" };
@@ -49,10 +52,10 @@ function draw() {
     <small class="muted">${out ? `<span>Printed at</span> <span data-no-tr>${istClock(Date.parse(ed.published_at), false)}</span>` : `<span>Deadline</span> <span data-no-tr>${istClock(Date.parse(E.deadline), false)}</span> · <span>prints at</span> <span data-no-tr>${istClock(Date.parse(E.at), false)}</span>`}
       ${ed.approved_by ? ` · <span>Approved by</span> <span data-no-tr>${esc(ed.approved_by)}</span>` : ""}${ed.built_at ? ` · <span>Drafted at</span> <span data-no-tr>${istClock(Date.parse(ed.built_at), false)}</span>` : ""}
       ${ed.touched ? " · <span>Edited by hand (no longer redrafted on its own)</span>" : out ? "" : " · <span>Untouched: redrafted every 20 minutes with the latest news</span>"}</small>
-    <div class="np-langs row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${Object.entries(LANGS).map(([k, v]) => `<button type="button" class="btn sm ${S.lang === k ? "on" : ""}" data-eplang="${k}">${v} edition${k !== "bn" && ed.edited?.[k] ? " ✎" : ""}</button>`).join("")}</div>
-    ${S.lang === "bn" ? `<small class="muted">The Bengali edition. The English and Hindi editions are made from it at print, unless you edit them yourself.</small>`
-      : ed.own ? `<div class="row" style="gap:8px;flex-wrap:wrap"><small class="muted"><span>The ${LANGS[S.lang]} edition, edited by hand: it ${out ? "is" : "will be"} printed as you see it here.</span></small><button class="btn sm" id="npRelang">Make it again from the Bengali</button></div>`
-      : `<small class="muted">${ed.auto ? `<span>The ${LANGS[S.lang]} edition as it would be made from the Bengali now. Change anything (the lead, the stories, their words or pictures) and save to keep your own ${LANGS[S.lang]} edition.</span>` : `<span>The ${LANGS[S.lang]} edition as printed. Change anything and save to change it for readers.</span>`}</small>`}
+    <div class="np-langs row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${Object.entries(LANGS).map(([k, v]) => `<button type="button" class="btn sm ${S.lang === k ? "on" : ""}" data-eplang="${k}">${v} edition${k !== BASE && ed.edited?.[k] ? " ✎" : ""}</button>`).join("")}</div>
+    ${S.lang === BASE ? `<small class="muted">The ${LANGS[BASE]} edition.${OTHER_NAMES ? ` The ${OTHER_NAMES} editions are made from it at print, unless you edit them yourself.` : ""}</small>`
+      : ed.own ? `<div class="row" style="gap:8px;flex-wrap:wrap"><small class="muted"><span>The ${LANGS[S.lang]} edition, edited by hand: it ${out ? "is" : "will be"} printed as you see it here.</span></small><button class="btn sm" id="npRelang">Make it again from the ${LANGS[BASE]}</button></div>`
+      : `<small class="muted">${ed.auto ? `<span>The ${LANGS[S.lang]} edition as it would be made from the ${LANGS[BASE]} now. Change anything (the lead, the stories, their words or pictures) and save to keep your own ${LANGS[S.lang]} edition.</span>` : `<span>The ${LANGS[S.lang]} edition as printed. Change anything and save to change it for readers.</span>`}</small>`}
     ${out ? `<small class="muted">Printed: changes you save go to readers at once, and the front-page pictures on the home page are taken again within a few minutes.</small>` : ""}
     <div class="np-pages">${ed.pages.map((p, pi) => page(p, pi, false)).join("")}</div>
   </section>` : S.id ? `<section class="panel pd"><p class="muted">Loading…</p></section>` : ""}
@@ -71,7 +74,7 @@ function draw() {
 }
 
 function page(p, pi, out) {
-  const stars = p.key === "stars", hz = S.ed.edition.horoscope?.[S.lang] || S.ed.edition.horoscope?.bn || [];
+  const stars = p.key === "stars", hz = S.ed.edition.horoscope?.[S.lang] || S.ed.edition.horoscope?.[BASE] || [];
   return `<div class="np-page"><div class="row" style="justify-content:space-between"><h3 style="margin:0"><span>${PAGE[p.key] || esc(p.title)}</span> <small class="muted">${stars ? "" : `(${digits(p.items.length)})`}</small></h3>
     ${out || stars ? "" : `<div class="row"><button class="btn sm green" data-write="${pi}">✍ Write a story</button><button class="btn sm" data-add="${pi}">${S.showAdd === String(pi) ? "Close" : "+ Add a story"}</button></div>`}</div>
     ${S.form && S.form.pi === pi && S.form.i < 0 ? form() : ""}
@@ -174,11 +177,11 @@ function wire() {
   $$("[data-add]").forEach(b => b.onclick = () => { S.showAdd = S.showAdd === b.dataset.add ? "" : b.dataset.add; draw(); });
   $$("[data-pickc]").forEach(b => b.onclick = async () => {
     const [p, ...r] = b.dataset.pickc.split(":"), ref = r.join(":"); let x = S.cands.find(c => c.ref === ref); if (!x) return;
-    if (S.lang !== "bn") { b.disabled = true; b.textContent = "…"; try { x = (await api(`/api/admin/epaper/localise?${LQ()}`, { method: "POST", body: { items: [x] } })).items[0] || x; } catch (e) { fail(e); } }
+    if (S.lang !== BASE) { b.disabled = true; b.textContent = "…"; try { x = (await api(`/api/admin/epaper/localise?${LQ()}`, { method: "POST", body: { items: [x] } })).items[0] || x; } catch (e) { fail(e); } }
     change(P => P[+p].items.push(structuredClone(x)));
   });
   $$("[data-eplang]").forEach(b => b.onclick = () => { if (b.dataset.eplang === S.lang) return; if (S.dirty && !confirm("Leave without saving your changes?")) return; S.lang = b.dataset.eplang; S.dirty = false; openEd(); });
-  if ($("#npRelang")) $("#npRelang").onclick = async () => { if (!confirm(`Make the ${LANGS[S.lang]} edition again from the Bengali? Your changes to it are lost.`)) return; try { await api(`/api/admin/epaper/${id}/relang?${LQ()}`, { method: "POST" }); S.dirty = false; toast("Made again from the Bengali."); openEd(); } catch (e) { fail(e); } };
+  if ($("#npRelang")) $("#npRelang").onclick = async () => { if (!confirm(`Make the ${LANGS[S.lang]} edition again from the ${LANGS[BASE]}? Your changes to it are lost.`)) return; try { await api(`/api/admin/epaper/${id}/relang?${LQ()}`, { method: "POST" }); S.dirty = false; toast("Made again from the ${LANGS[BASE]}."); openEd(); } catch (e) { fail(e); } };
   const save = async () => { if (!S.dirty) return; await api(`/api/admin/epaper/${id}?${LQ()}`, { method: "PUT", body: { pages: S.ed.edition.pages } }); S.dirty = false; };
   if ($("#npSave")) $("#npSave").onclick = async () => { try { await save(); toast(S.ed.edition.status === "published" ? "Saved: readers see the change now." : "Saved."); openEd(); } catch (e) { fail(e); } };
   if ($("#npBuild")) $("#npBuild").onclick = async () => { if (!confirm("Draft this edition again from the latest news? Changes made by hand, in all three languages, are lost.")) return; try { await api(`/api/admin/epaper/${id}/build`, { method: "POST" }); S.dirty = false; toast("Drafted again."); openEd(); } catch (e) { fail(e); } };

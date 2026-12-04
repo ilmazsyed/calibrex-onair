@@ -11,7 +11,8 @@
 //   GET    /api/tv/explainer/<id>               what the screens draw
 // The shot list is written by the free Gemini models from the source alone (no facts added), in
 // the house style; nothing is voiced or aired before an editor has read it on the desk.
-import { geminiJSON, BENGALI_STYLE, wireReady } from "./wiredesk.js";
+import { geminiJSON, ONAIR_STYLE, ONAIR_LANG, wireReady } from "./wiredesk.js";
+import { oa3, OA_TTS, OA_STOP } from "./site/onair.js";
 import { sourceText } from "./feeds.js";
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { tvVoice, voiceRate, voiceBudget, chargeVoice } from "./bulletinvoice.js";
@@ -20,7 +21,8 @@ import { BRAND_EN, siteCity } from "./site/runtime.js";
 
 const TYPES = ["kinetic", "number", "versus", "bars", "timeline", "list", "quote", "doc", "map", "photo", "video", "byte"];
 const STYLES = ["politics", "crime", "govt", "soft"];
-const KICKER = { politics: "রাজনীতি", crime: "অপরাধ", govt: "সরকারি রিপোর্ট", soft: "ভালো খবর" };
+// (in the on-air language, src/site/onair.js)
+const KICKER = { politics: oa3("রাজনীতি", "Politics", "राजनीति"), crime: oa3("অপরাধ", "Crime", "अपराध"), govt: oa3("সরকারি রিপোর্ট", "Official report", "सरकारी रिपोर्ट"), soft: oa3("ভালো খবর", "Good news", "अच्छी ख़बर") };
 const INTRO = 2.6, OUTRO = 3.2, GAP = 0.3;
 const clean = (v, n = 400) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const num = v => { const n = Number(String(v ?? "").replace(/[^\d.\-]/g, "")); return Number.isFinite(n) ? n : 0; };
@@ -54,7 +56,7 @@ const row = (r, full = true) => ({ id: r.id, title: r.title, kicker: r.kicker, s
 /* ---------- writing the shot list ---------- */
 const STYLE_NOTE = {
   politics: "Hard politics: brisk and punchy. Use versus, numbers, timelines, maps, quotes of named politicians, big words with highlights.",
-  crime: "Crime: sober and careful, like a case file. A timeline of events, the place on a map, the police or court document, numbers (arrests, sections). Always say 'অভিযুক্ত' (accused) or 'অভিযোগ' (alleged) unless a court has convicted; never call anyone guilty; never name a minor or a victim of a sexual offence; no gore. If the source gives no police or court basis for an allegation, set unusable with the reason.",
+  crime: "Crime: sober and careful, like a case file. A timeline of events, the place on a map, the police or court document, numbers (arrests, sections). Always say 'accused' or 'alleged' (in the narration's language) unless a court has convicted; never call anyone guilty; never name a minor or a victim of a sexual offence; no gore. If the source gives no police or court basis for an allegation, set unusable with the reason.",
   govt: "An official government report: clear and exact. Lead with the report's key finding; documents with the key phrase highlighted, numbers, bar charts and timelines from the report's own figures; name the report and who published it.",
   soft: "A good or soft story: warm and human. Lead with the people; photos, a few numbers, a gentle list; end on a hopeful line. Never sentimental or exaggerated."
 };
@@ -69,29 +71,29 @@ const SHOT_SCHEMA = { type: "OBJECT", properties: {
   media: { type: "NUMBER" }
 }, required: ["t", "say"] };
 const SCHEMA = { type: "OBJECT", properties: { title: { type: "STRING" }, kicker: { type: "STRING" }, shots: { type: "ARRAY", items: SHOT_SCHEMA }, unusable: { type: "BOOLEAN" }, reason: { type: "STRING" } }, required: ["title", "shots"] };
-const SYSTEM = `You are the senior explainer producer of ${BRAND_EN.name}, a news channel${siteCity("en") ? ` in ${siteCity("en")}` : ""}. You turn a news report into the shot list of a Vox-style video explainer, read by one Bengali newsreader.
+const SYSTEM = `You are the senior explainer producer of ${BRAND_EN.name}, a news channel${siteCity("en") ? ` in ${siteCity("en")}` : ""}. You turn a news report into the shot list of a Vox-style video explainer, read by one ${ONAIR_LANG} newsreader.
 Rules, in order:
 1. Facts only from the source. Never add a fact, number, name, date, place or quote it does not contain. Numbers on screen must be exactly the source's.
 2. Never name other news outlets. Attribute claims to the people or bodies who made them.
 3. Neutral, factual, fair. No opinion, no clickbait, no exclamation marks.
-4. Each shot is ONE short sentence of narration ("say"), 6 to 18 words, in Bengali in the house style below. The narration runs as one story from shot to shot: a hook first (why this matters now), then the background, the key facts and numbers, what people say, what happens next. The last shot sums up in one line.
+4. Each shot is ONE short sentence of narration ("say"), 6 to 18 words, in ${ONAIR_LANG} in the house style below. The narration runs as one story from shot to shot: a hook first (why this matters now), then the background, the key facts and numbers, what people say, what happens next. The last shot sums up in one line.
 5. Pick the shot type that shows the sentence best, and vary them; never more than two of the same type in a row:
  - kinetic: big words on screen ("text", at most 10 words, may differ from "say"; "|" breaks a line), "hl": 1 or 2 key words from "text" to highlight.
- - number: one figure from the source ("value" as a plain number; "prefix" like "₹", "suffix" like " কোটি" or "%"), "label" in Bengali.
+ - number: one figure from the source ("value" as a plain number; "prefix" like "₹", "suffix" like " crore" in the narration's language, or "%"), "label" in ${ONAIR_LANG}.
  - versus: two figures or sides ("a" and "b", each with value and label).
  - bars: 2 to 5 comparable figures ("items" with label and value; "text" a short title).
  - timeline: 2 to 5 dated events ("items" with when and what).
  - list: 2 to 5 points ("items" with text; "text" a short title).
- - quote: a named person's words from the source ("text" the quote in Bengali, "who" the person and post).
+ - quote: a named person's words from the source ("text" the quote in ${ONAIR_LANG}, "who" the person and post).
  - doc: a line from an official document, order or report ("text" the line, "hl" the key phrase in it, "source" the document's name).
- - map: the places involved ("places" with Bengali name and real lat/lon; the first is where it happened).
+ - map: the places involved ("places" with the ${ONAIR_LANG} name and real lat/lon; the first is where it happened).
  - photo / video: one of the pictures or videos listed below ("media" its number), with "text" a short caption.
  - byte: one of the bytes listed below, played in full ("media" its number); its "say" is a one-line lead-in naming who speaks.
 6. Use every picture, video and byte listed, each once, where it fits.
-7. "title" is the explainer's headline in Bengali (at most 12 words, no full stop); "kicker" two or three Bengali words for its subject.
+7. "title" is the explainer's headline in ${ONAIR_LANG} (at most 12 words, no full stop); "kicker" two or three ${ONAIR_LANG} words for its subject.
 8. If the source is not news or is too thin for an explainer, set "unusable" true and say why in "reason".
 
-${BENGALI_STYLE}`;
+${ONAIR_STYLE}`;
 
 async function sourceFrom(env, b) {
   const parts = [];
@@ -115,7 +117,7 @@ export async function writeExplainer(env, b, user) {
   const narr = Math.max(40, minutes * 60 - INTRO - OUTRO - byteSecs), shotsWanted = Math.round(narr / 3.6);
   const list = media.map((m, i) => `${i + 1}. ${m.kind === "byte" ? `byte: ${m.name}${m.role ? `, ${m.role}` : ""}${m.note ? ` (${m.note})` : ""}, ${m.secs || "about 20"} seconds` : `${m.kind}${m.note ? `: ${m.note}` : ""}${m.credit ? ` (${m.credit})` : ""}`}`).join("\n");
   const prompt = `Style: ${STYLE_NOTE[style]}
-Length: about ${Math.round(minutes * 60)} seconds in all; write about ${shotsWanted} shots of narration (the newsreader reads about 13 Bengali characters a second; about ${Math.round(narr * 13)} characters of narration in all)${byteSecs ? `, plus the bytes` : ""}.
+Length: about ${Math.round(minutes * 60)} seconds in all; write about ${shotsWanted} shots of narration (the newsreader reads about 13 characters a second; about ${Math.round(narr * 13)} characters of narration in all)${byteSecs ? `, plus the bytes` : ""}.
 ${title(b)}${media.length ? `Pictures, videos and bytes given by the desk:\n${list}\n` : "No pictures or videos were given: use kinetic, number, versus, bars, timeline, list, quote, doc and map shots.\n"}
 Source:
 ${src.slice(0, 24000)}`;
@@ -149,9 +151,9 @@ export async function voiceExplainer(env, xid) {
   if (chars && (await voiceBudget(env)) < chars) throw new Error("This month's free voice allowance is used up. Record the lines on the desk instead.");
   for (let k = 0; k < todo.length; k += 6) {
     await Promise.all(todo.slice(k, k + 6).map(async ([s]) => {
-      const line = /[।!?]$/.test(s.say) ? s.say : `${s.say}।`, key = (await sha256(`${voice}|xpl1|${rate}|${line}`)).slice(0, 40);
+      const line = /[।.!?]$/.test(s.say) ? s.say : `${s.say}${OA_STOP}`, key = (await sha256(`${voice}|xpl1|${rate}|${line}`)).slice(0, 40);
       let n = (await env.DB.prepare("SELECT length(data) AS n FROM tts_audio WHERE key=?").bind(key).first().catch(() => null))?.n;
-      if (!n) { const audio = await synthesize(env, line, voice, "bn-IN", rate); await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(key, voice, line.length, audio.buffer).run(); n = audio.byteLength; }
+      if (!n) { const audio = await synthesize(env, line, voice, OA_TTS, rate); await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(key, voice, line.length, audio.buffer).run(); n = audio.byteLength; }
       s.voice = { url: `/api/tv/voice/${key}.mp3`, secs: Math.round(n / 4000 * 100) / 100 };   // (32 kbit/s MP3)
     }));
   }

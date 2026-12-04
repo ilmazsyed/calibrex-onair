@@ -12,13 +12,14 @@
 // The film opens on a title card and ends on the the site card; a NEWS UPDATE band carries the
 // headline throughout, the narration runs as a caption above it (the app is often watched muted).
 import { newsBed } from "./engine.js";
-import { BADGE_SRC, BRAND_BN, SITE_HOST } from "./site/runtime.js";
+import { BADGE_SRC, SITE_HOST } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
 export const STYLES = {
-  politics: { name: "Hard Politics", bg: "#0a1428", bg2: "#13244a", ink: "#ffffff", mute: "rgba(255,255,255,.62)", acc: "#e3172b", acc2: "#f2c14e", hl: "#e3172b", hlInk: "#ffffff", paper: "#f4efe6", bed: "bulletin", kicker: "রাজনীতি" },
-  crime: { name: "Crime", bg: "#0e0f12", bg2: "#1d1f25", ink: "#f5f5f4", mute: "rgba(245,245,244,.6)", acc: "#f59e0b", acc2: "#dc2626", hl: "#f59e0b", hlInk: "#111111", paper: "#ece6d6", bed: "avo", kicker: "অপরাধ" },
-  govt: { name: "Official Govt Reports", bg: "#f5f3ee", bg2: "#e6efed", ink: "#0f172a", mute: "rgba(15,23,42,.6)", acc: "#0f766e", acc2: "#1d4ed8", hl: "#fde047", hlInk: "#0f172a", paper: "#ffffff", bed: "weather", kicker: "সরকারি রিপোর্ট" },
-  soft: { name: "Good / Soft Stories", bg: "#fff7ec", bg2: "#ffe7cc", ink: "#3b2414", mute: "rgba(59,36,20,.62)", acc: "#ea580c", acc2: "#db2777", hl: "#fdba74", hlInk: "#3b2414", paper: "#ffffff", bed: "upnext", kicker: "ভালো খবর" }
+  politics: { name: "Hard Politics", bg: "#0a1428", bg2: "#13244a", ink: "#ffffff", mute: "rgba(255,255,255,.62)", acc: "#e3172b", acc2: "#f2c14e", hl: "#e3172b", hlInk: "#ffffff", paper: "#f4efe6", bed: "bulletin", kicker: oa("রাজনীতি") },
+  crime: { name: "Crime", bg: "#0e0f12", bg2: "#1d1f25", ink: "#f5f5f4", mute: "rgba(245,245,244,.6)", acc: "#f59e0b", acc2: "#dc2626", hl: "#f59e0b", hlInk: "#111111", paper: "#ece6d6", bed: "avo", kicker: oa("অপরাধ") },
+  govt: { name: "Official Govt Reports", bg: "#f5f3ee", bg2: "#e6efed", ink: "#0f172a", mute: "rgba(15,23,42,.6)", acc: "#0f766e", acc2: "#1d4ed8", hl: "#fde047", hlInk: "#0f172a", paper: "#ffffff", bed: "weather", kicker: oa("সরকারি রিপোর্ট") },
+  soft: { name: "Good / Soft Stories", bg: "#fff7ec", bg2: "#ffe7cc", ink: "#3b2414", mute: "rgba(59,36,20,.62)", acc: "#ea580c", acc2: "#db2777", hl: "#fdba74", hlInk: "#3b2414", paper: "#ffffff", bed: "upnext", kicker: oa("ভালো খবর") }
 };
 export const SHOT_TYPES = { kinetic: "Big words", number: "Number", versus: "Versus", bars: "Bar chart", timeline: "Timeline", list: "List", quote: "Quote", doc: "Document", map: "Map", photo: "Photo", video: "Video", byte: "Byte (in full)" };
 export const INTRO = 2.6, OUTRO = 3.2, GAP = 0.3;
@@ -26,7 +27,8 @@ const BN = "'Hind Siliguri', 'Noto Serif Bengali', sans-serif", SERIF = "'Noto S
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const eo = x => 1 - Math.pow(1 - clamp(x), 3), eio = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const back = x => { x = clamp(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-export const bnNum = v => String(v).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+// Digits in the on-air language (src/site/onair.js).
+export const bnNum = oaDigits;
 const fmtNum = (v, dec = 0) => bnNum(Number(v).toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
 const isYT = u => /youtu\.?be/.test(String(u || ""));
 
@@ -170,7 +172,7 @@ export function film(x, A, { orient = "h" } = {}) {
       c.restore();
     });
     const p = back((u - .3) / .5); c.save(); c.translate(W / 2, area.y + area.h * (V ? .5 : .44)); c.scale(p, p); c.fillStyle = S.ink; c.beginPath(); c.arc(0, 0, 58, 0, Math.PI * 2); c.fill();
-    c.fillStyle = S.bg; c.font = `800 38px ${BN}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("বনাম", 0, 2); c.restore();
+    c.fillStyle = S.bg; c.font = `800 38px ${BN}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(oa("বনাম"), 0, 2); c.restore();
   };
   D.bars = (c, s, u) => {
     const items = (s.items || []).slice(0, 6).map(i => typeof i === "string" ? { label: i, value: 0 } : i), max = Math.max(1, ...items.map(i => Number(i.value) || 0));
@@ -237,7 +239,7 @@ export function film(x, A, { orient = "h" } = {}) {
       for (const w of l.split(" ")) { const ww = c.measureText(w).width, sp = c.measureText(" ").width, k = wi - from;
         if (from >= 0 && k >= 0 && k < hw.length && sweep > k) { c.save(); c.fillStyle = S.hl; c.globalAlpha = .75; c.fillRect(cx - 4, y - f.size * .85, (ww + sp) * clamp(sweep - k) + 4, f.size * 1.1); c.restore(); }
         c.fillStyle = "#111"; c.fillText(w, cx, y); cx += ww + sp; wi++; } });
-    if (x.style === "crime") { c.save(); c.globalAlpha = eo((u - 1) / .3) * .9; c.translate(px + pw - 170, py + ph - 110); c.rotate(-.18); c.strokeStyle = S.acc2; c.lineWidth = 6; rrect(c, -110, -40, 220, 80, 8); c.stroke(); c.fillStyle = S.acc2; c.font = `900 34px ${BN}`; c.textAlign = "center"; c.fillText("তদন্তাধীন", 0, 12); c.restore(); }
+    if (x.style === "crime") { c.save(); c.globalAlpha = eo((u - 1) / .3) * .9; c.translate(px + pw - 170, py + ph - 110); c.rotate(-.18); c.strokeStyle = S.acc2; c.lineWidth = 6; rrect(c, -110, -40, 220, 80, 8); c.stroke(); c.fillStyle = S.acc2; c.font = `900 34px ${BN}`; c.textAlign = "center"; c.fillText(oa("তদন্তাধীন"), 0, 12); c.restore(); }
     c.restore();
   };
   D.map = (c, s, u) => {
@@ -283,7 +285,7 @@ export function film(x, A, { orient = "h" } = {}) {
   D.byte = (c, s, u) => {
     const el = A.vid.get(s.media); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
     if (el) cover(c, el, 0, 0, W, H, 1);
-    else if (isYT(s.media)) { c.save(); c.fillStyle = S.bg2; c.fillRect(0, 0, W, H); c.fillStyle = S.mute; c.font = `700 40px ${BN}`; c.textAlign = "center"; c.fillText("বাইট", W / 2, H / 2); c.restore(); }
+    else if (isYT(s.media)) { c.save(); c.fillStyle = S.bg2; c.fillRect(0, 0, W, H); c.fillStyle = S.mute; c.font = `700 40px ${BN}`; c.textAlign = "center"; c.fillText(oa("বাইট"), W / 2, H / 2); c.restore(); }
     // the super: name and designation
     const p = eo((u - .4) / .5), sy = H - BAND - (V ? 230 : 180);
     c.save(); c.globalAlpha = p; c.translate((1 - p) * -80, 0);
@@ -300,14 +302,14 @@ export function film(x, A, { orient = "h" } = {}) {
     c.textAlign = "center"; c.fillStyle = S.ink; const f = fitText(c, x.title || "", SERIF, 900, W - PAD * 2.4, V ? 560 : 330, V ? 104 : 96, 44, 1.2);
     const lines = f.lines.slice(0, 4), top = H * .5 + 40 - lines.length * f.lh / 2;   // (the block's top; the red rule runs through the middle)
     lines.forEach((l, i) => { const q = eo((t - .25 - i * .12) / .5); c.globalAlpha = (1 - out) * q; c.fillText(l, W / 2, top + f.size + i * f.lh + (1 - q) * 40); });
-    c.fillStyle = S.acc2; c.font = `800 ${V ? 46 : 40}px ${BN}`; c.globalAlpha = (1 - out) * p; c.fillText(`ব্যাখ্যা · ${x.kicker || S.kicker}`, W / 2, top - (V ? 40 : 30));
+    c.fillStyle = S.acc2; c.font = `800 ${V ? 46 : 40}px ${BN}`; c.globalAlpha = (1 - out) * p; c.fillText(`${oa("ব্যাখ্যা")} · ${x.kicker || S.kicker}`, W / 2, top - (V ? 40 : 30));
     c.restore();
   }
   function outro(c, t) {
     const u = t - (total - OUTRO), p = eo(u / .6);
     c.save(); c.fillStyle = S.bg; c.globalAlpha = p; c.fillRect(0, 0, W, H); c.globalAlpha = p;
     if (A.logo) { const lw = V ? 380 : 300, lh = lw * A.logo.height / A.logo.width, sc = .7 + .3 * back(u / .7); c.save(); c.translate(W / 2, H * .44); c.scale(sc, sc); c.fillStyle = "#fff"; rrect(c, -lw / 2 - 18, -lh / 2 - 18, lw + 36, lh + 36, 18); c.fill(); c.drawImage(A.logo, -lw / 2, -lh / 2, lw, lh); c.restore(); }
-    c.textAlign = "center"; c.fillStyle = S.ink; c.font = `800 ${V ? 52 : 46}px ${BN}`; c.globalAlpha = eo((u - .5) / .5); c.fillText(`${BRAND_BN.short} ব্যাখ্যা`, W / 2, H * .44 + (V ? 330 : 270));
+    c.textAlign = "center"; c.fillStyle = S.ink; c.font = `800 ${V ? 52 : 46}px ${BN}`; c.globalAlpha = eo((u - .5) / .5); c.fillText(`${oa3(`${OA_BRAND.short} ব্যাখ্যা`, `${OA_BRAND.short} Explains`, `${OA_BRAND.short} व्याख्या`)}`, W / 2, H * .44 + (V ? 330 : 270));
     c.fillStyle = S.acc; c.font = `800 ${V ? 34 : 30}px ${LAT}`; c.fillText(`${SITE_HOST.toUpperCase()}`, W / 2, H * .44 + (V ? 390 : 322));
     c.restore();
   }

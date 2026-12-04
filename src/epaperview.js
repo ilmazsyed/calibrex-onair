@@ -4,13 +4,15 @@
 // section, and the horoscope. It opens half-folded, then unfolds; the pages turn; any story opens
 // on its own (reader mode). Bengali for everyone; English and Hindi for signed-in readers.
 import "./epaperview.css";
-import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST, TZ, localeOf, siteCity } from "./site/runtime.js";
+import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST, TZ, localeOf, siteCity, DEFAULT_LANG, LANG_PREFIX_SLASH } from "./site/runtime.js";
+import { OA } from "./site/onair.js";
 import { watchOff } from "./site/prune.js";
 // Links to switched-off features (the TV, the community) leave the reader (src/site/prune.js).
 watchOff();
 
 const q = new URLSearchParams(location.search);
-const LANG = ["bn", "en", "hi"].includes(q.get("lang")) ? q.get("lang") : (location.pathname.match(/^\/(en|hi)\//) || [])[1] || "bn";
+// The paper's language: asked for, or the page's, or the site's main one (src/site/onair.js).
+const LANG = ["bn", "en", "hi"].includes(q.get("lang")) ? q.get("lang") : (location.pathname.match(LANG_PREFIX_SLASH) || [])[1] || OA;
 const W = {
   bn: { daily: "দৈনিক", page: "পাতা", pages: "পাতা", free: "বিনামূল্যে", tag: "খবর দেখুন · শুনুন · পড়ুন", vol: "বর্ষ ১", inBrief: "এক নজরে", more: "আরও খবর", inside: "ভিতরের পাতায়", cont: "বাকি অংশ পড়ুন", stars: "রাশিফল", updated: "হালনাগাদ", moving: "চলমান ছবি",
     ad1: "খবর দেখুন,<br>শুনুন, পড়ুন", ad2: `${BRAND_BN.short} — চব্বিশ ঘণ্টা সরাসরি খবর, এখন আপনার ফোনে। লাইভ টিভি, ই-পেপার আর প্রতি মুহূর্তের খবর।`, cta: "অ্যাপ ডাউনলোড করুন", imprint: siteCity("bn") ? `${BRAND_BN.name}, ${siteCity("bn")} থেকে প্রকাশিত।` : `${BRAND_BN.name}-এর প্রকাশনা।`,
@@ -276,9 +278,9 @@ function alive(pg) { pg.classList.remove("alive"); void pg.offsetWidth; pg.class
 let pages = [], cur = 0, scale = 1, zoom = 0;
 const app = $("#ep");
 function bar(ed) {
-  const L3 = [["bn", "বাংলা"], ["en", "English"], ["hi", "हिन्दी"]];
+  const L3 = [["bn", "বাংলা"], ["en", "English"], ["hi", "हिन्दी"]].filter(([l]) => l === OA || SITE.languages.enabled.includes(l));
   const opts = (ed?.editions || []).map(e => { const [y, m, d] = e.day.split("-"); const dt = new Date(Date.UTC(+y, m - 1, +d, 6)); return `<option value="${e.day}/${e.slot}" ${ed && e.id === ed.id ? "selected" : ""}>${esc(dt.toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }))} · ${e.slot === "morning" ? (LANG === "en" ? "Morning" : LANG === "bn" ? "প্রভাতী" : "प्रभात") : (LANG === "en" ? "Evening" : LANG === "bn" ? "সান্ধ্য" : "सांध्य")}</option>`; }).join("");
-  return `<div class="ep-bar"><a class="home" href="${LANG === "bn" ? "/" : `/${LANG}/`}" aria-label="${BRAND_EN.short}"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}"><span class="hide-s">${W.epaper}</span></a>
+  return `<div class="ep-bar"><a class="home" href="${LANG === DEFAULT_LANG ? "/" : `/${LANG}/`}" aria-label="${BRAND_EN.short}"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}"><span class="hide-s">${W.epaper}</span></a>
 ${opts ? `<select id="epEd" aria-label="Edition">${opts}</select>` : ""}<span class="sp"></span>
 ${ed ? `<div class="nav"><button id="epPrev" aria-label="${W.prev}">‹</button><span class="pg" id="epPg"></span><button id="epNext" aria-label="${W.next}">›</button></div><button id="epZo" class="hide-s" aria-label="Zoom out">−</button><button id="epZi" class="hide-s" aria-label="Zoom in">+</button>` : ""}
 ${ed ? `<select id="epPrint" class="hide-s" aria-label="${W2.print}"><option value="">🖨 ${W2.print}</option><option value="A4">A4</option><option value="A3">A3</option></select><button id="epShareEd" type="button">⤴ ${W2.share}</button>` : ""}

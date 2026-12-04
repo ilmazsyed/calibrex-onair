@@ -5,6 +5,7 @@ import { ITEM_TYPES, itemScene, itemDuration, timings } from "./scenes.js";
 import { screenStory } from "./avo.js";
 import { CLOCK_DEFAULT, SEG_NAMES } from "./segments.js";
 import { zoned, tzLabel } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
 const now = () => new Date().toISOString();
 export const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
@@ -69,7 +70,7 @@ function clockItems(r) {
   for (let t = start; t < start + Math.min(720, r.slot_minutes); t++) {
     const m = t % 60, h = Math.floor(t / 60) % 24, at = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`, off = (t - start) * 60, c = CLOCK_DEFAULT[part(h)], half = Math.floor(t / 30);
     const seg = (slot, list) => { const name = list[(slot === "c" ? Math.floor(t / 15) : half) % list.length]; if (name) out.push({ type: "segment", at, off: off + (slot === "c" ? 1 : 0), title: SEG_NAMES[name] || name, duration: name === "soth" ? FIXED_LEN.soth : FIXED_LEN.seg, data: { name, at, fixed: true } }); };
-    if (m % 15 === 0) { const short = m % 30 !== 0; out.push({ type: "bulletin", at, off, title: short ? "খবর সংক্ষেপে" : "সংবাদ বুলেটিন", duration: short ? FIXED_LEN.short : FIXED_LEN.full, data: { short, at, fixed: true } }); if (short) seg("c", c.c); }
+    if (m % 15 === 0) { const short = m % 30 !== 0; out.push({ type: "bulletin", at, off, title: short ? oa("খবর সংক্ষেপে") : oa("সংবাদ বুলেটিন"), duration: short ? FIXED_LEN.short : FIXED_LEN.full, data: { short, at, fixed: true } }); if (short) seg("c", c.c); }
     if (m === 8 || m === 38) seg("a", c.a);
     // HEADLINES (the Headlines desk), straight before the bulletins at :00 and :30.
     if (m === 58 || m === 28) out.push({ type: "headlines", at, off, title: "HEADLINES", duration: FIXED_LEN.heads, data: { at, fixed: true } });

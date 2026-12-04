@@ -11,6 +11,7 @@ import { shell, api, toast, fail, esc, $, $$ } from "./crshell.js";
 import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
 import { BRAND_EN } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
 const S = { d: null, sets: [], dirty: false, mon: {}, listen: {}, pv: null, sound: false };
 const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
@@ -94,7 +95,7 @@ function drawSplit() {
       <label style="flex-direction:row;align-items:center;gap:6px">Each set on screen<select id="spEvery">${[6, 8, 10, 12, 15, 20, 30].map(s => `<option value="${s}"${d.every === s ? " selected" : ""}>${digits(s)} s</option>`).join("")}</select></label></div>
     <label>Line under the live (optional; the live's name if empty)<input id="spTitle" maxlength="80" value="${esc(d.title || "")}" data-no-tr></label>
     <div class="bd-sets">${S.sets.map((x, i) => `<div class="bd-set${x.live ? " live" : ""}" data-set="${i}"><div class="row" style="justify-content:space-between"><b>Set <span data-no-tr>${digits(i + 1)}</span></b>${x.live ? '<span class="tag red">ON AIR</span>' : '<span class="tag">OFF</span>'}</div>
-      ${x.points.map((p, j) => `<label class="bd-pt"><span data-no-tr>${digits(i * PER + j + 1)}</span><textarea rows="2" maxlength="160" data-pt="${i}:${j}" data-no-tr placeholder="পয়েন্টার লিখুন">${esc(p)}</textarea></label>`).join("")}
+      ${x.points.map((p, j) => `<label class="bd-pt"><span data-no-tr>${digits(i * PER + j + 1)}</span><textarea rows="2" maxlength="160" data-pt="${i}:${j}" data-no-tr placeholder="${oa3("পয়েন্টার লিখুন", "Write a pointer", "पॉइंटर लिखिए")}">${esc(p)}</textarea></label>`).join("")}
       <div class="row"><button class="btn sm ${x.live ? "" : "red"}" type="button" data-live="${i}">${x.live ? "Take off air" : "Put live"}</button><button class="btn sm" type="button" data-clr="${i}">Clear</button></div></div>`).join("")}</div>
     <div class="row" style="flex-wrap:wrap"><button class="btn green" type="button" id="spSave">Save pointers</button><button class="btn" type="button" id="spAll">Put all filled sets live</button><button class="btn" type="button" id="spNone">Take all off air</button></div>
     <p class="muted" style="margin:0">Write the pointers, then put a set live: it is on screen within a second. The sets on air take turns, three pointers at a time. Turn the split on for the channel the live is on.</p>`;

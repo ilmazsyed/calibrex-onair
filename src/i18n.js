@@ -149,5 +149,6 @@ export async function loadLanguage() {
 // The language menu: same page, other language.
 export function languageLinks(cls = "lang-link") {
   const here = stripLang(location.pathname) + location.search;
-  return Object.entries(LANGUAGES).map(([l, x]) => `<a class="${cls}" href="${withLang(here, l)}" data-lang="${l}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ""}>${x.name}</a>`).join("");
+  // (only the languages the site publishes in)
+  return Object.entries(LANGUAGES).filter(([l]) => SITE_LANGS.includes(l)).map(([l, x]) => `<a class="${cls}" href="${withLang(here, l)}" data-lang="${l}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ""}>${x.name}</a>`).join("");
 }

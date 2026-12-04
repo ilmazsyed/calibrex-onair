@@ -47,7 +47,7 @@ function meter() {
 }
 
 function welcome() {
-  const g = G.info.guest, consent = lang === "bn" ? G.info.consent.bn : `${G.info.consent.en}\n\n${G.info.consent.bn}`;
+  const g = G.info.guest, C = G.info.consent, own = C[lang] || C.en, consent = !C.main || C.main === lang || !C[C.main] ? own : `${own}\n\n${C[C.main]}`;
   main.innerHTML = `<div style="max-width:720px;margin:0 auto;padding:14px" class="stack">
     <div class="row" style="justify-content:space-between;align-items:center"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}" style="height:64px;width:auto"><span id="ls"></span></div>
     <h2 style="margin:0">Welcome to the ${BRAND_EN.short} studio</h2><p class="muted" style="margin:0" data-no-tr>${esc(G.info.room.title)}</p>

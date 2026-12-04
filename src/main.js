@@ -661,7 +661,8 @@ async function mastLiveData() {
   return mlData || {};
 }
 function mastLiveSlides(x) {
-  const now = new Date(), Z = { timeZone: TZ }, bn = SITE_LANGS.includes("bn"), en = SITE_LANGS.includes("en") || !bn;
+  // (the page's own language, Bengali with its calendar, and English beside it where the site has it)
+  const now = new Date(), Z = { timeZone: TZ }, bn = lang === "bn", en = SITE_LANGS.includes("en") || !bn;
   const out = [
     ...(bn ? [now.toLocaleDateString("bn-IN", { ...Z, weekday: "long", day: "numeric", month: "long" })] : []),
     ...(en ? [now.toLocaleDateString("en-GB", { ...Z, weekday: "short", day: "numeric", month: "short" }).replace(",", "").toUpperCase()] : [])
@@ -709,10 +710,10 @@ function mastLive() {
 
 function phToday() {
   const host = $("#phToday"); if (!host) return;
-  // One sleek line: the day, the Bengali date (without the year), the city's weather and the time.
+  // One sleek line: the day, the Bengali date on a Bengali page (without the year), the city's weather and the time.
   const x = state.homeX || {}, now = new Date();
   const day = now.toLocaleDateString(LOCALE, { ...ZONE, weekday: "short", day: "numeric", month: "short" });
-  const bng = String(x.bangabda || "").split(" ").slice(0, 2).join(" ");
+  const bng = lang === "bn" ? String(x.bangabda || "").split(" ").slice(0, 2).join(" ") : "";
   const I = d => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   host.innerHTML = `<span class="pt">${I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<b>${esc(day)}</b></span>${bng ? `<span class="pt" data-no-tr>${esc(bng)}</span>` : ""}${x.weather ? `<span class="pt">${I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>')}<span>${esc(REGION.weather[0]?.[lang] || REGION.weather[0]?.en || "")}</span>&nbsp;<span data-no-tr>${digits(x.weather.temp)}°</span></span>` : ""}<span class="pt pt-clock">${I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}<b data-no-tr>${digits(clock(now.toISOString()))}</b></span>`;
 }

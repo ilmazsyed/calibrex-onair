@@ -58,7 +58,8 @@ import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAd
 import { marketBrief } from "./markets.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
-import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, BRAND_BN, localeOf } from "./site/runtime.js";
+import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, localeOf } from "./site/runtime.js";
+import { oa3, OA_BRAND } from "./site/onair.js";
 const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
 import { handleControlRoom, control as ctlCommand } from "./controlroom.js";
 import { serveClip, clipHousekeeping } from "./clips.js";
@@ -277,7 +278,7 @@ const wantsAlert = v => !(v === false || v === "false" || v === "0" || v === "of
 async function storyAlert(env, ctx, user, row) {
   const live = row.status === "published" && row.published_at && row.published_at <= new Date().toISOString();
   if (!live) { await env.DB.prepare("UPDATE articles SET alert_state='pending' WHERE id=?").bind(row.id).run(); return "pending"; }
-  await createAlert(env, ctx, { title: `${BRAND_BN.short} · নতুন খবর`, body: row.title, url: `/article/${encodeURIComponent(row.slug)}`, userId: user?.id });
+  await createAlert(env, ctx, { title: oa3(`${OA_BRAND.short} · নতুন খবর`, `${OA_BRAND.short} · New story`, `${OA_BRAND.short} · नई ख़बर`), body: row.title, url: `/article/${encodeURIComponent(row.slug)}`, userId: user?.id });
   await env.DB.prepare("UPDATE articles SET alert_state='sent' WHERE id=?").bind(row.id).run();
   return "sent";
 }
@@ -670,7 +671,7 @@ async function api(request, env, ctx) {
     await env.DB.prepare("INSERT INTO live_coverage (id,slug,title,summary,status,author_id,started_at,image_url,social_url,hero_caption) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(id,slug,title,String(b.summary||"").slice(0,500),status,user.id,status==="live"?new Date().toISOString():null,
       String(b.imageUrl||"").slice(0,1500),String(b.socialUrl||"").slice(0,1500),String(b.heroCaption||"").slice(0,300)).run();
     await audit(env,user,"live.create","live_coverage",id,{title,status});
-    if (status === "live" && wantsAlert(b.notify)) await createAlert(env, ctx, { title: `লাইভ · ${BRAND_BN.short}`, body: title, url: `/coverage/${encodeURIComponent(slug)}`, userId: user.id });
+    if (status === "live" && wantsAlert(b.notify)) await createAlert(env, ctx, { title: `${oa3("লাইভ", "Live", "लाइव")} · ${OA_BRAND.short}`, body: title, url: `/coverage/${encodeURIComponent(slug)}`, userId: user.id });
     return json({ok:true,id,slug},201,{"cache-control":"no-store"});
   }
   // ---- Editing live coverage after posting: each update can be corrected or removed.
@@ -724,7 +725,7 @@ async function api(request, env, ctx) {
     await audit(env,user,"live.status","live_coverage",id,{status});
     if (status === "live" && wantsAlert(b.notify) && b.notify !== undefined) {
       const row = await env.DB.prepare("SELECT slug,title FROM live_coverage WHERE id=?").bind(id).first();
-      await createAlert(env, ctx, { title: `লাইভ · ${BRAND_BN.short}`, body: row.title, url: `/coverage/${encodeURIComponent(row.slug)}`, userId: user.id });
+      await createAlert(env, ctx, { title: `${oa3("লাইভ", "Live", "लाइव")} · ${OA_BRAND.short}`, body: row.title, url: `/coverage/${encodeURIComponent(row.slug)}`, userId: user.id });
     }
     return json({ok:true},200,{"cache-control":"no-store"});
   }
@@ -987,7 +988,7 @@ async function api(request, env, ctx) {
         return out({ ok: true, ...r });
       }
       if (url.pathname === "/api/owner/brief/telegram" && request.method === "POST") {
-        if (b.test) return out({ ok: await ownerTelegram(env, `<b>${BRAND_BN.short} ডেস্ক ব্রিফ</b>\nপরীক্ষা: টেলিগ্রাম সংযোগ ঠিক আছে।`) });
+        if (b.test) return out({ ok: await ownerTelegram(env, oa3(`<b>${OA_BRAND.short} ডেস্ক ব্রিফ</b>\nপরীক্ষা: টেলিগ্রাম সংযোগ ঠিক আছে।`, `<b>${OA_BRAND.short} Desk Brief</b>\nTest: the Telegram connection works.`, `<b>${OA_BRAND.short} डेस्क ब्रीफ़</b>\nजांच: टेलीग्राम कनेक्शन ठीक है।`)) });
         if (b.disconnect) { await env.DB.prepare("DELETE FROM settings WHERE key='tg:chat'").run(); return out({ ok: true }); }
         return out(await telegramConnect(env, url.origin));
       }
@@ -1418,7 +1419,7 @@ async function api(request, env, ctx) {
     if (!isStaff(user)) return err("Editor access required.", 403);
     return handleNewsprint(request, env, url, user, { json, err, audit: (...a) => audit(env, user, ...a), isOwner: isOwner(env, user) });
   }
-  // ---- The e-paper for readers: Bengali for everyone, English and Hindi for signed-in readers.
+  // ---- The e-paper for readers: the main language for everyone, the others for signed-in readers.
   if (url.pathname === "/api/epaper" || url.pathname.startsWith("/api/epaper/")) {
     if (request.method !== "GET") return err("Not found.", 404);
     const [, , , day, slot] = url.pathname.split("/"), lang = PREFIXED_LANGS.includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : DEFAULT_LANG;
@@ -2112,8 +2113,8 @@ async function dailyAlerts(env, now = new Date()) {
 async function sendDaily(env, slot) {
   const latest = (await listPublished(env, { limit: 1 }))[0];
   const alert = slot === "am"
-    ? { title: `সুপ্রভাত, ${BRAND_BN.short}`, body: `সকালের সব খবর এক জায়গায়।${latest ? ` সর্বশেষ: ${latest.title}` : ""}`, url: "/" }
-    : { title: `আজকের খবর · ${BRAND_BN.short}`, body: `সারা দিনের গুরুত্বপূর্ণ খবরে চোখ রাখুন।${latest ? ` সর্বশেষ: ${latest.title}` : ""}`, url: "/" };
+    ? { title: oa3(`সুপ্রভাত, ${OA_BRAND.short}`, `Good morning from ${OA_BRAND.short}`, `सुप्रभात, ${OA_BRAND.short}`), body: `${oa3("সকালের সব খবর এক জায়গায়।", "All the morning's news in one place.", "सुबह की सारी ख़बरें एक जगह।")}${latest ? ` ${oa3("সর্বশেষ", "Latest", "ताज़ा")}: ${latest.title}` : ""}`, url: "/" }
+    : { title: `${oa3("আজকের খবর", "Today's news", "आज की ख़बरें")} · ${OA_BRAND.short}`, body: `${oa3("সারা দিনের গুরুত্বপূর্ণ খবরে চোখ রাখুন।", "Keep up with the day's important news.", "दिन भर की ज़रूरी ख़बरों पर नज़र रखिए।")}${latest ? ` ${oa3("সর্বশেষ", "Latest", "ताज़ा")}: ${latest.title}` : ""}`, url: "/" };
   await createAlert(env, null, { ...alert, body: alert.body.slice(0, 240) });
   return slot;
 }

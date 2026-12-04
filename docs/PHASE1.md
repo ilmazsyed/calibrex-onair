@@ -78,26 +78,39 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
 - **"24×7"** is gone; the share cards and the channel ID use the site's tagline and city.
 - **Dates and numbers** use the site's country (`localeOf`: en-NG, bn-IN…), not India's.
 - **The Bengali calendar** (বঙ্গাব্দ) shows only on a site that publishes in Bengali.
+- **The on-air language** is the site's main language (Bengali, English or Hindi; any other main
+  language goes on air in English): `src/site/onair.js`. Every phrase on air is written once in
+  Bengali in the code and looked up in `src/site/onair-words.js` for English and Hindi; a test fails
+  the build if one is missing. It covers the TV graphics and straps, the segment names, the clock,
+  dates and digits, the weather words, the market boards, the newsreaders (their voices,
+  `<lang>-Chirp3-HD-…`, and their links), the AVO files, the explainers (written, voiced and drawn
+  in it), the OAP desk's samples, the "up next" video lines, picture credits, on-this-day (from
+  Wikipedia in that language), the owner's Desk Brief and Telegram messages, reader alerts, the
+  studio guest's consent, and the e-paper, which is now made in the main language and translated
+  into the others. The Bengali calendar shows on air only when the on-air language is Bengali, and
+  readers are offered only the languages the site publishes in.
 - **The Editorial Charter** starts neutral; a site seeds its facts and corrections in
   `site.charter`.
 
 Checked: the app builds; the Worker bundles with exactly one site slot; the demo site and a test
 customer ("Lagos Live": green palette, other fonts, English only, its own desks) both render with
-no Rashtrix or Raisina Wire text on the home, desk, about, legal, watch and e-paper pages.
+no Rashtrix or Raisina Wire text on the home, desk, about, legal, watch and e-paper pages. With
+Bengali, Hindi and English as the main language in turn, the TV, the e-paper and the OAP desk show
+their words in that language only (Lagos Live: no Bengali or Hindi anywhere).
 
 ## Left to do
 
 The brand guard's baseline is empty, and a test fails the build if Kolkata, West Bengal, Probashi
 or "24×7" comes back into the engine's code. Left:
 
-1. **On-air language**: the TV's on-air words (straps, segment names, the newsreader's links and
-   voices), the owner's Desk Brief and the e-paper's horoscope and imprint are written in Bengali;
-   they must follow the site's main language. (The TV, the e-paper and the brief already take the
-   stories in the site's main language.)
-2. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
-3. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
+1. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
+2. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
    elsewhere it shows countries.
-4. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
+3. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
    Markets, editions): port as switchable features where customers want them.
-5. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
+4. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
    into its site configuration and its own storage when it moves onto OnAir (Phase 5).
+5. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
+   air in English until its words are added to `src/site/onair-words.js` (one column a language).
+6. **Markets**: the TV's market board follows India's Nifty 50 and the rupee, and runs whenever
+   the TV is on; it needs its own switch, and a site in another country its own exchange.

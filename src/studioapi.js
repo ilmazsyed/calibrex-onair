@@ -7,7 +7,8 @@
 // mute, private talkback, messages, the countdown, green room / ready / on air.
 import { ctlStub, control } from "./controlroom.js";
 import { checkKey } from "./tvchannel.js";
-import { BRAND_EN, SITE, BRAND_BN } from "./site/runtime.js";
+import { BRAND_EN, SITE, BRAND_BN, BRAND_HI } from "./site/runtime.js";
+import { OA } from "./site/onair.js";
 
 const CF = "https://rtc.live.cloudflare.com/v1";
 const now = () => new Date().toISOString();
@@ -16,6 +17,9 @@ const parse = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 const rand = (n = 24) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, n);
 export const CONSENT_TEXT = `আমি ${BRAND_BN.name}-কে আমার ছবি, কণ্ঠ, নাম ও পরিচয় সরাসরি সম্প্রচার, রেকর্ড এবং পরে টিভি, অ্যাপ, ওয়েবসাইট ও সমাজমাধ্যমে প্রকাশের অনুমতি দিচ্ছি। আমি জানি, অনুষ্ঠান চলাকালীন যে কোনও সময় আমি সরে যেতে পারি।`;
 export const CONSENT_TEXT_EN = `I allow ${BRAND_EN.name} to broadcast live, record, and later publish my picture, voice, name and description on TV, the app, the website and social media. I know I can leave at any time during the programme.`;
+export const CONSENT_TEXT_HI = `मैं ${BRAND_HI.name} को अपनी तस्वीर, आवाज़, नाम और परिचय का सीधा प्रसारण करने, उसे रिकॉर्ड करने और बाद में टीवी, ऐप, वेबसाइट और सोशल मीडिया पर प्रकाशित करने की अनुमति देता/देती हूँ। मैं जानता/जानती हूँ कि कार्यक्रम के दौरान मैं कभी भी हट सकता/सकती हूँ।`;
+// The consent in each language; the guest reads it in theirs and in the channel's (src/site/onair.js).
+const CONSENTS = { bn: CONSENT_TEXT, en: CONSENT_TEXT_EN, hi: CONSENT_TEXT_HI };
 export const rtcReady = env => Boolean(env.CALLS_APP_ID && env.CALLS_APP_SECRET);
 
 async function roomCmd(env, roomId, body) {
@@ -105,14 +109,14 @@ export async function handleStudio(request, env, url, { json, err, currentUser, 
     if (!g) return err("This link has ended or is not valid. Ask the producer for a new one.", 404);
     const mode = roomMode(env, g);
     if (p === "/api/studio/guest" && m === "GET")
-      return json({ guest: { id: g.id, name: g.name, title: g.title, consent: !!g.consent, state: g.state }, room: { id: g.room_id, title: g.room_title, channel: g.channel, mode }, consent: { bn: CONSENT_TEXT, en: CONSENT_TEXT_EN }, vdo: mode === "vdo" && g.consent && g.vdo_id ? vdoPush(g, g) : "" }, 200, { "cache-control": "no-store" });
+      return json({ guest: { id: g.id, name: g.name, title: g.title, consent: !!g.consent, state: g.state }, room: { id: g.room_id, title: g.room_title, channel: g.channel, mode }, consent: { ...CONSENTS, main: OA }, vdo: mode === "vdo" && g.consent && g.vdo_id ? vdoPush(g, g) : "" }, 200, { "cache-control": "no-store" });
     if (p === "/api/studio/guest/join" && m === "POST") {
       if (b.consent !== true) return err("Please tick the consent box to join the broadcast.");
       const name = clean(b.name, 80), title = clean(b.title, 120);
       if (name.length < 2) return err("Write your name as it should appear on screen.");
       const vdoId = g.vdo_id || `rx${rand(10)}`;
       await env.DB.prepare("UPDATE studio_guests SET name=?, title=?, consent=1, consent_at=?, consent_text=?, state=CASE WHEN state='invited' THEN 'green' ELSE state END, vdo_id=?, updated_at=? WHERE id=?")
-        .bind(name, title, now(), b.lang === "en" ? CONSENT_TEXT_EN : CONSENT_TEXT, vdoId, now(), g.id).run();
+        .bind(name, title, now(), CONSENTS[b.lang] || CONSENTS[OA], vdoId, now(), g.id).run();
       // Remembered in the guest directory for next time.
       if (g.directory_id) await env.DB.prepare("UPDATE guest_directory SET name=?, title=? WHERE id=?").bind(name, title, g.directory_id).run();
       else { const did = crypto.randomUUID(); await env.DB.prepare("INSERT INTO guest_directory (id,name,title) VALUES (?,?,?)").bind(did, name, title).run(); await env.DB.prepare("UPDATE studio_guests SET directory_id=? WHERE id=?").bind(did, g.id).run(); }
