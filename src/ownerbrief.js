@@ -10,7 +10,7 @@
 // TELEGRAM_BOT_TOKEN; the owner connects their chat from /mybrief (a one-time code).
 import { sendPush } from "./push.js";
 import { bulletinRank, deskKey } from "./labels.js";
-import { BRAND_BN, SITE_HOST, zoned, fromZoned } from "./site/runtime.js";
+import { BRAND_BN, SITE_HOST, zoned, fromZoned, DEFAULT_LANG } from "./site/runtime.js";
 
 const BRIEF_NAME = `${BRAND_BN.short} ডেস্ক ব্রিফ`;
 
@@ -44,7 +44,7 @@ export async function saveBriefRules(env, b) {
 async function candidates(env, since) {
   const { results } = await env.DB.prepare(`SELECT a.id, a.slug, a.title, a.dek, a.category, a.published_at, a.updated_at, COALESCE(MAX(j.sources),1) AS sources
     FROM articles a LEFT JOIN wire_jobs j ON j.article_id=a.id
-    WHERE a.status='published' AND a.lang='bn' AND a.pulled_at IS NULL AND (a.published_at>=? OR a.updated_at>=?)
+    WHERE a.status='published' AND a.lang='${DEFAULT_LANG}' AND a.pulled_at IS NULL AND (a.published_at>=? OR a.updated_at>=?)
     GROUP BY a.id ORDER BY a.published_at DESC LIMIT 200`).bind(since, since).all().catch(() => ({ results: [] }));
   return results.map(r => {
     const text = `${r.title} ${r.dek || ""}`, pri = bulletinRank(r.category, text), dk = deskKey(r.category, text);

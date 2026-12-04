@@ -17,7 +17,7 @@ import { bnLine, tidyLine } from "./bnline.js";
 //     (the free tier resets at midnight Pacific time, 13:30 India time) and carries on.
 import { parseFeed, sourceText, categorize, DESKS, DESK_SET, PLACE_DESKS, SUBJECT_DESKS, subjectDesk, placeDesk, scriptLang } from "./feeds.js";
 import { textHash, splitTags } from "./store.js";
-import { SITE, BRAND_EN, SITE_HOST, siteCity } from "./site/runtime.js";
+import { SITE, BRAND_EN, SITE_HOST, siteCity, DEFAULT_LANG, SITE_LANGS } from "./site/runtime.js";
 import { filingModel } from "./site/filing.js";
 import { writingStyle, writingStyles } from "./site/writing.js";
 import { WIRE_WRITER } from "./writers.js";
@@ -98,7 +98,12 @@ export function similarity(a, b) {
   for (const w of a) if (B.has(w)) n++;
   return n / Math.min(a.length, b.length);
 }
-const kindFor = lang => lang === "bn" ? "rewrite" : "brief";
+// The languages the desk writes: the site's, its main language first (the story's own text; the
+// others are its translations).
+const WL = [DEFAULT_LANG, ...SITE_LANGS.filter(l => l !== DEFAULT_LANG)];
+const LANG_NAME = { bn: "Bengali", en: "English", hi: "Hindi" };
+// A source in the site's main language becomes a full report; one in another language, a brief.
+const kindFor = lang => lang === DEFAULT_LANG ? "rewrite" : "brief";
 
 /* ---------- Reading the sources ---------- */
 export async function fetchSources(env, { force = false } = {}) {
@@ -175,13 +180,13 @@ const blockUntil = (env, until) => env.DB.prepare("INSERT INTO ai_usage (day,cal
 const LANG_SCHEMA = { type: "OBJECT", properties: { title: { type: "STRING" }, dek: { type: "STRING" }, body: { type: "STRING" } }, required: ["title", "body"] };
 // Where the story happened and how far it reaches come first, so the desk is chosen from them.
 const PLACE_SCHEMA = { type: "OBJECT", properties: { city: { type: "STRING" }, district: { type: "STRING" }, state: { type: "STRING" }, country: { type: "STRING" } }, required: ["country"] };
-const SCHEMA = { type: "OBJECT", properties: { place: PLACE_SCHEMA, scope: { type: "STRING", enum: FILING.scopes }, beat: { type: "STRING", enum: [...FILING.beats, "news"] }, desk: { type: "STRING", enum: DESKS }, tags: { type: "ARRAY", items: { type: "STRING" } }, bn: LANG_SCHEMA, en: LANG_SCHEMA, hi: LANG_SCHEMA, unusable: { type: "BOOLEAN" }, reason: { type: "STRING" } },
-  required: ["place", "scope", "beat", "desk", "bn", "en", "hi"], propertyOrdering: ["place", "scope", "beat", "desk", "tags", "bn", "en", "hi", "unusable", "reason"] };
+const SCHEMA = { type: "OBJECT", properties: { place: PLACE_SCHEMA, scope: { type: "STRING", enum: FILING.scopes }, beat: { type: "STRING", enum: [...FILING.beats, "news"] }, desk: { type: "STRING", enum: DESKS }, tags: { type: "ARRAY", items: { type: "STRING" } }, ...Object.fromEntries(WL.map(l => [l, LANG_SCHEMA])), unusable: { type: "BOOLEAN" }, reason: { type: "STRING" } },
+  required: ["place", "scope", "beat", "desk", ...WL], propertyOrdering: ["place", "scope", "beat", "desk", "tags", ...WL, "unusable", "reason"] };
 
 // The house writing style, from the site (src/site/writing.js): the Bengali one alone, for
 // Bengali-only tasks, and every language the desk writes, for the rewrites.
 export const BENGALI_STYLE = writingStyle(SITE, "bn");
-export const WRITING_STYLE = writingStyles(SITE);
+export const WRITING_STYLE = writingStyles(SITE, WL);
 
 const CITY = siteCity("en");
 const RULES = `You are a senior sub-editor at ${BRAND_EN.name}, a news channel${CITY ? ` in ${CITY}` : ""}. You write original news reports from the source reports you are given.
@@ -202,7 +207,7 @@ function prompt(kind, items) {
     ? `Write a brief: a headline (at most 12 words) and a body of 90 to 110 words in one or two short paragraphs. "dek" may be empty.`
     : `Write a report: a headline (at most 14 words), a one-sentence standfirst ("dek", at most 30 words) and a body of 180 to 350 words in short paragraphs separated by a blank line, most important facts first.`;
   return `${shape}
-Produce the same report in Bengali ("bn"), English ("en") and Hindi ("hi"); the three must say the same thing.
+${WL.length > 1 ? `Produce the same report in ${WL.map(l => `${LANG_NAME[l]} ("${l}")`).join(", ").replace(/, ([^,]*)$/, " and $1")}; they must all say the same thing.` : `Write the report in ${LANG_NAME[WL[0]]} ("${WL[0]}").`}
 
 Sources (${items.length}):
 ${items.map((it, i) => `--- Source ${i + 1} (${it.lang}) ---\nHeadline: ${it.title}\nPublished: ${it.published_at || "unknown"}\n${it.text || it.summary || ""}`).join("\n\n")}`;
@@ -301,14 +306,15 @@ export async function writeJob(env, job, { onAlert } = {}) {
   let out = await callGemini(env, prompt(job.kind, usable) + (only ? FILING.deskNote(only) : ""));
   if (out.unusable) { const e = new Error(`not usable: ${out.reason || "no reason given"}`); e.skip = true; throw e; }
   const srcTexts = usable.flatMap(it => [it.title, it.summary, it.text]);
-  let copied = ["bn", "en", "hi"].map(l => copiedRun(`${out[l]?.title}\n${out[l]?.body}`, srcTexts)).find(Boolean);
+  let copied = WL.map(l => copiedRun(`${out[l]?.title}\n${out[l]?.body}`, srcTexts)).find(Boolean);
   if (copied) {
     out = await callGemini(env, `${prompt(job.kind, usable)}\n\nYour previous attempt copied this phrase from a source: "${copied}". Rewrite every sentence in your own words.`);
-    copied = ["bn", "en", "hi"].map(l => copiedRun(`${out[l]?.title}\n${out[l]?.body}`, srcTexts)).find(Boolean);
+    copied = WL.map(l => copiedRun(`${out[l]?.title}\n${out[l]?.body}`, srcTexts)).find(Boolean);
     if (copied) throw new Error(`copied phrasing from a source ("${copied}")`);
   }
-  const bn = out.bn || {}, en = out.en || {}, hi = out.hi || {};
-  if (!bn.title || wordCount(bn.body) < (job.kind === "brief" ? 50 : 80)) throw new Error("the Bengali text came back too short");
+  // The main text (the site's main language) and the English, for the address and the desk.
+  const bn = out[DEFAULT_LANG] || {}, en = out.en || bn;
+  if (!bn.title || wordCount(bn.body) < (job.kind === "brief" ? 50 : 80)) throw new Error(`the ${LANG_NAME[DEFAULT_LANG]} text came back too short`);
   if (only && !FILING.belongs(only, out)) { const e = new Error(`not for the ${only.category} desk`); e.skip = true; throw e; }
   const desk = only ? only.category : deskFor(out) || categorize(`${en.title} ${bn.title}`);
   const tags = splitTags((out.tags || []).join(",")).join(",");
@@ -320,8 +326,8 @@ export async function writeJob(env, job, { onAlert } = {}) {
     .bind(aid, lang, ver, clean(t.title).slice(0, 180), clean(t.dek).slice(0, 400), "", "[]", clean(t.body), at);
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO articles (id,slug,kind,title,dek,topic,tags,body,category,status,writer,published_at,lang,origin,origin_ref,text_hash,created_at,updated_at,alert_state)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'bn','wire',?,?,?,?,'')`).bind(aid, slug, job.kind, row.title, row.dek, desk, tags, row.body, desk, auto ? "published" : "draft", WIRE_WRITER, auto ? at : null, job.id, ver, at, at),
-    ...(en.title && en.body ? [tr("en", en)] : []), ...(hi.title && hi.body ? [tr("hi", hi)] : []),
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'${DEFAULT_LANG}','wire',?,?,?,?,'')`).bind(aid, slug, job.kind, row.title, row.dek, desk, tags, row.body, desk, auto ? "published" : "draft", WIRE_WRITER, auto ? at : null, job.id, ver, at, at),
+    ...WL.slice(1).filter(l => out[l]?.title && out[l]?.body).map(l => tr(l, out[l])),
     env.DB.prepare("UPDATE wire_jobs SET status='done', article_id=?, error='', updated_at=? WHERE id=?").bind(aid, at, job.id)
   ]);
   if (auto && onAlert && job.kind === "rewrite" && job.sources >= 2) await onAlert({ id: aid, slug, title: row.title }).catch(() => {});

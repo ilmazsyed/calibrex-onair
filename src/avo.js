@@ -24,9 +24,11 @@ import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { checkedPhotos } from "./bulletinimg.js";
 import { placesIn, topicOf } from "./segments.js";
 import { labelsOf, bulletinRank } from "./labels.js";
-import { zoned, REGION, DESK_CATEGORIES, FIRST_DESK } from "./site/runtime.js";
+import { zoned, REGION, DESK_CATEGORIES, DESK_LIST, FIRST_DESK, DEFAULT_LANG } from "./site/runtime.js";
 import { normRegion, normDk, DK_KEYS } from "./site/region.js";
 
+// Entertainment and lifestyle desks (by their beat) do not become AVO stories.
+const SOFT_DESKS = DESK_LIST.filter(d => ["entertainment", "lifestyle"].includes(d.beat)).map(d => `'${d.category.replace(/'/g, "''")}'`).join(",") || "''";
 export const AVO_DAILY = 45, AVO_HOURS = 6, AVO_MAX_AIRED = 4, AVO_SECONDS = 30;
 // Each region's share of the day: home (the city and region desks) 60%, the country 20%, the
 // neighbours the site follows 15% (the world takes it when the site follows none), the world 5%.
@@ -66,8 +68,8 @@ async function choose(env) {
   const { results } = await env.DB.prepare(`SELECT a.id, a.title, a.dek, a.tags, a.category, a.kind, a.body, a.published_at, a.alert_state,
       (SELECT COUNT(*) FROM wire_jobs j JOIN wire_items i ON i.job_id=j.id WHERE j.article_id=a.id) AS outlets
     FROM articles a LEFT JOIN avo_stories v ON v.article_id=a.id
-    WHERE v.article_id IS NULL AND a.status='published' AND a.lang='bn' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief')
-      AND a.category NOT IN ('Entertainment','Lifestyle') AND a.published_at>=? ORDER BY a.published_at DESC LIMIT 40`)
+    WHERE v.article_id IS NULL AND a.status='published' AND a.lang='${DEFAULT_LANG}' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief')
+      AND a.category NOT IN (${SOFT_DESKS}) AND a.published_at>=? ORDER BY a.published_at DESC LIMIT 40`)
     .bind(new Date(Date.now() - 3 * 3600e3).toISOString()).all();
   const scored = results.map(a => ({ a, region: regionOf(a), score: 2 * Math.min(5, a.outlets || 0) + (a.alert_state === "sent" ? 6 : 0) + (a.kind === "rewrite" ? 1 : 0) }))
     .filter(x => x.a.category !== "Sports" || x.a.alert_state === "sent").sort((x, y) => y.score - x.score);

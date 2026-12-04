@@ -10,7 +10,7 @@ import { headsSettings, buildHeads, headVoices } from "./headlines.js";
 import { lrdForScreens } from "./liverundown.js";
 import { xplForScreens } from "./explainer.js";
 import { ownTicker } from "./headlines.js";
-import { BRAND_EN, SITE, SITE_HOST, zoned, fromZoned } from "./site/runtime.js";
+import { BRAND_EN, SITE, SITE_HOST, zoned, fromZoned, DEFAULT_LANG } from "./site/runtime.js";
 // the TV channel, Phase 2: two channels, each on or off, each with its own secret output address
 // for OBS / vMix.
 //   h  horizontal 1920×1080: long videos, with the full designable jacket (bug, LIVE, clock,
@@ -261,7 +261,7 @@ export function scheduleAt(loop, epoch, t = Date.now(), ahead = 5400, opts = {})
 // briefs) from the last twelve hours, newest first. Older stories never go on air.
 const FRESH_HOURS = 12;
 async function wireStories(env, limit = 20) {
-  const pick = hours => env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL
+  const pick = hours => env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL
     AND kind IN ('rewrite','brief') AND published_at>=? ORDER BY published_at DESC LIMIT ?`).bind(new Date(Date.now() - hours * 3600e3).toISOString(), limit).all().then(r => r.results).catch(() => []);
   // A quiet night: look back a day rather than show an empty screen, never further.
   const fresh = await pick(FRESH_HOURS);
@@ -273,7 +273,7 @@ async function wireStories(env, limit = 20) {
 // stories (src/engine.js bulletinPick).
 async function bulletinPool(env) {
   const since = new Date(Date.now() - 2 * 3600e3).toISOString();
-  const { results } = await env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL
+  const { results } = await env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL
     AND kind IN ('rewrite','brief') AND (published_at>=? OR updated_at>=?) ORDER BY published_at DESC LIMIT 60`).bind(since, since).all().catch(() => ({ results: [] }));
   let rows = results;
   if (rows.length < 3) rows = rows.concat((await wireStories(env, 6)).filter(r => !rows.some(x => x.id === r.id))).slice(0, 3);

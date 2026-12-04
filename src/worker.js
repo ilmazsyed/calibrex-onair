@@ -1472,7 +1472,7 @@ async function api(request, env, ctx) {
       if (first === "avo" && second === "stories" && request.method === "GET") {
         const q = String(url.searchParams.get("q") || "").trim().slice(0, 80);
         const { results } = await env.DB.prepare(`SELECT a.id, a.title, a.category, a.kind, a.published_at, v.status AS avo FROM articles a LEFT JOIN avo_stories v ON v.article_id=a.id
-          WHERE a.status='published' AND a.pulled_at IS NULL AND a.lang='bn' ${q ? "AND (a.title LIKE ? OR a.dek LIKE ?)" : ""} ORDER BY a.published_at DESC LIMIT 60`).bind(...(q ? [`%${q}%`, `%${q}%`] : [])).all();
+          WHERE a.status='published' AND a.pulled_at IS NULL AND a.lang='${DEFAULT_LANG}' ${q ? "AND (a.title LIKE ? OR a.dek LIKE ?)" : ""} ORDER BY a.published_at DESC LIMIT 60`).bind(...(q ? [`%${q}%`, `%${q}%`] : [])).all();
         return json({ stories: results.map(r => ({ id: r.id, title: r.title, desk: r.category, kind: r.kind, at: r.published_at, avo: r.avo || "" })) }, 200, { "cache-control": "no-store" });
       }
       if (first === "avo" && request.method === "GET") return json(await avoLog(env), 200, { "cache-control": "no-store" });

@@ -18,7 +18,7 @@ import { sendPush } from "./push.js";
 import { ownerPush, ownerTelegram } from "./ownerbrief.js";
 import { writer, DEFAULT_WRITER } from "./writers.js";
 import { bangabda, weather } from "./extras.js";
-import { BRAND_EN, siteCity, zoned, fromZoned, SITE_HOST, REGION, DESK_LIST, SITE_LANGS } from "./site/runtime.js";
+import { BRAND_EN, siteCity, zoned, fromZoned, SITE_HOST, REGION, DESK_LIST, SITE_LANGS, DEFAULT_LANG } from "./site/runtime.js";
 
 const DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
 export const SLOTS = { morning: 7, evening: 17 };
@@ -97,7 +97,7 @@ async function candidates(env, day, slot) {
     }
     if (p.kind !== "article") { const c = poolCard(p); if (c.title && !seen.has(c.title)) { seen.add(c.title); out.push({ ...c, sent: true }); } }
   }
-  const pick = async since => (await env.DB.prepare(`SELECT * FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL AND published_at >= ? AND published_at <= ? ORDER BY published_at DESC LIMIT 140`).bind(since, new Date(at).toISOString()).all()).results;
+  const pick = async since => (await env.DB.prepare(`SELECT * FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL AND published_at >= ? AND published_at <= ? ORDER BY published_at DESC LIMIT 140`).bind(since, new Date(at).toISOString()).all()).results;
   let rows = await pick(from); if (rows.length < 24) rows = await pick(wide);
   for (const a of rows) if (!seen.has(a.id)) { seen.add(a.id); out.push(await articleItem(env, a)); }
   return out;

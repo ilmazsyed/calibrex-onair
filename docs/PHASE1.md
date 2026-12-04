@@ -71,6 +71,10 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   screen (data-jump) and a button marked `data-feature` (the Content Library buttons) are taken
   out as they are drawn; the Overview leaves out alert subscribers and discussions when those are
   off.
+- **The wire desk writes the site's languages**: its main language is the story's own text and
+  the others its translations; a source in the main language becomes a full report. The TV, the
+  e-paper, the share card and the Desk Brief take the stories in the site's main language, and the
+  AVO desk leaves out the desks whose beat is entertainment or lifestyle (not desks by name).
 - **"24×7"** is gone; the share cards and the channel ID use the site's tagline and city.
 - **Dates and numbers** use the site's country (`localeOf`: en-NG, bn-IN…), not India's.
 - **The Bengali calendar** (বঙ্গাব্দ) shows only on a site that publishes in Bengali.
@@ -86,9 +90,10 @@ no Rashtrix or Raisina Wire text on the home, desk, about, legal, watch and e-pa
 The brand guard's baseline is empty, and a test fails the build if Kolkata, West Bengal, Probashi
 or "24×7" comes back into the engine's code. Left:
 
-1. **On-air language**: the TV's on-air words, the owner's Desk Brief and the e-paper are written
-   in Bengali; they must follow the site's languages. The wire desk writes Bengali, English and
-   Hindi in one call; it must write the site's languages.
+1. **On-air language**: the TV's on-air words (straps, segment names, the newsreader's links and
+   voices), the owner's Desk Brief and the e-paper's horoscope and imprint are written in Bengali;
+   they must follow the site's main language. (The TV, the e-paper and the brief already take the
+   stories in the site's main language.)
 2. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
 3. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
    elsewhere it shows countries.

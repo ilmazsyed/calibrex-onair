@@ -19,7 +19,7 @@
 // weather, and Bengali Wikipedia's "on this day" page for আজকের দিনে (fetched once a day).
 import { sentencesIn } from "./sentences.js";
 import { labelsOf } from "./labels.js";
-import { BRAND_EN, zoned, REGION, DESK_LIST } from "./site/runtime.js";
+import { BRAND_EN, zoned, REGION, DESK_LIST, DEFAULT_LANG } from "./site/runtime.js";
 import { normSeg } from "./site/region.js";
 
 // The segments' names on air. Two are named from the site's region: the home desks' ten (its city
@@ -123,7 +123,7 @@ async function storyOfHour(env, avo) {
   let timeline = [];
   if (art) {
     const W = words(top.title);
-    const { results } = await env.DB.prepare(`SELECT title, published_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL AND id<>? AND published_at>=? AND published_at<? ORDER BY published_at DESC LIMIT 200`)
+    const { results } = await env.DB.prepare(`SELECT title, published_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL AND id<>? AND published_at>=? AND published_at<? ORDER BY published_at DESC LIMIT 200`)
       .bind(top.id, new Date(Date.now() - 48 * 3600e3).toISOString(), art.published_at).all().catch(() => ({ results: [] }));
     timeline = results.filter(r => { let n = 0; for (const w of words(r.title)) if (W.has(w)) n++; return n >= 2; }).slice(0, 4).map(r => ({ t: r.title, at: r.published_at })).reverse();
   }
@@ -142,7 +142,7 @@ export async function segmentsData(env, s, voices = new Map(), avo = []) {
   const hit = memo.get("segs");
   let base = hit && Date.now() - hit.at < 60e3 ? hit.value : null;
   if (!base) {
-    const { results } = await env.DB.prepare(`SELECT id, title, category, substr(body,1,1200) AS body, published_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL
+    const { results } = await env.DB.prepare(`SELECT id, title, category, substr(body,1,1200) AS body, published_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL
       AND kind IN ('rewrite','brief') AND published_at>=? ORDER BY published_at DESC LIMIT 120`).bind(new Date(Date.now() - 12 * 3600e3).toISOString()).all().catch(() => ({ results: [] }));
     const ids = results.map(r => r.id), pics = new Map();
     for (let i = 0; i < ids.length; i += 90) {

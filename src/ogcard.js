@@ -12,14 +12,14 @@ import { getBySlug, isPublic } from "./store.js";
 import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML } from "./ogcard-html.js";
 import { tvSettings } from "./tvchannel.js";
 import { bulletinRank } from "./labels.js";
-import { PROMO_SRC, BRAND_BN, BRAND_HI } from "./site/runtime.js";
+import { PROMO_SRC, BRAND_BN, BRAND_HI, DEFAULT_LANG } from "./site/runtime.js";
 
 // ---- The site's own card (/og/site.jpg): the TV channel live as the hero, with what is on now. It
 // is the picture for the home page, the desks, Watch and every page without its own card.
 const SITE_SLUG = "__site";
 async function siteData(env) {
   const since = new Date(Date.now() - 6 * 3600e3).toISOString();
-  const { results } = await env.DB.prepare("SELECT id, title, dek, category, published_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL AND published_at>=? AND published_at<=? ORDER BY published_at DESC LIMIT 40")
+  const { results } = await env.DB.prepare(`SELECT id, title, dek, category, published_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL AND published_at>=? AND published_at<=? ORDER BY published_at DESC LIMIT 40`)
     .bind(since, new Date().toISOString()).all().catch(() => ({ results: [] }));
   // The top headlines in the channel's order (the region's politics first), newest first within it.
   const top = results.map(r => ({ id: r.id, t: r.title, p: bulletinRank(r.category, `${r.title} ${r.dek || ""}`), at: r.published_at }))

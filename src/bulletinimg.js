@@ -9,7 +9,7 @@
 // publishers that refuse other sites' pages still show.
 import { proxyImage } from "./imgproxy.js";
 import { imageTerms } from "./wiredesk.js";
-import { BRAND_EN, SITE, DESK_LIST } from "./site/runtime.js";
+import { BRAND_EN, SITE, DESK_LIST, DEFAULT_LANG } from "./site/runtime.js";
 
 const UA = `${BRAND_EN.short}TV/1.0 (bulletin pictures; ${SITE.url || ""})`;
 const FREE = /^(cc0|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i;
@@ -129,7 +129,7 @@ export async function bulletinImages(env, n = 3) {
   const redo = old.filter(r => houseLike(r.url) || broadcaster(r.credit.replace(/^ছবি: সৌজন্যে /, ""), r.page) || THUMB.test(r.url) || BROADCAST_HOST.test((() => { try { return new URL(r.url).hostname + "."; } catch { return ""; } })()));
   if (redo.length) await env.DB.batch(redo.map(r => env.DB.prepare("UPDATE bulletin_images SET url='', credit='', query='', checked_at='2000-01-01T00:00:00Z' WHERE article_id=?").bind(r.article_id)));
   const { results: stories } = await env.DB.prepare(`SELECT a.id, a.title, a.dek, a.published_at FROM articles a LEFT JOIN bulletin_images b ON b.article_id=a.id
-    WHERE a.status='published' AND a.lang='bn' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief') AND a.published_at>=?
+    WHERE a.status='published' AND a.lang='${DEFAULT_LANG}' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief') AND a.published_at>=?
       AND (b.article_id IS NULL OR (b.url='' AND b.checked_at<?))
     ORDER BY a.published_at DESC LIMIT ?`).bind(new Date(Date.now() - 24 * 3600e3).toISOString(), new Date(Date.now() - 12 * 3600e3).toISOString(), n).all();
   if (!stories.length) return { done: 0 };
