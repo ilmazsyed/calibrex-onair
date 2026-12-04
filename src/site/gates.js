@@ -7,7 +7,7 @@
 
 // Features that need another one: the TV desks need a TV channel.
 const TV = ["tvHorizontal", "tvVertical"];
-export const REQUIRES = { producer: TV, pcr: TV, studio: TV, prompter: TV, library: TV, ads: TV };
+export const REQUIRES = { producer: TV, pcr: TV, studio: TV, prompter: TV, library: TV, ads: TV, markets: TV };
 
 // "tv" means either channel. A feature is on only when site.features says so (the site is
 // merged over the defaults, so every feature has a value).
@@ -49,9 +49,10 @@ export const CRON_GATES = {
   push: ["scheduled stories", "daily alerts", "push delivery"],
   epaper: ["e-paper", "e-paper card"],
   wix: ["wix feed", "wix backfill"],
-  tv: ["tv sources", "tv headlines", "bulletin pictures", "market brief", "bulletin voices", "tv links", "headline voices", "avo engine", "programmes", "site card"],
+  tv: ["tv sources", "tv headlines", "bulletin pictures", "bulletin voices", "tv links", "headline voices", "avo engine", "programmes", "site card"],
   producer: ["rundowns", "rundown cues"],
-  library: ["content library", "clips"]
+  library: ["content library", "clips"],
+  markets: ["market brief"]
 };
 
 const LANG = /^\/(?:en|bn|hi)(?=\/|$)/;

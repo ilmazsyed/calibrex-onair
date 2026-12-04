@@ -7,7 +7,7 @@
 import { ytCall, ytReady } from "./youtube.js";
 import { control } from "./controlroom.js";
 import { marketForScreens } from "./markets.js";
-import { TZ, SHADES, REGION, SITE_LANGS } from "./site/runtime.js";
+import { TZ, SHADES, REGION, SITE_LANGS, on } from "./site/runtime.js";
 import { OA, oa3 } from "./site/onair.js";
 const BENGALI_SITE = SITE_LANGS.includes("bn");
 
@@ -115,7 +115,7 @@ export async function tvExtras(env) {
   const [polls, boards, w, brief, market] = await Promise.all([
     env.DB.prepare("SELECT id,question,options,status FROM polls WHERE status IN ('open','closed') AND created_at > datetime('now','-7 days') ORDER BY created_at DESC LIMIT 10").all().then(r => r.results).catch(() => []),
     env.DB.prepare("SELECT * FROM results_boards ORDER BY updated_at DESC LIMIT 10").all().then(r => r.results).catch(() => []),
-    weather(env), weatherBrief(env).catch(() => null), marketForScreens(env).catch(() => null)
+    weather(env), weatherBrief(env).catch(() => null), on("markets") ? marketForScreens(env).catch(() => null) : null
   ]);
   const counts = polls.length ? (await env.DB.prepare(`SELECT poll_id, choice, COUNT(*) AS n FROM poll_votes WHERE poll_id IN (${polls.map(() => "?").join(",")}) GROUP BY poll_id, choice`).bind(...polls.map(p => p.id)).all()).results : [];
   const value = {

@@ -56,6 +56,7 @@ export const WORDS = {
   "পণ্য": { en: "Commodities", hi: "कमोडिटी" },
   "টাকার দর আন্তর্জাতিক দামে, ভারতের শুল্ক ও কর ছাড়া": { en: "Rupee prices at international rates, without Indian duties and taxes", hi: "रुपये में दाम अंतरराष्ट्रीय भाव पर, भारत के शुल्क और कर के बिना" },
   "টাকা": { en: "Rupee", hi: "रुपया" },
+  "দেশি মুদ্রায় দর আন্তর্জাতিক দামে, শুল্ক ও কর ছাড়া": { en: "Local prices at the international rate, before duties and taxes", hi: "स्थानीय मुद्रा में दाम अंतरराष्ट्रीय भाव पर, शुल्क और कर के बिना" },
   "রাজ্য": { en: "Region", hi: "राज्य" },
   "সর্বোচ্চ": { en: "High", hi: "अधिकतम" },
   "সর্বনিম্ন": { en: "Low", hi: "न्यूनतम" },

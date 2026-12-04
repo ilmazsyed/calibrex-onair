@@ -1249,7 +1249,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     const blockFor = () => {
       const out = [];
       if (BULLETIN_MS === 120e3) {
-        if (channel === "h" && (st.tv?.weatherPlaces || []).length) { out.push({ type: "weather", dur: 45, sting: true }); if (st.tv?.market?.nifty) out.push({ type: "market", dur: 20, sting: true }); }
+        if (channel === "h" && (st.tv?.weatherPlaces || []).length) { out.push({ type: "weather", dur: 45, sting: true }); if (st.tv?.market?.indices?.length) out.push({ type: "market", dur: 20, sting: true }); }
       } else {
         // This quarter's segment; with nothing to show, the next on the daypart's list that has.
         const list = daypart(slot)?.c || [], first = list.indexOf(cName(slot));
@@ -1774,8 +1774,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       count(); const t = setInterval(() => el.isConnected ? count() : clearInterval(t), 250);
     } else if (g.kind === "market") {
       playLink("market", el);   // 30 seconds after the weather: the markets
-      const M = st.tv?.market || {}, total = sc.dur || 20;
-      const fx = (n, d = 2) => n == null ? "–" : Number(n).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+      const M = st.tv?.market || {}, total = sc.dur || 20, H = M.home || { code: "USD", sign: "$", locale: "en-US", en: "Dollar" }, HS = esc(H.sign);
+      const fx = (n, d = 2) => n == null ? "–" : Number(n).toLocaleString(H.locale || "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
       const pair = (n, d = 2) => [fx(n, d), bnDigits(fx(n, d))];
       const up = x => (x?.change ?? 0) >= 0;
       const pct = x => { const s = up(x) ? "+" : "−", p = fx(Math.abs(x?.pct ?? 0)); return [`${s}${p}%`, `${s}${bnDigits(p)}%`]; };
@@ -1783,9 +1783,10 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       const chip = (x, f = chg) => x?.change == null ? "" : `<div class="sg-chg ${up(x) ? "up" : "down"}"><i class="mk-arrow"></i>${flip(...f(x))}</div>`;
       const spark = arr => { if (!arr?.length) return ""; const lo = Math.min(...arr), hi = Math.max(...arr), w = 600, h = 120, d = arr.map((v, i) => `${i ? "L" : "M"}${(i / (arr.length - 1 || 1) * w).toFixed(1)},${(h - (hi === lo ? h / 2 : (v - lo) / (hi - lo) * h)).toFixed(1)}`).join(" "); return `<svg class="mk-spark" viewBox="-4 -4 ${w + 8} ${h + 8}" preserveAspectRatio="none"><path d="${d}"/></svg>`; };
       const idx = (x, i) => x ? `<div class="sg-card mi ${up(x) ? "up" : "down"}" style="--i:${i}"><div class="sg-band"><div class="sg-name">${flip(esc(x.en), esc(oaName(x)), "mn")}</div></div><div class="sg-body"><div class="mi-val">${flip(...pair(x.value))}</div>${chip(x)}</div>${spark(x.spark)}</div>` : "";
-      const mover = (x, i) => `<div class="sg-mover ${up(x) ? "up" : "down"}" style="--i:${i}"><span class="mv-rank">${flip(String(i + 1), bnDigits(i + 1))}</span><span class="mv-co">${flip(esc(x.en), esc(oaName(x)), "mn")}</span><span class="mv-px">${flip(`₹${fx(x.value)}`, `₹${bnDigits(fx(x.value))}`)}</span>${chip(x, pct)}</div>`;
-      // Commodities also in rupees, in Indian units (at the international rate, before Indian duties and taxes).
-      const inr = x => x?.inr ? `<div class="mt-inr">${flip(`≈ ₹${fx(x.inr, 0)} ${esc(x.inrUnitEn)}`, `≈ ₹${bnDigits(fx(x.inr, 0))} ${esc(OA === "bn" ? x.inrUnitBn : OA === "hi" ? x.inrUnitHi || x.inrUnitEn : x.inrUnitEn)}`)}</div>` : "";
+      const mover = (x, i) => `<div class="sg-mover ${up(x) ? "up" : "down"}" style="--i:${i}"><span class="mv-rank">${flip(String(i + 1), bnDigits(i + 1))}</span><span class="mv-co">${flip(esc(x.en), esc(oaName(x)), "mn")}</span><span class="mv-px">${flip(`${HS}${fx(x.value)}`, `${HS}${bnDigits(fx(x.value))}`)}</span>${chip(x, pct)}</div>`;
+      // Commodities also in the home currency, in the exchange's units (at the international rate,
+      // before local duties and taxes; src/markets.js).
+      const inr = x => x?.loc ? `<div class="mt-inr">${flip(`≈ ${HS}${fx(x.loc, 0)} ${esc(x.locUnit?.en || "")}`, `≈ ${HS}${bnDigits(fx(x.loc, 0))} ${esc(oaName(x.locUnit))}`)}</div>` : "";
       // An animated picture for each commodity and currency: gold and silver bars catching the
       // light, an oil barrel with a falling drop, and a coin turning with the currency's sign.
       const bar = c => `<svg viewBox="0 0 160 120"><defs><linearGradient id="mk${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hi)"/><stop offset="1" stop-color="var(--lo)"/></linearGradient></defs>${[[10, 70], [86, 70], [48, 26]].map(([x, y], j) => `<g style="--j:${j}"><path d="M${x + 10},${y} h44 l10,36 h-64z" fill="url(#mk${c})" stroke="var(--edge)" stroke-width="2"/><path d="M${x + 10},${y} h44 l-4,8 h-36z" fill="var(--top)" opacity=".7"/></g>`).join("")}</svg><i class="mk-shine"></i>`;
@@ -1793,21 +1794,19 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         gold: () => `<div class="mk-ico gold">${bar("g")}</div>`,
         silver: () => `<div class="mk-ico silver">${bar("s")}</div>`,
         crude: () => `<div class="mk-ico crude"><svg viewBox="0 0 120 140"><rect x="22" y="14" width="76" height="104" rx="10" fill="#2b2b33" stroke="#8a8a96" stroke-width="3"/><rect x="18" y="40" width="84" height="8" rx="3" fill="#55555f"/><rect x="18" y="84" width="84" height="8" rx="3" fill="#55555f"/><rect x="34" y="56" width="52" height="20" rx="4" fill="#c99a1e"/><text x="60" y="71" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="900" font-size="13" fill="#1a0405">OIL</text><circle cx="48" cy="20" r="5" fill="#18181d"/></svg><i class="mk-drop"></i><i class="mk-pool"></i></div>`,
-        usd: () => `<div class="mk-ico coin"><b>$</b></div>`,
-        gbp: () => `<div class="mk-ico coin"><b>£</b></div>`,
-        eur: () => `<div class="mk-ico coin"><b>€</b></div>`
+        coin: x => `<div class="mk-ico coin"><b>${esc(String(x.sign || x.code).trim())}</b></div>`
       };
-      const icon = x => { const k = Object.keys(ICON).find(k => M[k] === x); return k ? ICON[k]() : ""; };
+      const icon = x => { const k = ["gold", "silver", "crude"].find(k => M[k] === x); return k ? ICON[k]() : x?.code ? ICON.coin(x) : ""; };
       const short = { "Crude oil (Brent)": ["Brent crude", oa("অপরিশোধিত তেল")] };
-      const tile = (x, unit, i, d = 2) => x ? `<div class="sg-card mt ${up(x) ? "up" : "down"}" style="--i:${i}"><div class="sg-band">${icon(x)}<div class="sg-name">${flip(esc(short[x.en]?.[0] || x.en), esc(oaName(x)), "mn")}</div></div><div class="sg-body"><div class="mt-val">${flip(`${unit[0]}${fx(x.value, d)}`, `${unit[1]}${bnDigits(fx(x.value, d))}`)}</div>${inr(x)}${chip(x)}</div></div>` : "";
+      const tile = (x, unit, i, d = Math.abs(x?.value ?? 0) < 10 ? 4 : 2) => x ? `<div class="sg-card mt ${up(x) ? "up" : "down"}" style="--i:${i}"><div class="sg-band">${icon(x)}<div class="sg-name">${flip(esc(short[x.en]?.[0] || x.en), esc(oaName(x)), "mn")}</div></div><div class="sg-body"><div class="mt-val">${flip(`${unit[0]}${fx(x.value, d)}`, `${unit[1]}${bnDigits(fx(x.value, d))}`)}</div>${inr(x)}${chip(x)}</div></div>` : "";
       const head = (en, bn) => segHead(en, bn, M.at, M.open ? ["LIVE", oa("লাইভ")] : ["LAST CLOSE", oa("শেষ দর")]);
       const screens = [
         { d: 2.5, h: () => segOpen("MARKET", oa("বাজারের খবর"), M.open ? oa("লাইভ · LIVE") : oa("শেষ দর · LAST CLOSE"), `<svg class="mk-line" viewBox="0 0 1920 400" preserveAspectRatio="none"><path d="M0,330 L180,300 L320,320 L470,240 L620,262 L760,180 L900,210 L1060,120 L1220,150 L1380,80 L1540,110 L1700,40 L1920,60"/></svg>`) },
-        { d: 4, h: () => `<div class="sg-screen">${head("Indices", oa("সূচক"))}<div class="sg-row n2">${idx(M.nifty, 0)}${idx(M.sensex, 1)}</div></div>` },
+        { d: 4, h: () => `<div class="sg-screen">${head("Indices", oa("সূচক"))}<div class="sg-row n${M.indices.length}">${M.indices.map(idx).join("")}</div></div>` },
         ...(M.gainers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top gainers", oa("সবচেয়ে বেশি বেড়েছে"))}<div class="sg-list">${M.gainers.map(mover).join("")}</div></div>` }] : []),
         ...(M.losers?.length ? [{ d: 3.5, h: () => `<div class="sg-screen">${head("Top losers", oa("সবচেয়ে বেশি কমেছে"))}<div class="sg-list">${M.losers.map(mover).join("")}</div></div>` }] : []),
-        { d: 3.5, h: () => `<div class="sg-screen">${head("Commodities", oa("পণ্য"))}<div class="sg-row n3">${tile(M.crude, ["$", "$"], 0)}${tile(M.gold, ["$", "$"], 1)}${tile(M.silver, ["$", "$"], 2)}</div><div class="sg-note">${flip("Rupee values at the international rate, before Indian duties and taxes", oa("টাকার দর আন্তর্জাতিক দামে, ভারতের শুল্ক ও কর ছাড়া"), "mnote")}</div></div>` },
-        { d: 3, h: () => `<div class="sg-screen">${head("Rupee", oa("টাকা"))}<div class="sg-row n3">${tile(M.usd, ["₹", "₹"], 0)}${tile(M.gbp, ["₹", "₹"], 1)}${tile(M.eur, ["₹", "₹"], 2)}</div></div>` },
+        { d: 3.5, h: () => `<div class="sg-screen">${head("Commodities", oa("পণ্য"))}<div class="sg-row n3">${tile(M.crude, ["$", "$"], 0)}${tile(M.gold, ["$", "$"], 1)}${tile(M.silver, ["$", "$"], 2)}</div>${M.crude?.loc || M.gold?.loc ? `<div class="sg-note">${M.exchange === "in" ? flip("Rupee values at the international rate, before Indian duties and taxes", oa("টাকার দর আন্তর্জাতিক দামে, ভারতের শুল্ক ও কর ছাড়া"), "mnote") : flip("Local prices at the international rate, before duties and taxes", oa("দেশি মুদ্রায় দর আন্তর্জাতিক দামে, শুল্ক ও কর ছাড়া"), "mnote")}</div>` : ""}</div>` },
+        ...(M.fx?.length ? [{ d: 3, h: () => `<div class="sg-screen">${head(H.en, oaName(H))}<div class="sg-row n${Math.min(3, M.fx.length)}">${M.fx.slice(0, 3).map((x, i) => tile(x, [HS, HS], i)).join("")}</div></div>` }] : []),
         { d: 2, h: () => segOpen("MARKET", oa("বাজারের খবর"), `${OA === "en" ? oaStayWith() : `${oaStayWith()} · Stay with ${BRAND_EN.short}`}`) }
       ];
       const sum = screens.reduce((n, x) => n + x.d, 0), scale = total / sum;
@@ -2684,14 +2683,16 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   function marketTicker(on) {
     const box = $(".tv-mkt"), M = st.tv?.market;
     if (!box) return;
-    box.hidden = !(on && M?.nifty);
+    box.hidden = !(on && M?.indices?.length);
     if (box.hidden) return;
-    const f = (n, d = 2) => Number(n).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const H = M.home || { code: "USD", sign: "$", locale: "en-US" };
+    const f = (n, d = 2) => Number(n).toLocaleString(H.locale || "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
     const item = (name, value, pct, pre = "", d = 2, unit = "") => value == null ? "" : `<span class="mkt-i ${pct >= 0 ? "up" : "down"}"><b>${esc(name)}</b><em>${pre}${f(value, d)}${unit ? `<u>${esc(unit)}</u>` : ""}</em><i></i><small>${pct >= 0 ? "+" : "−"}${f(Math.abs(pct ?? 0))}%</small></span>`;
-    const name = k => ({ crude: "Brent", usd: "USD/INR", gbp: "GBP/INR", eur: "EUR/INR" })[k] || M[k].en;
-    // Crude, gold and silver in rupees (Indian units) when the rupee rate is in; else in dollars.
-    const x = k => !M[k] ? "" : M[k].inr != null ? item(name(k), M[k].inr, M[k].pct, "₹", 0, M[k].inrUnitEn?.replace("per ", "/")) : item(name(k), M[k].value, M[k].pct, ["usd", "gbp", "eur"].includes(k) ? "₹" : ["crude", "gold", "silver"].includes(k) ? "$" : "");
-    const rows = [x("nifty"), x("sensex"), ...(M.all || []).map(([n, v, p]) => item(n, v, p, "₹")), x("crude"), x("gold"), x("silver"), x("usd"), x("gbp"), x("eur")].filter(Boolean);
+    // Crude, gold and silver in the home currency (the exchange's units) when the dollar rate is
+    // in; else in dollars. Each currency as "<code>/<home code>".
+    const com = k => !M[k] ? "" : M[k].loc != null ? item(k === "crude" ? "Brent" : M[k].en, M[k].loc, M[k].pct, H.sign, 0, M[k].locUnit?.en?.replace("per ", "/")) : item(k === "crude" ? "Brent" : M[k].en, M[k].value, M[k].pct, "$");
+    const rows = [...(M.indices || []).map(x => item(x.en, x.value, x.pct)), ...(M.all || []).map(([n, v, p]) => item(n, v, p, H.sign)), com("crude"), com("gold"), com("silver"),
+      ...(M.fx || []).map(x => item(`${x.code}/${H.code}`, x.value, x.pct, H.sign, Math.abs(x.value) < 10 ? 4 : 2))].filter(Boolean);
     const html = rows.join("");
     if (box.__html === html) return;
     box.__html = html;

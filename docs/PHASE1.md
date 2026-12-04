@@ -93,6 +93,12 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   drawn by the Worker from the site's logo, name, tagline and colours with the headless browser
   and kept in D1, drawn again when any of them changes; the site card and the e-paper card take
   the site's colours and main language, and the e-paper card shows the site's own editions.
+- **The market board** is its own feature (`markets`, needs a TV channel) and follows the site's
+  exchange (`site.market`, `src/site/exchanges.js`): presets for India (Nifty 50, Sensex, rupee),
+  the United States (S&P 500, Dow 30, dollar) and the United Kingdom (FTSE 100, pound), each with
+  its own hours in its own time zone; any other country gets the world board in its own currency
+  (Lagos Live: the naira, with gold and crude in naira per ounce and per barrel). A site can
+  change any part: indices, stocks, currency, the currencies shown against it, hours.
 - **The Editorial Charter** starts neutral; a site seeds its facts and corrections in
   `site.charter`.
 
@@ -115,5 +121,3 @@ or "24×7" comes back into the engine's code. Left:
    into its site configuration and its own storage when it moves onto OnAir (Phase 5).
 4. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
    air in English until its words are added to `src/site/onair-words.js` (one column a language).
-5. **Markets**: the TV's market board follows India's Nifty 50 and the rupee, and runs whenever
-   the TV is on; it needs its own switch, and a site in another country its own exchange.

@@ -4,7 +4,10 @@
 // desks, languages, features, legal details) and ships it with the core build as /site.json,
 // /site.js and /site.css (see render.js). The core code never names a brand: it reads this.
 //
-// Runs in Node (OnAir console, Vite build), in the browser and in the Worker: no imports.
+// Runs in Node (OnAir console, Vite build), in the browser and in the Worker: no imports but the
+// other site modules.
+
+import { marketErrors } from "./exchanges.js";
 
 export const SITE_SCHEMA_VERSION = 1;
 
@@ -37,7 +40,8 @@ export const FEATURES = {
   studio: { group: "tv", label: "Live studio (guests by link)" },
   prompter: { group: "tv", label: "Teleprompter" },
   library: { group: "tv", label: "Video library and clips", needs: ["R2"] },
-  ads: { group: "tv", label: "Ad box and sponsor rotation" }
+  ads: { group: "tv", label: "Ad box and sponsor rotation" },
+  markets: { group: "tv", label: "Market board (the site's exchange, commodities, currencies)" }
 };
 
 // The two starting styles. Each is only a starting point: every value can be changed.
@@ -49,7 +53,7 @@ export const STYLES = {
   },
   tv: {
     label: "TV first",
-    features: ["articles", "wire", "briefs", "liveCoverage", "listen", "push", "tvHorizontal", "tvVertical", "producer", "pcr", "prompter", "ads"],
+    features: ["articles", "wire", "briefs", "liveCoverage", "listen", "push", "tvHorizontal", "tvVertical", "producer", "pcr", "prompter", "ads", "markets"],
     layout: { home: "stage", header: "dock", cards: "glass", radius: 16, density: "compact" }
   }
 };
@@ -85,6 +89,10 @@ export const DEFAULT_SITE = {
   // a place on the country's board); `places`, more places a story may name, for the TV's maps
   // ([{ name: {en, bn, hi}, lat, lon }]; the desk presets bring their region's own).
   region: { country: "IN", timezone: "Asia/Kolkata", city: "", near: null, politics: [], weather: [], places: [] },
+  // The TV's market board (src/site/exchanges.js): null follows the country's exchange (India,
+  // the United States, the United Kingdom) or the world board in its currency; { exchange,
+  // currency, fx, indices, stocks, hours, tz } picks a preset and changes any part of it.
+  market: null,
   // Desks: a preset by slug (src/site/desks.js), or the customer's own: { slug, name, kind:
   // "place"|"subject", keywords, and for the wire desk's filing (src/site/filing.js) level:
   // "city"|"region"|"country"|"world"|"diaspora", within: <slug>, area: [place names], about }.
@@ -171,6 +179,7 @@ export function validateSite(site) {
   if (!Array.isArray(site.desks) || !site.desks.length) errors.push("at least one desk is needed");
   for (const d of site.desks || []) if (!/^[a-z0-9-]{2,32}$/.test(d.slug || "")) errors.push(`desk slug "${d.slug}" must be 2–32 lowercase letters, digits or hyphens`);
   for (const k of Object.keys(site.features || {})) if (!FEATURES[k]) errors.push(`unknown feature ${k}`);
+  errors.push(...marketErrors(site.market));
   return errors;
 }
 
