@@ -2535,3 +2535,12 @@ html.tvp-fs-lock .watch .wrap>:not(.tv-watch),html.tvp-fs-lock .tv-interact,html
 .mag-mini .mag-mast{font-size:10cqw;top:5px}
 .mag-mini small{position:absolute;z-index:2;left:6px;bottom:5px;font:700 11px var(--mono);text-shadow:0 1px 4px #000}
 @media (max-width:860px){.mag-grid{grid-template-columns:1fr}.mag-cover{border-width:9px}.mag-sub{font-size:14px}.mag-teasers span{font-size:12px}}
+/* Editions: the lead long read (main.js viewEditions). */
+.ed-lead{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin:22px 0 28px;padding:16px;border-radius:var(--radius,16px);color:inherit;text-decoration:none}
+.ed-lead-pic{display:block;aspect-ratio:16/10;border-radius:calc(var(--radius,16px) - 6px);overflow:hidden}
+.ed-lead-pic img{width:100%;height:100%;object-fit:cover}
+.ed-lead-text{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.ed-lead-text b{font:700 clamp(24px,3vw,36px)/1.15 var(--serif)}
+.ed-lead-text span:not(.kicker){color:var(--muted);font-size:16px}
+.ed-lead-text small{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:760px){.ed-lead{grid-template-columns:1fr}}

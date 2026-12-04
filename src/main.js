@@ -22,7 +22,7 @@ const isWire = a => a?.kind === "rewrite" || a?.kind === "brief";
 // A story on a desk: its own desk; the city desk also carries every story whose headline is set
 // in the city or around it, whatever desk it was filed on (a concert in the city, the derby).
 const onDesk = (a, d) => a.category === d || (!!a && d === REGION.city?.category && REGION.inCity(a.title));
-const kindLabel = a => a?.kind === "brief" ? "Brief" : a?.kind === "rewrite" ? `${BRAND_EN.short} Wire` : "";
+const kindLabel = a => a?.kind === "brief" ? "Brief" : a?.kind === "rewrite" ? `${BRAND_EN.short} Wire` : a?.kind === "edition" ? "Edition" : "";
 
 /* ---------- Formatting ---------- */
 const toDate = d => new Date(String(d).length === 10 ? `${d}T00:00:00+05:30` : d);
@@ -148,6 +148,7 @@ const NAV = [
   ...DESKS.map(d => [d, deskHref(d), r => r.page === "desk" && deskOf(r.arg) === d]),
   ["Latest", "/live", r => r.page === "live"],
   ["Briefs", "/briefs", r => r.page === "briefs"],
+  ["Editions", "/editions", r => r.page === "editions"],
   ["Shorts", "/shorts", r => r.page === "shorts"],
   ["Watch", "/watch", r => r.page === "watch"],
   ["Magazine", "/magazine", r => r.page === "magazine"],
@@ -337,7 +338,7 @@ function interceptLinks(e) {
   a.closest("dialog")?.close();
   navigate(href);
 }
-const views = { magazine: viewMagazine, markets: viewMarkets, about: viewAbout, ...Object.fromEntries(LEGAL_ORDER.map(([k]) => [k, viewLegal])), coverage: viewCoverage, home: viewHome, desk: viewDesk, briefs: viewBriefs, editions: viewLive, edition: viewStory, article: viewStory, author: viewAuthor, tag: viewTag, my: viewMy, live: viewLive, community: viewCommunity, discussion: viewDiscussion, events: viewEvents, watch: viewWatch, tv: viewWatch, shorts: viewShorts, account: viewAccount, saved: viewSaved, search: viewSearch, mybrief: viewMyBrief };
+const views = { magazine: viewMagazine, markets: viewMarkets, about: viewAbout, ...Object.fromEntries(LEGAL_ORDER.map(([k]) => [k, viewLegal])), coverage: viewCoverage, home: viewHome, desk: viewDesk, briefs: viewBriefs, editions: viewEditions, edition: viewStory, article: viewStory, author: viewAuthor, tag: viewTag, my: viewMy, live: viewLive, community: viewCommunity, discussion: viewDiscussion, events: viewEvents, watch: viewWatch, tv: viewWatch, shorts: viewShorts, account: viewAccount, saved: viewSaved, search: viewSearch, mybrief: viewMyBrief };
 const DEFAULT_TITLE = `${BRAND_EN.name}`;
 let routeSeq = 0;
 async function route({ restoreY = null } = {}) {
@@ -881,6 +882,16 @@ function viewBriefs() {
   const list = stories().filter(a => a.kind === "brief");
   $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Briefs</div><h1>The news in 100 words</h1><p>Short reports on the day’s news from India and the world, written by the ${BRAND_EN.short} wire desk.</p></div></div>
     <div class="brief-grid">${list.map(b => `<a class="brief-card glass big" href="${edHref(b)}"><span class="kicker">${esc(b.category)} · ${ago(b.publishedAt)}</span><b>${esc(b.title)}</b></a>`).join("") || (articlesSettled ? `<div class="empty">No briefs yet.</div>` : `<div class="skeleton" style="height:300px"></div>`)}</div></div>`;
+}
+/* ---------- Editions: long reads by the site's writers (the "editions" feature) ---------- */
+// Stories of the kind "edition", newest first: the latest as the lead, the rest as a shelf, and a
+// link to the newsletter when the site has one (site.social.newsletter).
+function viewEditions() {
+  document.title = `${tr("Editions")} · ${tr(`${BRAND_EN.name}`)}`;
+  const list = stories().filter(a => a.kind === "edition"), [lead, ...rest] = list, nl = SITE.social?.newsletter || "";
+  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Editions</div><h1>Long reads</h1><p>Analysis and long reads by the writers of ${BRAND_EN.short}.</p></div>${nl ? `<a class="btn btn-red" href="${esc(nl)}" target="_blank" rel="noopener">Subscribe to the newsletter</a>` : ""}</div>
+    ${lead ? `<a class="ed-lead glass" href="${edHref(lead)}">${lead.image ? `<span class="ed-lead-pic">${img(lead.image, lead.title)}</span>` : ""}<span class="ed-lead-text"><span class="kicker">${esc(lead.category)} · ${editionDate(lead.publishedAt)}</span><b data-no-tr>${esc(lead.title)}</b>${lead.dek ? `<span data-no-tr>${esc(lead.dek)}</span>` : ""}<small>${esc(lead.author || "")}</small></span></a>` : ""}
+    <div class="archive-grid">${rest.map(e => edCard(e, { dek: true })).join("") || (lead ? "" : articlesSettled ? `<div class="empty">No editions yet. New editions every week.</div>` : `<div class="skeleton" style="height:300px"></div>`)}</div></div>`;
 }
 /* ---------- Community: the join band on the front page ---------- */
 const PERK_ICONS = {
@@ -1524,7 +1535,6 @@ function viewAuthor(r) {
 
 /* ---------- Latest: every story, newest first, with live coverage on top ---------- */
 function viewLive(r) {
-  if (r.page === "editions") history.replaceState(history.state, "", withLang("/live"));
   document.title = `${tr("Latest news")} · ${tr(`${BRAND_EN.name}`)}`;
   $("#view").innerHTML = `<div class="wrap"><section id="liveNow" class="live-now" aria-label="Live now" hidden></section><div class="page-head"><div><div class="kicker" style="display:flex;align-items:center;gap:8px"><span class="dot-live"></span>Latest</div><h1>Latest news</h1><p>Everything from ${BRAND_EN.short}, newest first: our reporters’ stories, wire reports and briefs.</p></div></div>
     <div class="chips" style="margin-top:20px"><a class="chip" href="/live" aria-pressed="true">All</a>${DESKS.map(d => `<a class="chip" href="${deskHref(d)}">${esc(d)}</a>`).join("")}<a class="chip" href="/briefs">Briefs</a></div>
@@ -1974,7 +1984,7 @@ async function loadArticles({ apply = false } = {}) {
 }
 function rerenderStories() {
   const r = parseRoute(); // refresh lists that show stories
-  if (r.page === "home") viewHome(); else if (r.page === "desk") viewDesk(r); else if (r.page === "briefs") viewBriefs(); else if (["live", "editions"].includes(r.page)) viewLive(r); else if (r.page === "author") viewAuthor(r);
+  if (r.page === "home") viewHome(); else if (r.page === "desk") viewDesk(r); else if (r.page === "briefs") viewBriefs(); else if (r.page === "live") viewLive(r); else if (r.page === "editions") viewEditions(); else if (r.page === "author") viewAuthor(r);
   renderTicker();
 }
 // Article text from the control room: blank lines separate paragraphs; "## " starts a heading;

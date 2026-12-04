@@ -267,7 +267,8 @@ const httpsUrl = (v, max = 1500) => { const s = String(v || "").trim().slice(0, 
 // A story video: an https MP4/WebM.
 const videoRef = v => { const s = String(v || "").trim().slice(0, 1500); return /^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/.test(s) ? s : ""; };
 const imageRef = v => { const s = String(v || "").trim().slice(0, 1500); return /^\/(media|brand)\/[\w.-]+$/.test(s) ? s : httpsUrl(s); };
-const STORY_KINDS = ["article", "rewrite", "brief"];
+// "edition": a long read in the editions series (the "editions" feature, the /editions page).
+const STORY_KINDS = ["article", "rewrite", "brief", "edition"];
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const kindValue = v => STORY_KINDS.includes(v) ? v : "article";
 const langValue = v => LANGS.includes(v) ? v : DEFAULT_LANG;
@@ -385,7 +386,7 @@ async function mtWarm(env) {
 const MCP_TOOLS = [
   { name:"publisher_health", description:`Check public ${BRAND_EN.short} API health.`, inputSchema:{type:"object",properties:{}} },
   { name:"list_articles", description:"List stories (articles, wire rewrites and briefs) in the editorial system.", inputSchema:{type:"object",properties:{}} },
-  { name:"create_article_draft", description:"Create a story as a draft. Never publishes or sends alerts. Write it in Bengali (lang bn) unless told otherwise.", inputSchema:{type:"object",required:["title","body"],properties:{kind:{type:"string",enum:["article","rewrite","brief"]},lang:{type:"string",enum:["bn","en","hi"]},title:{type:"string"},dek:{type:"string"},topic:{type:"string"},category:{type:"string"},tags:{type:"array",items:{type:"string"}},writer:{type:"string"},body:{type:"string"},sourceUrl:{type:"string"},imageUrl:{type:"string"},heroUrl:{type:"string"},heroCaption:{type:"string"},videoUrl:{type:"string"}}} },
+  { name:"create_article_draft", description:"Create a story as a draft. Never publishes or sends alerts. Write it in Bengali (lang bn) unless told otherwise.", inputSchema:{type:"object",required:["title","body"],properties:{kind:{type:"string",enum:["article","rewrite","brief","edition"]},lang:{type:"string",enum:["bn","en","hi"]},title:{type:"string"},dek:{type:"string"},topic:{type:"string"},category:{type:"string"},tags:{type:"array",items:{type:"string"}},writer:{type:"string"},body:{type:"string"},sourceUrl:{type:"string"},imageUrl:{type:"string"},heroUrl:{type:"string"},heroCaption:{type:"string"},videoUrl:{type:"string"}}} },
   { name:"update_article", description:"Update an existing article. Publishing requires explicit editor approval; notify remains false.", inputSchema:{type:"object",required:["id","changes"],properties:{id:{type:"string"},changes:{type:"object"}}} },
   { name:"list_live_coverage", description:"List live coverage records.", inputSchema:{type:"object",properties:{}} },
   { name:"create_live_draft", description:"Create live coverage in draft status.", inputSchema:{type:"object",required:["title"],properties:{title:{type:"string"},summary:{type:"string"},slug:{type:"string"},imageUrl:{type:"string"},socialUrl:{type:"string"},heroCaption:{type:"string"}}} },

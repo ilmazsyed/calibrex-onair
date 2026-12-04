@@ -7,7 +7,7 @@ import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { listPublished, getBySlug, textBlocks, isPublic, tagSlug, WRITERS, writer, shownIn } from "./store.js";
 import { LANGS, PAGE_LANGS, localiseArticles, articleTranslations, localisePage } from "./translate.js";
 import { DESKS } from "./feeds.js";
-import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC, TZ, REGION, DESK_LIST, localeOf } from "./site/runtime.js";
+import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC, TZ, REGION, DESK_LIST, localeOf, pathOn } from "./site/runtime.js";
 import { siteCardVersion } from "./ogcard.js";
 import { translateTexts } from "./mt.js";
 
@@ -201,10 +201,10 @@ async function pageFor(path, url, env, o, lang) {
       body: `<h1>${esc(name)}</h1><p>${esc(about)}${STOP[lang]}</p>${storyList(stories, lang)}` };
   }
 
-  if (section === "live" || section === "briefs") {
-    const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 120 })).filter(a => shownIn(a, lang)))).filter(s => section === "briefs" ? s.kind === "brief" : true).slice(0, 60);
-    const title = section === "briefs" ? { bn: "সংক্ষেপে: ১০০ শব্দে খবর", en: "Briefs: the news in 100 words", hi: "संक्षेप में: 100 शब्दों में खबर" }[lang] : { bn: "সর্বশেষ খবর", en: "Latest news", hi: "ताज़ा खबरें" }[lang];
-    const about = section === "briefs"
+  if (section === "live" || section === "briefs" || section === "editions") {
+    const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 120 })).filter(a => shownIn(a, lang)))).filter(s => section === "briefs" ? s.kind === "brief" : section === "editions" ? s.kind === "edition" : true).slice(0, 60);
+    const title = section === "editions" ? { bn: "সংস্করণ: বড় লেখা", en: "Editions: long reads", hi: "संस्करण: लंबे लेख" }[lang] : section === "briefs" ? { bn: "সংক্ষেপে: ১০০ শব্দে খবর", en: "Briefs: the news in 100 words", hi: "संक्षेप में: 100 शब्दों में खबर" }[lang] : { bn: "সর্বশেষ খবর", en: "Latest news", hi: "ताज़ा खबरें" }[lang];
+    const about = section === "editions" ? { bn: `${site}-এর লেখকদের বিশ্লেষণ ও বড় লেখা`, en: `Analysis and long reads by the writers of ${site}`, hi: `${site} के लेखकों के विश्लेषण और लंबे लेख` }[lang] : section === "briefs"
       ? { bn: `দিনের প্রতিটি বড় খবর ১০০ শব্দে: ${placeList("bn")}, এক নজরে`, en: `Every big story of the day in 100 words: ${placeList("en")} at a glance`, hi: `दिन की हर बड़ी खबर 100 शब्दों में: ${placeList("hi")}, एक नज़र में` }[lang]
       : { bn: `এইমাত্র পাওয়া খবর, প্রতি মিনিটে: ${placeList("bn")}`, en: `Breaking and latest news, minute by minute: ${placeList("en")}`, hi: `ब्रेकिंग और ताज़ा खबरें, हर मिनट: ${placeList("hi")}` }[lang];
     return { title: `${title} · ${site}`, alternates: LANGS, description: clip(`${about}${STOP[lang]} ${stories[0]?.title || ""}`, 160),
@@ -363,7 +363,7 @@ export async function sitemapPart(request, env, ensureSchema, name) {
   if (name === "pages") {
     const { newest } = await sitemapData(env);
     urls = [
-      ...all("/", "hourly", "1.0", newest), ...all("/watch", "always", "0.9", newest), ...all("/live", "always", "0.8", newest), ...all("/briefs", "hourly", "0.7", newest),
+      ...all("/", "hourly", "1.0", newest), ...all("/watch", "always", "0.9", newest), ...all("/live", "always", "0.8", newest), ...all("/briefs", "hourly", "0.7", newest), ...(pathOn("/editions") ? all("/editions", "daily", "0.6", newest) : []),
       ...Object.values(DESK_SLUGS).flatMap(s => all(`/desk/${s}`, "hourly", "0.8", newest)),
       ["/epaper", newest, "daily", "0.7", null, null, "/epaper"],
       ...all("/community", "daily", "0.5"), ...all("/events", "daily", "0.4"),
@@ -431,7 +431,7 @@ ${stories.map(s => `<item><title>${xml(s.title)}</title><link>${o}${prefixed(s.l
 
 // Paths the Worker renders as HTML pages (the rest are app-only views or static files), tested
 // without the /en or /hi prefix.
-export const PAGE_PATTERN = /^\/(?:$|install\/?$|(?:edition|article|author|tag|discussion|coverage|desk)\/[^/]+\/?$|live\/?$|watch\/?$|briefs\/?$|community\/?$|events\/?$|(?:about|terms|privacy|disclaimer|copyright|corrections|community-guidelines|grievance)\/?$)/;
+export const PAGE_PATTERN = /^\/(?:$|install\/?$|(?:edition|article|author|tag|discussion|coverage|desk)\/[^/]+\/?$|live\/?$|watch\/?$|briefs\/?$|editions\/?$|community\/?$|events\/?$|(?:about|terms|privacy|disclaimer|copyright|corrections|community-guidelines|grievance)\/?$)/;
 
 // The app's own views (src/main.js), tested on the first part of the address without /en or /hi:
 // any other address that is not a file is a real 404 for search engines (src/worker.js).

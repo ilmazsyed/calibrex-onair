@@ -28,6 +28,7 @@ export const FEATURES = {
   explainers: { group: "publishing", label: "Explainers" },
   epaper: { group: "publishing", label: "E-paper" },
   magazine: { group: "publishing", label: "Daily magazine (a cover and the day's stories, desk by desk)" },
+  editions: { group: "publishing", label: "Editions (long reads by the site's writers, with a newsletter link)" },
   listen: { group: "publishing", label: "Listen (text to speech)", needs: ["GOOGLE_TTS_API_KEY"] },
   push: { group: "publishing", label: "Push alerts" },
   community: { group: "publishing", label: "Community and comments" },
@@ -126,7 +127,7 @@ export const DEFAULT_SITE = {
   icon: null,  // square app icon (PNG); null draws one from the name
   badge: null, // upright logo for TV bugs, cards and jackets { src, width, height }; null draws one
   promo: null, // a wide picture for the TV promo cards (a studio, a skyline); null draws one
-  social: { x: "", youtube: "", facebook: "", instagram: "" },
+  social: { x: "", youtube: "", facebook: "", instagram: "", newsletter: "" },  // newsletter: where readers subscribe to the editions
   contact: { email: "", phone: "", address: "" },
   legal: {
     entity: "",

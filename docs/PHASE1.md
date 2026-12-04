@@ -93,17 +93,28 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   drawn by the Worker from the site's logo, name, tagline and colours with the headless browser
   and kept in D1, drawn again when any of them changes; the site card and the e-paper card take
   the site's colours and main language, and the e-paper card shows the site's own editions.
-- **The market board** is its own feature (`markets`, needs a TV channel) and follows the site's
+- **The market board** is its own feature (`markets`) and follows the site's
   exchange (`site.market`, `src/site/exchanges.js`): presets for India (Nifty 50, Sensex, rupee),
   the United States (S&P 500, Dow 30, dollar) and the United Kingdom (FTSE 100, pound), each with
   its own hours in its own time zone; any other country gets the world board in its own currency
   (Lagos Live: the naira, with gold and crude in naira per ounce and per barrel). A site can
-  change any part: indices, stocks, currency, the currencies shown against it, hours.
+  change any part: indices, stocks, currency, the currencies shown against it, hours. Readers get
+  it as the Markets page (`/markets`); a site with a TV channel also gets it on air.
 - **The story map** shows any site's own country by its states or provinces
   (`public/tv/regions/<country>.json`, 240 countries from Natural Earth with the lakes cut out,
   made by `scripts/make-region-maps.mjs`; India keeps its hand-checked file). A country with very
   many small units (the United Kingdom) is drawn by its regions; the names come in English, Bengali
   and Hindi where Natural Earth has them, and never sit on top of each other.
+- **The daily magazine** (`magazine`, `src/magazine.js`, ported from Raisina Wire): one issue a
+  day at the site's chosen time in its own time zone and languages. The cron drafts it four hours
+  before from the stories sent to the newsprint and the day's news, desk by desk; the editor
+  chooses the cover story and writes the cover lines on the Magazine desk (`/magdesk`); at its
+  time it goes out, approved or not. Readers get the cover with the site's name as the masthead,
+  the contents and past issues (`/magazine`). Wire stories go in without pictures.
+- **Editions** (`editions`): long reads as their own story kind ("Edition (long read)" on the
+  Stories desk), listed at `/editions` with the latest as the lead, in the sitemap, and with a
+  subscribe button when the site gives a newsletter link (`site.social.newsletter`). A single
+  edition is an ordinary story page, so links to it work with the feature off.
 - **The Editorial Charter** starts neutral; a site seeds its facts and corrections in
   `site.charter`.
 
@@ -118,9 +129,7 @@ their words in that language only (Lagos Live: no Bengali or Hindi anywhere).
 The brand guard's baseline is empty, and a test fails the build if Kolkata, West Bengal, Probashi
 or "24×7" comes back into the engine's code. Left:
 
-1. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
-   Markets, editions): port as switchable features where customers want them.
-2. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
+1. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
    into its site configuration and its own storage when it moves onto OnAir (Phase 5).
-3. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
+2. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
    air in English until its words are added to `src/site/onair-words.js` (one column a language).

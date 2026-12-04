@@ -71,7 +71,7 @@ function previewHTML(f){
 /* ---------- Hindi and Bengali versions of a story ---------- */
 const LANGS=["bn","en","hi"],LANG_NAME={bn:"বাংলা",en:"English",hi:"हिन्दी"},LANG_EN={bn:"Bengali",en:"English",hi:"Hindi"};
 const DESKS=DESK_CATEGORIES;
-const KINDS={article:`${BRAND_EN.short} story`,rewrite:"Wire rewrite",brief:"Brief (100 words)"};
+const KINDS={article:`${BRAND_EN.short} story`,rewrite:"Wire rewrite",brief:"Brief (100 words)",...(on("editions")?{edition:"Edition (long read)"}:{})};
 function langPane(l,t,v,tab){
   const own=LANG_EN[v.lang||"bn"],val=k=>esc(t?.[k]??""),tagHint=(v.tags||[]).length?`same order as the ${own}: ${esc(v.tags.join(", "))}`:"add tags to the story first";
   return `<div class="lang-pane" data-lang-pane="${l}" ${tab===l?"":"hidden"}>
