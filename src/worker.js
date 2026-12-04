@@ -55,7 +55,7 @@ import m0038 from "../migrations/0038_photo_checks.sql";
 import { bulletinImages, bulletinImageRoute } from "./bulletinimg.js";
 import { prepareBulletinVoices, prepareLinks, voiceRoute } from "./bulletinvoice.js";
 import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAdd, avoManualEdit, avoManualDelete, avoFromArticle, avoScript, screenStory } from "./avo.js";
-import { marketBrief } from "./markets.js";
+import { marketBrief, marketForScreens } from "./markets.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, renderBrandCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
 import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, localeOf, PROMO_SRC } from "./site/runtime.js";
@@ -1897,6 +1897,8 @@ async function api(request, env, ctx) {
     return json({ok:true},200,{"cache-control":"no-store"});
   }
 
+  // The market board for the reader's Markets page (the "markets" feature; src/markets.js).
+  if (url.pathname === "/api/markets" && request.method === "GET") return json({ market: await marketForScreens(env).catch(() => null) }, 200, { "cache-control": "public, max-age=60" });
   if (url.pathname === "/api/events" && request.method === "GET") {
     const rows = await env.DB.prepare("SELECT id,title,description,event_type AS eventType,starts_at AS startsAt,access FROM events WHERE status='published' AND starts_at >= ? ORDER BY starts_at LIMIT 30").bind(new Date().toISOString()).all();
     const lang = reqLang(url); if (lang !== "en" && mtReady(env)) await translateFields(env, lang, rows.results, ["title", "description"]);

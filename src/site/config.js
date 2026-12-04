@@ -41,7 +41,8 @@ export const FEATURES = {
   prompter: { group: "tv", label: "Teleprompter" },
   library: { group: "tv", label: "Video library and clips", needs: ["R2"] },
   ads: { group: "tv", label: "Ad box and sponsor rotation" },
-  markets: { group: "tv", label: "Market board (the site's exchange, commodities, currencies)" }
+  // (on the site as the Markets page; on the TV, when there is a channel, as the market update)
+  markets: { group: "publishing", label: "Markets (the site's exchange, commodities, currencies)" }
 };
 
 // The two starting styles. Each is only a starting point: every value can be changed.

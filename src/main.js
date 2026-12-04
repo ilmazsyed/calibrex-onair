@@ -150,6 +150,7 @@ const NAV = [
   ["Briefs", "/briefs", r => r.page === "briefs"],
   ["Shorts", "/shorts", r => r.page === "shorts"],
   ["Watch", "/watch", r => r.page === "watch"],
+  ["Markets", "/markets", r => r.page === "markets"],
   ["E-paper", `/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}`, () => false],
   ["Community", "/community", r => r.page === "community" || r.page === "discussion"]
 ].filter(([, href]) => pathOn(href));   // (features the site has switched off: src/site/gates.js)
@@ -335,7 +336,7 @@ function interceptLinks(e) {
   a.closest("dialog")?.close();
   navigate(href);
 }
-const views = { about: viewAbout, ...Object.fromEntries(LEGAL_ORDER.map(([k]) => [k, viewLegal])), coverage: viewCoverage, home: viewHome, desk: viewDesk, briefs: viewBriefs, editions: viewLive, edition: viewStory, article: viewStory, author: viewAuthor, tag: viewTag, my: viewMy, live: viewLive, community: viewCommunity, discussion: viewDiscussion, events: viewEvents, watch: viewWatch, tv: viewWatch, shorts: viewShorts, account: viewAccount, saved: viewSaved, search: viewSearch, mybrief: viewMyBrief };
+const views = { markets: viewMarkets, about: viewAbout, ...Object.fromEntries(LEGAL_ORDER.map(([k]) => [k, viewLegal])), coverage: viewCoverage, home: viewHome, desk: viewDesk, briefs: viewBriefs, editions: viewLive, edition: viewStory, article: viewStory, author: viewAuthor, tag: viewTag, my: viewMy, live: viewLive, community: viewCommunity, discussion: viewDiscussion, events: viewEvents, watch: viewWatch, tv: viewWatch, shorts: viewShorts, account: viewAccount, saved: viewSaved, search: viewSearch, mybrief: viewMyBrief };
 const DEFAULT_TITLE = `${BRAND_EN.name}`;
 let routeSeq = 0;
 async function route({ restoreY = null } = {}) {
@@ -972,6 +973,44 @@ function readerBar({ badge, original, originalLabel, saveItem }) {
     <button class="btn btn-light btn-sm" type="button" data-action="save" aria-label="Save" data-item='${esc(JSON.stringify(saveItem))}'>${ICON.save}<span class="lbl">Save</span></button><button class="btn btn-light btn-sm" type="button" data-action="share" aria-label="Share" data-title="${esc(saveItem.title)}">${ICON.share}<span class="lbl">Share</span></button>
     ${original ? `<a class="btn btn-dark btn-sm original-btn" href="${esc(original)}" target="_blank" rel="noreferrer"><span class="lbl">${esc(originalLabel)}</span><span class="lbl-short">Original</span> ↗</a>` : ""}</div>`;
 }
+/* ---------- Markets: the site's exchange, its leading stocks, commodities and currencies ---------- */
+// The same figures as the TV's market board (src/markets.js, the exchange from site.market),
+// refreshed by the Worker every ten minutes while the exchange is open.
+const mkNum = (n, loc, d = 2) => n == null ? "–" : digits(Number(n).toLocaleString(loc || "en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const mkPct = p => p == null ? "" : `${p >= 0 ? "+" : "−"}${digits(Math.abs(p).toFixed(2))}%`;
+function mkSpark(arr, cls) {
+  if (!arr?.length) return "";
+  const lo = Math.min(...arr), hi = Math.max(...arr), w = 64, h = 22;
+  const d = arr.map((v, i) => `${i ? "L" : "M"}${(i / (arr.length - 1 || 1) * w).toFixed(1)},${(h - (hi === lo ? h / 2 : (v - lo) / (hi - lo) * h)).toFixed(1)}`).join("");
+  return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+}
+const mkName = x => esc(x?.[lang] || x?.en || "");
+function mkRow(name, sub, value, pct, spark = null) {
+  const cls = pct == null ? "flat" : pct >= 0 ? "up" : "down";
+  return `<div class="mrow"><span><b>${name}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="num">${value}</span><span class="num ${cls}">${mkPct(pct)}</span><span class="spark-cell">${mkSpark(spark, cls)}</span></div>`;
+}
+async function viewMarkets() {
+  document.title = `${tr("Markets")} · ${tr(`${BRAND_EN.name}`)}`;
+  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Markets</div><h1>Market board</h1><p>Indices, leading stocks, commodities and currencies. Quotes are delayed or last available. Not investment advice.</p></div><span class="muted" id="boardUpdated" style="font-size:13px"></span></div>
+  <div class="mgrid" id="board">${Array.from({ length: 4 }, () => `<div class="skeleton" style="height:260px"></div>`).join("")}</div></div>`;
+  let M = null; try { const r = await gatedFetch("/api/markets"); if (r.ok) M = (await r.json()).market; } catch { /* below */ }
+  if (parseRoute().page !== "markets") return;
+  const host = $("#board"); if (!host) return;
+  if (!M) { host.innerHTML = `<div class="empty" style="grid-column:1/-1">Quotes are unavailable right now. Try again in a few minutes.</div>`; return; }
+  const H = M.home || { code: "USD", sign: "$", locale: "en-US" }, L = H.locale, S = esc(H.sign);
+  const group = (title, rows) => rows.length ? `<section class="mgroup glass"><h2>${title}</h2>${rows.join("")}</section>` : "";
+  const com = k => M[k] ? mkRow(k === "crude" ? esc(tr("Crude oil (Brent)")) : mkName(M[k]), M[k].loc ? `≈ ${S}${mkNum(M[k].loc, L, 0)} ${mkName(M[k].locUnit)}` : "", `$${mkNum(M[k].value, "en-US")}`, M[k].pct) : "";
+  const stocks = (M.all || []).slice().sort((a, b) => b[2] - a[2]);
+  host.innerHTML = [
+    group(tr("Indices"), (M.indices || []).map(x => mkRow(mkName(x), "", mkNum(x.value, L), x.pct, x.spark))),
+    group(tr("Commodities"), ["crude", "gold", "silver"].map(com).filter(Boolean)),
+    group(`${tr("Currencies")} <small class="muted">(${esc(H.code)})</small>`, (M.fx || []).map(x => mkRow(mkName(x), esc(`${x.code}/${H.code}`), `${S}${mkNum(x.value, L, Math.abs(x.value) < 10 ? 4 : 2)}`, x.pct))),
+    group(`${tr("Leading stocks")}${M.stockName ? ` <small class="muted">(${mkName(M.stockName)})</small>` : ""}`, stocks.map(([n, v, p]) => mkRow(esc(n), "", `${S}${mkNum(v, L)}`, p)))
+  ].join("");
+  const at = M.at ? new Date(M.at) : null;
+  if (at) $("#boardUpdated").textContent = `${tr(M.open ? "Market open" : "Last close")} · ${digits(at.toLocaleTimeString("en-GB", { ...ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }))} ${tzLabel()}`;
+}
+
 function viewNotFound() {
   document.title = `404 · ${tr(`${BRAND_EN.name}`)}`;
   $("#view").innerHTML = `<div class="wrap"><div class="blocked glass"><span class="kicker">404</span><h1>We couldn’t find that page</h1><p class="muted">It may have moved. Try the latest stories or search.</p><div class="blocked-actions"><a class="btn btn-dark" href="/">Go to today’s front page</a><button class="btn btn-light" type="button" data-action="search">Search</button></div></div></div>`;

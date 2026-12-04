@@ -435,7 +435,7 @@ export const PAGE_PATTERN = /^\/(?:$|install\/?$|(?:edition|article|author|tag|d
 
 // The app's own views (src/main.js), tested on the first part of the address without /en or /hi:
 // any other address that is not a file is a real 404 for search engines (src/worker.js).
-export const APP_ROUTES = new Set(["", "about", "coverage", "home", "desk", "briefs", "editions", "edition", "article", "author", "tag", "my", "live", "community", "discussion", "events", "watch", "tv", "shorts", "account", "saved", "search", "mybrief", "install", "epaper", ...LEGAL_ORDER.map(([k]) => k)]);
+export const APP_ROUTES = new Set(["", "about", "coverage", "home", "desk", "briefs", "editions", "edition", "article", "author", "tag", "my", "live", "community", "discussion", "events", "watch", "tv", "shorts", "account", "saved", "search", "mybrief", "install", "epaper", "markets", ...LEGAL_ORDER.map(([k]) => k)]);
 
 // The e-paper (epaper.html, the app's e-paper view): its own title, description, canonical address,
 // languages and schema.org data. The Bengali paper is open to all and indexed; the English and Hindi

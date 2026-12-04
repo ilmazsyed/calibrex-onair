@@ -7,7 +7,7 @@
 
 // Features that need another one: the TV desks need a TV channel.
 const TV = ["tvHorizontal", "tvVertical"];
-export const REQUIRES = { producer: TV, pcr: TV, studio: TV, prompter: TV, library: TV, ads: TV, markets: TV };
+export const REQUIRES = { producer: TV, pcr: TV, studio: TV, prompter: TV, library: TV, ads: TV };
 
 // "tv" means either channel. A feature is on only when site.features says so (the site is
 // merged over the defaults, so every feature has a value).
@@ -33,6 +33,7 @@ export const GATES = {
   events: ["/events", "/api/events", "/api/admin/events", "admin#events"],
   wix: ["/api/admin/wix", "admin#wix"],
   tvVertical: ["/shorts", "/api/shorts"],
+  markets: ["/markets", "/api/markets"],
   tv: ["/watch", "/tv", "/api/tv", "/api/admin/tv", "/api/admin/heads", "/api/admin/clips", "/api/admin/boards", "/api/admin/polls", "/api/admin/sponsors", "/api/admin/comments", "/api/admin/audience-tv",
     "/breaking", "/livefeed", "/headlines", "/onair", "/oapdesk", "/avodesk", "/avorec", "/progdesk", "admin#tv", "admin#multimedia"],
   producer: ["/producer", "/liverundown", "/api/admin/lrd", "/api/admin/rundowns", "/api/admin/templates", "/api/admin/nrcs"],

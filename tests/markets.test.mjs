@@ -3,17 +3,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { marketOf, exchangeOpen, marketErrors, EXCHANGES } from "../src/site/exchanges.js";
-import { isOn, cronOn } from "../src/site/gates.js";
+import { isOn, cronOn, pathOn } from "../src/site/gates.js";
 import { FEATURES, validateSite, DEFAULT_SITE, mergeSite } from "../src/site/config.js";
 
 const all = Object.fromEntries(Object.keys(FEATURES).map(k => [k, true]));
 
-test("the market board is its own switch, and needs a TV channel", () => {
+test("the market board is its own switch, on the site with or without a TV channel", () => {
   assert.ok(isOn({ features: all }, "markets"));
   assert.ok(cronOn({ features: all }, "market brief"));
   assert.ok(!cronOn({ features: { ...all, markets: false } }, "market brief"));
   assert.ok(cronOn({ features: { ...all, markets: false } }, "tv sources"), "the TV runs on without it");
-  assert.ok(!isOn({ features: { ...all, tvHorizontal: false, tvVertical: false } }, "markets"));
+  const noTV = { features: { ...all, tvHorizontal: false, tvVertical: false } };
+  assert.ok(isOn(noTV, "markets") && cronOn(noTV, "market brief"), "a newspaper has its Markets page");
+  assert.ok(!pathOn({ features: { ...all, markets: false } }, "/markets"));
+  assert.ok(!pathOn({ features: { ...all, markets: false } }, "/api/markets"));
 });
 
 test("the exchange follows the country, or the world board in its currency", () => {
