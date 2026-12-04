@@ -383,13 +383,21 @@ function soWords(l, d, places = []) {
   const ws = String(l || "").split(/\s+/).filter(Boolean), n = ws.reduce((a, b) => a + b.length + 1, 0); let at = 0;
   return ws.map(wd => { const hot = /[০-৯0-9]/.test(wd) || places.some(p => wd.startsWith(p.name)); const t = (at / n) * d * 0.86; at += wd.length + 1; return `<span class="${hot ? "so-hot" : ""}" style="--t:${t.toFixed(2)}s">${esc(wd)}</span>`; }).join(" ");
 }
-// The map of a story's places: for a South Asian site, India's states (Natural Earth) and the
-// neighbours; elsewhere the world's countries; the places pinned. It flies in from a wide view, and
-// the labels sit inside the frame, clear of each other.
-const SOUTH_ASIA = ["IN", "BD", "NP", "BT", "LK", "PK", "MV"].includes(String(REGION_COUNTRY).toUpperCase());
+// The map of a story's places: a story at home shows the site's country by its states or
+// provinces (public/tv/regions/<country>.json, from Natural Earth; scripts/make-region-maps.mjs)
+// and its neighbours; a story elsewhere the world's countries; the places pinned. It flies in from
+// a wide view, and the labels sit inside the frame, clear of each other.
+const HOME_CC = String(REGION_COUNTRY).toUpperCase();
+const SOUTH_ASIA = ["IN", "BD", "NP", "BT", "LK", "PK", "MV"].includes(HOME_CC);
+// The country's outlines (null when there are none) and the neighbours' (South Asia has its own,
+// finer file; elsewhere the world's).
+const homeMap = () => MAPS.home ||= (/^[A-Z]{2}$/.test(HOME_CC) ? fetch(`/tv/regions/${HOME_CC}.json`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null));
+const countryMap = near => MAPS[near && SOUTH_ASIA ? "sa" : "w"] ||= fetch(near && SOUTH_ASIA ? "/tv/map-southasia.json" : "/tv/map-world.json").then(r => r.json()).catch(() => []);
+// A story is "at home" when every place lies in the country's box (with a margin).
+const atHome = (hm, pl) => { if (!hm?.bbox || !pl.length) return false; const [w, s, e, n] = hm.bbox, mx = Math.max(1, (e - w) * 0.08), my = Math.max(1, (n - s) * 0.08); return pl.every(p => p.lon >= w - mx && p.lon <= e + mx && p.lat >= s - my && p.lat <= n + my); };
 async function soMap(svg, pl, v) {
-    const near = SOUTH_ASIA && pl.every(p => p.lon > 60 && p.lon < 100 && p.lat > 5 && p.lat < 40);
-    const [sts, cts] = await Promise.all([near ? (MAPS.st ||= fetch("/tv/map-states.json").then(r => r.json()).catch(() => [])) : [], MAPS[near ? "sa" : "w"] ||= fetch(near ? "/tv/map-southasia.json" : "/tv/map-world.json").then(r => r.json()).catch(() => [])]);
+    const hm = await homeMap(), near = atHome(hm, pl), sts = near ? hm.s : [], span = hm?.bbox ? Math.max(hm.bbox[2] - hm.bbox[0], hm.bbox[3] - hm.bbox[1]) : 30;
+    const cts = await countryMap(near);
     if (!svg.isConnected) return;
     // The frame's own size (before the screen's scaling), so labels are the same size everywhere.
     const box = { width: svg.clientWidth || svg.getBoundingClientRect().width, height: svg.clientHeight || svg.getBoundingClientRect().height }, W = 1000, Hh = Math.round(1000 * (box.height / Math.max(1, box.width))) || 560;
@@ -397,7 +405,7 @@ async function soMap(svg, pl, v) {
     const lat0 = pl.reduce((a, p) => a + p.lat, 0) / pl.length, kx = Math.cos(lat0 * Math.PI / 180);
     let lo0 = Math.min(...pl.map(p => p.lon)), lo1 = Math.max(...pl.map(p => p.lon)), la0 = Math.min(...pl.map(p => p.lat)), la1 = Math.max(...pl.map(p => p.lat));
     // At least a region's width (about four degrees) around a local story; room for the labels to the side.
-    const minSpan = near ? 4.2 : 18;
+    const minSpan = near ? Math.min(4.2, span * 0.6) : 18;
     const sx = Math.max(minSpan, (lo1 - lo0) * 1.9 + 2), sy = Math.max(minSpan * 0.75, (la1 - la0) * 1.9 + 1.4);
     const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2, k = Math.min(W / (sx * kx), Hh / sy);
     const P = (lon, lat) => [W / 2 + (lon - cx) * kx * k, Hh / 2 - (lat - cy) * k];
@@ -405,8 +413,21 @@ async function soMap(svg, pl, v) {
     const home = pl.map(p => sts.find(sh => sh.r.some(r => inRing(p.lon, p.lat, r)))).filter(Boolean);
     const fs = 34 * W / Math.max(1, box.width) * (v ? 1.15 : 1);
     const placed = [];
-    svg.innerHTML = `<g class="fly">${cts.filter(c => !(near && c.id === "356")).map(c => `<path class="ct" d="${c.r.map(path).join("")}"/>`).join("")}${sts.map(sh => `<path class="stt${home.includes(sh) ? " home" : ""}" d="${sh.r.map(path).join("")}"/>`).join("")}
-      ${sts.filter(sh => (sh[OA] || sh.n) && !home.includes(sh)).map(sh => { const [x, y] = P(sh.c[0], sh.c[1]); return x > 30 && x < W - 30 && y > 30 && y < Hh - 30 ? `<text class="sn" x="${x.toFixed(0)}" y="${y.toFixed(0)}" style="font-size:${(fs * 0.62).toFixed(1)}px">${esc(sh[OA] || sh.n)}</text>` : ""; }).join("")}</g>` +
+    // The states' names, each clear of the pins and of the names already placed (the larger
+    // states first).
+    const stateLabels = () => {
+      const f = fs * 0.62, taken = pl.map(p => { const [x, y] = P(p.lon, p.lat); return { x0: x - fs, x1: x + fs * 0.62 * p.name.length + fs, y }; }), out = [];
+      for (const sh of sts.filter(sh => (sh[OA] || sh.n) && !home.includes(sh)).sort((a, b) => b.r.flat().length - a.r.flat().length)) {
+        const [x, y] = P(sh.c[0], sh.c[1]), t = sh[OA] || sh.n, w = f * 0.6 * t.length;
+        if (x < 30 || x > W - 30 || y < 30 || y > Hh - 30) continue;
+        const me = { x0: x - w / 2, x1: x + w / 2, y };
+        if (taken.some(q => Math.abs(q.y - y) < f * 1.3 && me.x0 < q.x1 && me.x1 > q.x0)) continue;
+        taken.push(me); out.push(`<text class="sn" x="${x.toFixed(0)}" y="${y.toFixed(0)}" style="font-size:${f.toFixed(1)}px">${esc(t)}</text>`);
+      }
+      return out.join("");
+    };
+    svg.innerHTML = `<g class="fly">${cts.filter(c => !(near && c.id === hm.country)).map(c => `<path class="ct" d="${c.r.map(path).join("")}"/>`).join("")}${sts.map(sh => `<path class="stt${home.includes(sh) ? " home" : ""}" d="${sh.r.map(path).join("")}"/>`).join("")}
+      ${stateLabels()}</g>` +
       pl.map((p, j) => { const [x, y] = P(p.lon, p.lat); let right = x < W * 0.62;
         // A label never lies over another place's label: it goes to the other side.
         const lw = fs * 0.62 * p.name.length + fs, clash = r => placed.some(q => Math.abs(q.y - y) < fs * 1.2 && (r ? x + lw > q.x0 && x < q.x1 : x - lw < q.x1 && x > q.x0));
@@ -1945,8 +1966,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         play(0); };
       // The map: the region's outlines (Natural Earth, public/tv/), the places as pins, in the on-air language.
       const drawMap = async (svg, places) => {
-        const near = places.every(p => p.lon > 60 && p.lon < 100 && p.lat > 5 && p.lat < 40);
-        const shapes = await (MAPS[near ? "sa" : "w"] ||= fetch(near ? "/tv/map-southasia.json" : "/tv/map-world.json").then(r => r.json()).catch(() => []));
+        const hm = await homeMap(), near = atHome(hm, places);
+        const shapes = await countryMap(near);
         if (!svg.isConnected) return;
         let [lo0, lo1, la0, la1] = [Math.min(...places.map(p => p.lon)), Math.max(...places.map(p => p.lon)), Math.min(...places.map(p => p.lat)), Math.max(...places.map(p => p.lat))];
         const padX = Math.max(3.5, (lo1 - lo0) * 0.35), padY = Math.max(2.2, (la1 - la0) * 0.35);
@@ -1954,7 +1975,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         const W = 1600, H = 760, k = Math.min(W / (lo1 - lo0), H / ((la1 - la0) * 1.1)), cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
         const P = (lon, lat) => [W / 2 + (lon - cx) * k, H / 2 - (lat - cy) * k * 1.1];
         const path = r => "M" + r.map(([x, y]) => P(x, y).map(v => v.toFixed(1)).join(",")).join("L") + "Z";
-        const home = new Set(["356"]);
+        const home = new Set([hm?.country].filter(Boolean));
         svg.innerHTML = shapes.map(c => `<path class="${home.has(c.id) ? "home" : ""}" d="${c.r.map(path).join("")}"/>`).join("") +
           places.map((p, j) => { const [x, y] = P(p.lon, p.lat); return `<g class="pin" style="--i:${j}" transform="translate(${x.toFixed(0)},${y.toFixed(0)})"><circle r="16"/><circle class="ring" r="16"/><text x="26" y="12">${esc(p.name)}</text></g>`; }).join("");
       };

@@ -99,6 +99,11 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   its own hours in its own time zone; any other country gets the world board in its own currency
   (Lagos Live: the naira, with gold and crude in naira per ounce and per barrel). A site can
   change any part: indices, stocks, currency, the currencies shown against it, hours.
+- **The story map** shows any site's own country by its states or provinces
+  (`public/tv/regions/<country>.json`, 240 countries from Natural Earth with the lakes cut out,
+  made by `scripts/make-region-maps.mjs`; India keeps its hand-checked file). A country with very
+  many small units (the United Kingdom) is drawn by its regions; the names come in English, Bengali
+  and Hindi where Natural Earth has them, and never sit on top of each other.
 - **The Editorial Charter** starts neutral; a site seeds its facts and corrections in
   `site.charter`.
 
@@ -113,11 +118,9 @@ their words in that language only (Lagos Live: no Bengali or Hindi anywhere).
 The brand guard's baseline is empty, and a test fails the build if Kolkata, West Bengal, Probashi
 or "24×7" comes back into the engine's code. Left:
 
-1. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
-   elsewhere it shows countries.
-2. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
+1. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
    Markets, editions): port as switchable features where customers want them.
-3. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
+2. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
    into its site configuration and its own storage when it moves onto OnAir (Phase 5).
-4. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
+3. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
    air in English until its words are added to `src/site/onair-words.js` (one column a language).
