@@ -5,6 +5,9 @@
 // on its own (reader mode). Bengali for everyone; English and Hindi for signed-in readers.
 import "./epaperview.css";
 import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST, TZ, localeOf, siteCity } from "./site/runtime.js";
+import { watchOff } from "./site/prune.js";
+// Links to switched-off features (the TV, the community) leave the reader (src/site/prune.js).
+watchOff();
 
 const q = new URLSearchParams(location.search);
 const LANG = ["bn", "en", "hi"].includes(q.get("lang")) ? q.get("lang") : (location.pathname.match(/^\/(en|hi)\//) || [])[1] || "bn";

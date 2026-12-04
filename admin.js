@@ -1,8 +1,11 @@
-import { DESK_CATEGORIES, FIRST_DESK, DEFAULT_LANG } from "./src/site/runtime.js";
+import { DESK_CATEGORIES, FIRST_DESK, DEFAULT_LANG, on } from "./src/site/runtime.js";
 import { textBlocks, splitTags } from "./src/store.js";
 import { GROUPS, mountPhoneNav, foldPanels } from "./src/crmobile.js";
 import { tvSection, tvOverviewStrip } from "./src/tvaudview.js";
 import { BRAND_EN } from "./src/site/runtime.js";
+import { watchOff } from "./src/site/prune.js";
+// Links and buttons for switched-off features leave every screen (src/site/prune.js).
+watchOff();
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const state={user:null,view:"overview",editId:null,articleFilter:"all",articleQuery:""};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -116,7 +119,7 @@ async function render(view){
   if(!state.user) return;
   if(view==="overview"){
     const [d,st,tva]=await Promise.all([api("/api/admin/overview"),api("/api/admin/stats").catch(()=>({top:[],week:0,today:0,subscribers:0})),api("/api/admin/audience-tv?days=1").catch(()=>null)]);
-    $("#view").innerHTML=`${tvOverviewStrip(tva)}<div class="cards">${[["Story views today",st.today],["Story views, 7 days",st.week],["Alert subscribers",st.subscribers],["Members",d.members],["Published stories",d.published],["Drafts",d.drafts],["Discussions",d.discussions],...(d.leads==null?[]:[["Inbound leads",d.leads]])].map(x=>`<div class="metric-card"><small>${x[0]}</small><b>${Number(x[1]??0).toLocaleString("en-IN")}</b></div>`).join("")}</div>
+    $("#view").innerHTML=`${tvOverviewStrip(tva)}<div class="cards">${[["Story views today",st.today],["Story views, 7 days",st.week],...(on("push")?[["Alert subscribers",st.subscribers]]:[]),["Members",d.members],["Published stories",d.published],["Drafts",d.drafts],...(on("community")?[["Discussions",d.discussions]]:[]),...(d.leads==null?[]:[["Inbound leads",d.leads]])].map(x=>`<div class="metric-card"><small>${x[0]}</small><b>${Number(x[1]??0).toLocaleString("en-IN")}</b></div>`).join("")}</div>
       <div class="split"><div class="panel"><h2>Most read, last 7 days</h2>${st.top.length?`<ol class="top-list">${st.top.map(t=>`<li><a href="/article/${encodeURIComponent(t.slug)}" target="_blank" rel="noreferrer">${esc(t.title)}</a><b>${Number(t.views).toLocaleString("en-IN")}</b></li>`).join("")}</ol>`:empty("No views counted yet this week.")}<p class="muted" style="font-size:12px">Views are counted once per story per browser session, without cookies or personal data. Search-engine bots are not counted.</p></div>
       <div class="panel"><h2>Quick actions</h2><div class="quicklinks"><a href="#" data-jump="editorial">Write a story<small>In Bengali, English or Hindi</small></a><a href="#" data-jump="wire">Wire desk<small>Rewrites and briefs</small></a><a href="#" data-jump="live">Go live<small>Live coverage</small></a><a href="#" data-jump="alerts">Send an alert<small>${Number(st.subscribers).toLocaleString("en-IN")} subscribers</small></a></div></div></div>`;
     $$("[data-jump]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();setView(a.dataset.jump)}));

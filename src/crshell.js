@@ -8,6 +8,9 @@ export function englishOnly() { setLang("en"); document.documentElement.lang = "
 englishOnly();
 import { mountPhoneNav, foldPanels } from "./crmobile.js";
 import { BRAND_EN, LOGO_SRC, TZ, zoned, tzLabel, pathOn } from "./site/runtime.js";
+import { watchOff } from "./site/prune.js";
+// Links and buttons for switched-off features leave every desk (src/site/prune.js).
+watchOff();
 
 export const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const $ = (s, el = document) => el.querySelector(s);

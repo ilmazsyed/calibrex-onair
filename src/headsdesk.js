@@ -83,7 +83,7 @@ const mediaRow = (k, x) => `<div class="hd-media">
   ${x.image ? `<img src="${esc(x.image)}" alt="">` : ""}${x.video ? `<video src="${esc(x.video)}" muted playsinline></video>` : ""}
   <label class="btn sm">Picture<input type="file" accept="image/*" data-up-img="${k}" hidden></label>
   <label class="btn sm">Video<input type="file" accept="video/mp4,video/quicktime,video/webm" data-up-vid="${k}" hidden></label>
-  <button class="btn sm" type="button" data-link="${k}">Link</button><button class="btn sm" type="button" data-lib="${k}">Library</button>
+  <button class="btn sm" type="button" data-link="${k}">Link</button><button class="btn sm" type="button" data-lib="${k}" data-feature="library">Library</button>
   ${x.image || x.video ? `<button class="btn sm red" type="button" data-unmedia="${k}">Remove media</button>` : ""}</div>`;
 
 // The desk's own headlines in the desks' groups: in rotation (voiced, still to air), being made

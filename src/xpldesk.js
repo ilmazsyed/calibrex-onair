@@ -54,7 +54,7 @@ function drawList() {
         <label>Voice<select id="nSex"><option value="f" ${f.sex === "f" ? "selected" : ""}>Newsreader (woman)</option><option value="m" ${f.sex === "m" ? "selected" : ""}>Newsreader (man)</option><option value="rec" ${f.sex === "rec" ? "selected" : ""}>Recorded here</option></select></label></div>
       <div class="xd-media"><b>Pictures, videos and bytes</b>
         <div class="xd-mlist">${S.media.map((m, i) => `<div class="xd-m"><span class="tag">${m.kind === "byte" ? "BYTE" : m.kind === "video" ? "VIDEO" : "PICTURE"}</span><small data-no-tr>${esc(m.kind === "byte" ? `${m.name || "—"}${m.role ? `, ${m.role}` : ""} · ${m.secs || "?"} s` : m.note || m.url.split("/").pop())}</small><button class="btn sm" type="button" data-mx="${i}">✕</button></div>`).join("") || `<p class="muted">None yet. The film is made from graphics alone without them.</p>`}</div>
-        <div class="row"><label class="btn sm">Upload picture<input type="file" id="nImg" accept="image/*" multiple hidden></label><button class="btn sm" type="button" id="nLib">Video from the library</button><button class="btn sm" type="button" id="nByte">Add a byte</button><button class="btn sm" type="button" id="nLink">Picture or video link</button></div></div>
+        <div class="row"><label class="btn sm">Upload picture<input type="file" id="nImg" accept="image/*" multiple hidden></label><button class="btn sm" type="button" id="nLib" data-feature="library">Video from the library</button><button class="btn sm" type="button" id="nByte">Add a byte</button><button class="btn sm" type="button" id="nLink">Picture or video link</button></div></div>
       <button class="btn red xd-go" type="button" id="nGo">Write the explainer</button>
       <p class="muted" style="font-size:12px;margin:0">The shot list is written from your source alone, in the house style. Nothing is voiced or aired before you have read it.</p></section>
     <section class="panel xd-list"><h2>Explainers</h2>${groupsBar(S.list, XGROUPS, xRecent, S.grp)}${grouped(S.list, XGROUPS, xRecent, S.grp).map(([k, name, g]) => groupHead(k, name, g.length) + g.map(x => `<button type="button" class="xd-item${S.cur?.id === x.id ? " on" : ""}" data-open="${esc(x.id)}" style="--a:${(STYLES[x.style] || STYLES.politics).acc}">
@@ -93,7 +93,7 @@ function drawList() {
 function byteDialog(use, cur = {}) {
   const d = document.createElement("dialog"); d.className = "xd-dlg";
   d.innerHTML = `<div class="stack"><h3>A byte (played in full)</h3>
-    <div class="row"><input id="bUrl" placeholder="Video link (an uploaded clip or YouTube)" value="${esc(cur.url || "")}" style="flex:1" data-no-tr><button class="btn sm" type="button" id="bLib">From the library</button></div>
+    <div class="row"><input id="bUrl" placeholder="Video link (an uploaded clip or YouTube)" value="${esc(cur.url || "")}" style="flex:1" data-no-tr><button class="btn sm" type="button" id="bLib" data-feature="library">From the library</button></div>
     <label>Name (Bengali)<input id="bName" value="${esc(cur.name || "")}" data-no-tr></label>
     <label>Designation (Bengali)<input id="bRole" value="${esc(cur.role || "")}" data-no-tr></label>
     <div class="row"><label>Length in seconds<input id="bSecs" type="number" min="3" max="600" value="${cur.secs || 20}"></label><label style="flex:1">What it is about (helps place it)<input id="bNote" value="${esc(cur.note || "")}" data-no-tr></label></div>

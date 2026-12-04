@@ -66,6 +66,11 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   titles and the phone's desk icons read it. Keys stored before (kolkata, bengal, kolkata10…) are
   still read. The Bengal pack (its neighbours, weather places and charter seeds) is
   `docs/region-packs/bengal.json`, for a Bengal site's configuration.
+- **Feature switches inside the screens** (`src/site/prune.js`): in the reader's app, the
+  control room, every desk and the e-paper, a link to a switched-off page, a quick link to its
+  screen (data-jump) and a button marked `data-feature` (the Content Library buttons) are taken
+  out as they are drawn; the Overview leaves out alert subscribers and discussions when those are
+  off.
 - **"24×7"** is gone; the share cards and the channel ID use the site's tagline and city.
 - **Dates and numbers** use the site's country (`localeOf`: en-NG, bn-IN…), not India's.
 - **The Bengali calendar** (বঙ্গাব্দ) shows only on a site that publishes in Bengali.
@@ -84,12 +89,10 @@ or "24×7" comes back into the engine's code. Left:
 1. **On-air language**: the TV's on-air words, the owner's Desk Brief and the e-paper are written
    in Bengali; they must follow the site's languages. The wire desk writes Bengali, English and
    Hindi in one call; it must write the site's languages.
-2. **Feature switches, the rest**: buttons for switched-off desks inside the producer and PCR,
-   Overview panels about them, and links inside control-room screens.
-3. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
-4. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
+2. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
+3. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
    elsewhere it shows countries.
-5. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
+4. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
    Markets, editions): port as switchable features where customers want them.
-6. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
+5. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
    into its site configuration and its own storage when it moves onto OnAir (Phase 5).

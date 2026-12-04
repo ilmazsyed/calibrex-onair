@@ -1,6 +1,7 @@
 import "./style.css";
 import { mountTV } from "./tvplayer.js";
 import { brandMark, fullLogo, BRAND, taglineParts } from "./brand.js";
+import { watchOff } from "./site/prune.js";
 import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC, TZ, zoned, tzLabel, on, pathOn, SITE_LANGS, REGION } from "./site/runtime.js";
 import { WRITERS, writer, setGuestWriters } from "./writers.js";
 import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
@@ -156,21 +157,8 @@ const NAV = [
 // An API of a switched-off feature is not called: it answers as the Worker would (404).
 const gatedFetch = (u, o) => pathOn(u) ? fetch(u, o) : Promise.resolve(new Response("{}", { status: 404, headers: { "content-type": "application/json" } }));
 // Links to a page whose feature is off are taken out wherever they are drawn, and the blocks
-// built around one (the home TV, a community card) with them.
-const OFF_BLOCKS = ".home-live, .ph-tv, .lc-tv, .join-card, .join-aside, .briefs-band, .shorts-rail, .band-explainers";
-function pruneOff(root = document) {
-  for (const a of root.querySelectorAll("a[href]")) {
-    const href = a.getAttribute("href");
-    if (!href || /^(?:#|mailto:|tel:)/.test(href) || (/^https?:/.test(href) && !href.startsWith(location.origin)) || pathOn(href)) continue;
-    const block = a.closest(OFF_BLOCKS);
-    if (block) block.hidden = true; else a.remove();
-  }
-}
-// (watched only when a reader-facing feature is off; at most once a frame)
-if (["/watch", "/shorts", "/briefs", "/epaper", "/community", "/events", "/coverage/x"].some(p => !pathOn(p))) {
-  let queued = false;
-  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; pruneOff(); }); } }).observe(document.documentElement, { childList: true, subtree: true });
-}
+// built around one (the home TV, a community card) with them (src/site/prune.js).
+watchOff(".home-live, .ph-tv, .lc-tv, .join-card, .join-aside, .briefs-band, .shorts-rail, .band-explainers");
 
 function renderShell() {
   document.body.insertAdjacentHTML("afterbegin", `<a class="skip-link" href="#view">Skip to content</a>`);
