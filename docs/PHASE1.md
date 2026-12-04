@@ -89,6 +89,10 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   studio guest's consent, and the e-paper, which is now made in the main language and translated
   into the others. The Bengali calendar shows on air only when the on-air language is Bengali, and
   readers are offered only the languages the site publishes in.
+- **The share pictures** are the site's own: `/og-image.jpg` (the fallback for any share) is
+  drawn by the Worker from the site's logo, name, tagline and colours with the headless browser
+  and kept in D1, drawn again when any of them changes; the site card and the e-paper card take
+  the site's colours and main language, and the e-paper card shows the site's own editions.
 - **The Editorial Charter** starts neutral; a site seeds its facts and corrections in
   `site.charter`.
 
@@ -103,14 +107,13 @@ their words in that language only (Lagos Live: no Bengali or Hindi anywhere).
 The brand guard's baseline is empty, and a test fails the build if Kolkata, West Bengal, Probashi
 or "24×7" comes back into the engine's code. Left:
 
-1. **`/og-image.jpg`**: the fallback share picture. OnAir must supply a raster of `promo.svg`.
-2. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
+1. **Maps outside South Asia**: the story-of-the-hour map has state outlines for South Asia only;
    elsewhere it shows countries.
-3. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
+2. **Raisina Wire features** not in this core (on Raisina Wire's `main` branch: the magazine,
    Markets, editions): port as switchable features where customers want them.
-4. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
+3. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
    into its site configuration and its own storage when it moves onto OnAir (Phase 5).
-5. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
+4. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
    air in English until its words are added to `src/site/onair-words.js` (one column a language).
-6. **Markets**: the TV's market board follows India's Nifty 50 and the rupee, and runs whenever
+5. **Markets**: the TV's market board follows India's Nifty 50 and the rupee, and runs whenever
    the TV is on; it needs its own switch, and a site in another country its own exchange.

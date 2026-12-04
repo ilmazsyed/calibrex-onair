@@ -9,10 +9,10 @@
 import puppeteer from "@cloudflare/puppeteer";
 import { getBySlug, isPublic } from "./store.js";
 
-import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML } from "./ogcard-html.js";
+import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML, brandCardHTML } from "./ogcard-html.js";
 import { tvSettings } from "./tvchannel.js";
 import { bulletinRank } from "./labels.js";
-import { PROMO_SRC, BRAND_BN, BRAND_HI, DEFAULT_LANG } from "./site/runtime.js";
+import { PROMO_SRC, BRAND_BN, BRAND_HI, DEFAULT_LANG, SITE, SITE_LANGS, LOGO_SRC, siteName, siteTagline } from "./site/runtime.js";
 
 // ---- The site's own card (/og/site.jpg): the TV channel live as the hero, with what is on now. It
 // is the picture for the home page, the desks, Watch and every page without its own card.
@@ -50,6 +50,31 @@ export async function renderSiteCard(env, origin) {
   return { done: !!made[0] };
 }
 
+// ---- The site's own picture (/og-image.jpg): the fallback for a share with no card of its own.
+// Drawn from the site's logo, name, tagline and colours by the headless browser, kept in D1, and
+// drawn again when any of those change (its mark). Until it exists, the drawn promo picture is
+// sent (an SVG: most apps want a JPEG, so the cron makes it as soon as it can).
+const BRAND_SLUG = "__brand";
+const BRAND_MARK = JSON.stringify([siteName(DEFAULT_LANG), siteTagline(DEFAULT_LANG), LOGO_SRC, SITE.palette]).slice(0, 900);
+export async function renderBrandCard(env, origin) {
+  if (!env.BROWSER || !origin) return { skipped: true };
+  const row = await env.DB.prepare("SELECT title FROM og_cards WHERE slug=?").bind(BRAND_SLUG).first().catch(() => null);
+  if (row?.title === BRAND_MARK) return { kept: true };
+  return { done: !!(await renderSlugs(env, origin, [{ slug: BRAND_SLUG, title: BRAND_MARK }]))[0] };
+}
+// The site's picture as a response: the JPEG when made, else made now, else the promo drawing.
+async function brandPicture(env, url) {
+  const row = await env.DB.prepare("SELECT title, img FROM og_cards WHERE slug=?").bind(BRAND_SLUG).first().catch(() => null);
+  if (row?.img && row.title === BRAND_MARK) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=3600" } });
+  if (env.BROWSER) {
+    const made = await renderSlugs(env, url.origin, [{ slug: BRAND_SLUG, title: BRAND_MARK }]).catch(() => null);
+    if (made?.[0]) return new Response(made[0], { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=3600" } });
+  }
+  if (row?.img) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+  const promo = await env.ASSETS.fetch(new Request(new URL(PROMO_SRC, url.origin)));
+  return new Response(promo.body, { headers: { "content-type": promo.headers.get("content-type") || "image/svg+xml", "cache-control": "public, max-age=300" } });
+}
+
 // /og/card/<slug> (the page to photograph) and /og/<slug>.jpg (the picture). A card that has
 // not been made yet is made on the spot when it is first asked for (a share, or WhatsApp
 // fetching the preview); if that fails, the story's photo or the site card is sent as a picture
@@ -76,8 +101,10 @@ export async function renderEpaperCard(env, origin) {
   if (fronts.length) await renderSlugs(env, origin, fronts, { headers: { "x-rw-card": key }, wait: 7000, viewport: { width: 744, height: 603, deviceScaleFactor: 2 } });
   return { done, fronts: fronts.length };
 }
-const EP_LANGS = ["bn", "en", "hi"];
+const EP_LANGS = ["bn", "en", "hi"].filter(l => SITE_LANGS.includes(l));
 export async function ogRoute(url, env, ctx, request) {
+  if (url.pathname === "/og-image.jpg") return brandPicture(env, url);
+  if (url.pathname === `/og/card/${BRAND_SLUG}`) return new Response(brandCardHTML(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
   if (url.pathname === `/og/card/${EP_SLUG}`) {
     if (!request || request.headers.get("x-rw-card") !== await cardKey(env)) return new Response("Not found", { status: 404 });
     const ed = await env.DB.prepare("SELECT day, slot FROM epaper_editions WHERE status='published' ORDER BY published_at DESC LIMIT 1").first().catch(() => null);
@@ -98,8 +125,7 @@ export async function ogRoute(url, env, ctx, request) {
   if (url.pathname === "/og/epaper.jpg") {
     const row = await env.DB.prepare("SELECT img FROM og_cards WHERE slug=?").bind(EP_SLUG).first().catch(() => null);
     if (row?.img) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=900" } });
-    const site = await env.ASSETS.fetch(new Request(new URL("/og-image.jpg", url.origin)));
-    return new Response(site.body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+    return brandPicture(env, url);
   }
   if (url.pathname === `/og/card/${SITE_SLUG}`) {
     return new Response(siteCardHTML({ ...await siteData(env), at: Date.now() }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
@@ -107,8 +133,7 @@ export async function ogRoute(url, env, ctx, request) {
   if (url.pathname === "/og/site.jpg") {
     const row = await env.DB.prepare("SELECT img FROM og_cards WHERE slug=?").bind(SITE_SLUG).first().catch(() => null);
     if (row?.img) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=900" } });
-    const site = await env.ASSETS.fetch(new Request(new URL("/og-image.jpg", url.origin)));
-    return new Response(site.body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+    return brandPicture(env, url);
   }
   const m = url.pathname.match(/^\/og\/card\/([^/]+)$/);
   if (m) {
@@ -131,8 +156,7 @@ export async function ogRoute(url, env, ctx, request) {
   try {
     if (a?.image) { const r = await fetch(new URL(a.heroUrl || a.image, url.origin)); if (r.ok) return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=600" } }); }
   } catch { /* fall through */ }
-  const site = await env.ASSETS.fetch(new Request(new URL("/og-image.jpg", url.origin)));
-  return new Response(site.body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+  return brandPicture(env, url);
 }
 
 // Photographs the cards of the given stories in one browser session; returns their JPEGs.

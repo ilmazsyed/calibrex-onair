@@ -56,9 +56,9 @@ import { bulletinImages, bulletinImageRoute } from "./bulletinimg.js";
 import { prepareBulletinVoices, prepareLinks, voiceRoute } from "./bulletinvoice.js";
 import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAdd, avoManualEdit, avoManualDelete, avoFromArticle, avoScript, screenStory } from "./avo.js";
 import { marketBrief } from "./markets.js";
-import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, cardKey } from "./ogcard.js";
+import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, renderBrandCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
-import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, localeOf } from "./site/runtime.js";
+import { SITE, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, localeOf, PROMO_SRC } from "./site/runtime.js";
 import { oa3, OA_BRAND } from "./site/onair.js";
 const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
 import { handleControlRoom, control as ctlCommand } from "./controlroom.js";
@@ -2090,6 +2090,11 @@ async function scheduled(env) {
     const origin = env.SITE_URL || (await env.DB.prepare("SELECT value FROM settings WHERE key='site_origin'").first())?.value;
     return renderSiteCard(env, String(origin || "").replace(/\/$/, ""));
   });
+  // The site's own picture (/og-image.jpg), when the site's name, tagline, logo or colours change.
+  await step("site picture", async () => {
+    const origin = env.SITE_URL || (await env.DB.prepare("SELECT value FROM settings WHERE key='site_origin'").first())?.value;
+    return renderBrandCard(env, String(origin || "").replace(/\/$/, ""));
+  });
   // The e-paper's share card: the three front pages, for each new edition (src/ogcard.js).
   await step("e-paper card", async () => {
     const origin = env.SITE_URL || (await env.DB.prepare("SELECT value FROM settings WHERE key='site_origin'").first())?.value;
@@ -2130,8 +2135,9 @@ export default {
         : new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } });
     }
     // The share cards (src/ogcard.js); the cron needs the site's own address to photograph them.
-    if (url.pathname.startsWith("/og/")) {
-      try { await ensureSchema(env); const r = await ogRoute(url, env, ctx, request); if (r) return r; } catch (e) { console.error("og", e?.stack || e); return Response.redirect(`${url.origin}/og-image.jpg`, 302); }
+    // (/og-image.jpg is the site's own picture, drawn here too)
+    if (url.pathname.startsWith("/og/") || url.pathname === "/og-image.jpg") {
+      try { await ensureSchema(env); const r = await ogRoute(url, env, ctx, request); if (r) return r; } catch (e) { console.error("og", e?.stack || e); return Response.redirect(`${url.origin}${url.pathname === "/og-image.jpg" ? PROMO_SRC : "/og-image.jpg"}`, 302); }
     }
     if (!env.SITE_URL && !originSaved && env.DB && /^https:/.test(url.origin) && !/localhost|127\.0\.0\.1/.test(url.host)) { originSaved = true; ctx.waitUntil(env.DB.prepare("INSERT INTO settings (key,value) VALUES ('site_origin',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(url.origin).run().catch(() => {})); }
     if (url.pathname.startsWith("/oauth/") || url.pathname.startsWith("/.well-known/oauth-")) { try { await ensureSchema(env); const response=await oauthHandle(request,env); if(response)return response; } catch(e) { return err("OAuth service temporarily unavailable.",503); } }
