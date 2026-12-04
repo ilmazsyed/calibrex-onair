@@ -3,6 +3,8 @@
 OnAir is a Calibrex service, alongside the NRCS, OSINT Studio and Academy. It is the control
 room that builds and runs news and TV apps for Calibrex's customers. Rashtrix 24×7 News and Raisina
 Wire are the products it grew out of; customers get apps of the same kind, never with their look.
+Rashtrix and Raisina Wire stay as they are, on their own repositories and Cloudflare accounts:
+they do not move onto OnAir.
 
 ## The model
 
@@ -84,5 +86,5 @@ variants are built in Phase 2.
 2. **Theme engine**: layout and on-air variants, palettes and fonts, a live preview.
 3. **OnAir console**: customers, the site wizard, the checklist, the Connect page and its checks.
 4. **Build and manage**: the Cloudflare API build, updates, rollback, suspension, health.
-5. **First customer**: a test customer on a fresh Cloudflare account, built end to end; then
-   Rashtrix and Raisina Wire moved onto OnAir when ready.
+5. **First customer**: a test customer on a fresh Cloudflare account, built end to end.
+   (Rashtrix and Raisina Wire stay as they are and do not move onto OnAir.)

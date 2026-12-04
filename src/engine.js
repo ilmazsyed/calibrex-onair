@@ -23,6 +23,8 @@ import { BRAND_EN, BADGE_SRC, JACKET_STRIP_SRC, PROMO_SRC, SITE_HOST, siteTaglin
 const REGION_COUNTRY = SITE.region?.country || "";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// The channel's on-air look (site.onair: jacket, ticker, background; src/tvlook.css).
+const LOOK = { jacket: "glass", ticker: "band", background: "dots", ...(SITE.onair || {}) };
 // Digits as the on-air language writes them (src/site/onair.js).
 const bnDigits = oaDigits;
 // The desks' names on air (src/site/onair.js).
@@ -497,7 +499,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // so a phone keeps far less in graphics memory (an iPhone closes a page that runs out of it).
   const LITE = mode === "app" && !output && (matchMedia("(pointer: coarse)").matches || innerWidth <= 900 || matchMedia("(prefers-reduced-motion: reduce)").matches
     || !!navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 4) || /[?&]lite\b/.test(location.search));
-  host.innerHTML = `<div class="tvp-fit"><div class="tvp tvp-${channel}${mode === "app" ? " tvp-app" : ""}${LITE ? " tvp-lite" : ""}" style="width:${W}px;height:${H}px">
+  host.innerHTML = `<div class="tvp-fit"><div class="tvp tvp-${channel}${mode === "app" ? " tvp-app" : ""}${LITE ? " tvp-lite" : ""}" data-jacket="${LOOK.jacket}" data-ticker="${LOOK.ticker}" data-bg="${LOOK.background}" style="width:${W}px;height:${H}px">
       <div class="tvp-bg"><i class="dots"></i><i class="arc a1"></i><i class="arc a2"></i><i class="sheen"></i></div>
       ${mode === "app" ? `<div class="tvp-ytlayer" hidden><div class="tvs-ytwrap"><div class="tvs-yt"></div></div><div class="tvp-ythold on"><img alt=""><i class="tvp-ytspin"></i><span class="tvp-yttap"><b>▶</b>${oa("ভিডিও চালু করতে ছুঁয়ে দিন")}</span></div><div class="tvp-shield"></div></div>` : ""}
       <div class="tvp-stage"></div>

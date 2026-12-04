@@ -68,8 +68,36 @@ export const LAYOUTS = {
   cards: ["glass", "flat", "outline", "shadow"],
   density: ["compact", "airy"],
   jacket: ["glass", "solid", "slant", "minimal"],
-  ticker: ["band", "split", "crawl"]
+  ticker: ["band", "split", "crawl"],
+  background: ["dots", "lines", "plain", "gradient"]
 };
+// Which of those are the on-air look (site.onair); the rest are the reader's (site.layout).
+export const ONAIR_LOOK = ["jacket", "ticker", "background"];
+
+// Starting palettes for the wizard. Every one reads well (render.js paletteWarnings is empty for
+// each; tests/theme.test.mjs). A customer can start from one and change any colour.
+export const PALETTES = {
+  cobalt: { name: "Cobalt", primary: "#1F4FD1", secondary: "#14306F", accent: "#F2B705", ink: "#101114", bg: "#FFFFFF" },
+  crimson: { name: "Crimson", primary: "#C8102E", secondary: "#5B0E1A", accent: "#E0A526", ink: "#141414", bg: "#FFFFFF" },
+  forest: { name: "Forest", primary: "#0E7A43", secondary: "#0B3D26", accent: "#E2B33C", ink: "#0F1512", bg: "#FFFFFF" },
+  teal: { name: "Teal", primary: "#007C89", secondary: "#08343B", accent: "#FF8A3D", ink: "#0E1416", bg: "#FFFFFF" },
+  plum: { name: "Plum", primary: "#6B2FA3", secondary: "#2E1247", accent: "#F4B740", ink: "#151218", bg: "#FFFFFF" },
+  ember: { name: "Ember", primary: "#C2410C", secondary: "#431407", accent: "#0E7490", ink: "#18120F", bg: "#FFFBF7" },
+  graphite: { name: "Graphite", primary: "#2B2F36", secondary: "#0B0D10", accent: "#E5484D", ink: "#0B0D10", bg: "#FFFFFF" },
+  newsprint: { name: "Newsprint", primary: "#9E1B1B", secondary: "#1D1D1D", accent: "#B8860B", ink: "#1A1A1A", bg: "#FBF8F1" }
+};
+
+// Font families the core is tested with (all Google Fonts, free). Latin headline and body faces,
+// and for each other script the faces that carry it. A site may name another Google font: the name
+// is checked only for safe characters (validateSite).
+export const FONT_CHOICES = {
+  headline: ["Noto Serif", "Merriweather", "Playfair Display", "Lora", "Source Serif 4", "DM Serif Display", "Roboto Slab", "Libre Baskerville"],
+  body: ["Inter", "Noto Sans", "Roboto", "Source Sans 3", "IBM Plex Sans", "Work Sans", "Open Sans", "Lato"],
+  display: ["Montserrat", "Oswald", "Archivo", "Barlow Condensed", "Bebas Neue", "Anton", "Poppins", "Rubik"],
+  bn: { headline: ["Noto Serif Bengali", "Tiro Bangla"], body: ["Noto Sans Bengali", "Hind Siliguri", "Anek Bangla", "Baloo Da 2"] },
+  hi: { headline: ["Noto Serif Devanagari", "Tiro Devanagari Hindi"], body: ["Noto Sans Devanagari", "Hind", "Mukta", "Anek Devanagari"] }
+};
+const FONT_NAME = /^[A-Za-z0-9][A-Za-z0-9 ]{1,48}$/;
 
 // A neutral site: what a fresh build shows before OnAir writes the customer's own.
 export const DEFAULT_SITE = {
@@ -176,9 +204,14 @@ export function validateSite(site) {
   if (!site.languages?.enabled?.includes(site.languages?.default)) errors.push("the default language must be enabled");
   for (const k of ["primary", "secondary", "accent", "ink", "bg"]) if (!HEX.test(site.palette?.[k] || "")) errors.push(`palette.${k} must be a #rrggbb colour`);
   for (const [k, choices] of Object.entries(LAYOUTS)) {
-    const v = k === "jacket" || k === "ticker" ? site.onair?.[k] : site.layout?.[k];
+    const v = ONAIR_LOOK.includes(k) ? site.onair?.[k] : site.layout?.[k];
     if (v != null && !choices.includes(v)) errors.push(`${k} must be one of ${choices.join(", ")}`);
   }
+  const r = site.layout?.radius;
+  if (r != null && !(Number.isFinite(Number(r)) && Number(r) >= 0 && Number(r) <= 32)) errors.push("layout.radius must be a number of pixels from 0 to 32");
+  // Font names go into the site's CSS: letters, digits and spaces only.
+  for (const k of ["headline", "body", "display"]) if (site.fonts?.[k] != null && !FONT_NAME.test(site.fonts[k])) errors.push(`fonts.${k} must be a font name (letters, digits and spaces)`);
+  for (const [l, s] of Object.entries(site.fonts?.scripts || {})) for (const [k, v] of Object.entries(s || {})) if (!FONT_NAME.test(v || "")) errors.push(`fonts.scripts.${l}.${k} must be a font name (letters, digits and spaces)`);
   if (!Array.isArray(site.desks) || !site.desks.length) errors.push("at least one desk is needed");
   for (const d of site.desks || []) if (!/^[a-z0-9-]{2,32}$/.test(d.slug || "")) errors.push(`desk slug "${d.slug}" must be 2–32 lowercase letters, digits or hyphens`);
   for (const k of Object.keys(site.features || {})) if (!FEATURES[k]) errors.push(`unknown feature ${k}`);

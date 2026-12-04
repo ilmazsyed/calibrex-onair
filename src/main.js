@@ -1,4 +1,5 @@
 import "./style.css";
+import "./layouts.css";
 import { mountTV } from "./tvplayer.js";
 import { brandMark, fullLogo, BRAND, taglineParts } from "./brand.js";
 import { watchOff } from "./site/prune.js";
@@ -434,10 +435,14 @@ function viewHome() {
   const side = [...all.filter(a => !isWire(a) && ageH(a) < 24).slice(0, 3),
     ...all.filter(a => isWire(a) && ageH(a) < 6).sort((x, y) => (x.pri ?? 10) - (y.pri ?? 10) || (Date.parse(y.publishedAt) || 0) - (Date.parse(x.publishedAt) || 0))].slice(0, 5);
   if (side.length < 5) side.push(...all.filter(a => !side.includes(a)).slice(0, 5 - side.length));
-  const used = new Set(side.map(a => a.id));
+  // The magazine home (site.layout.home): the newest desk story with a picture as the cover, across the page.
+  const hero = SITE.layout?.home === "magazine" ? all.find(a => !isWire(a) && a.image && ageH(a) < 48) || all.find(a => !isWire(a) && a.image) : null;
+  if (hero && side.includes(hero)) { side.splice(side.indexOf(hero), 1); const more = all.find(a => a !== hero && !side.includes(a)); if (more) side.push(more); }
+  const used = new Set([...side, ...(hero ? [hero] : [])].map(a => a.id));
   $("#view").innerHTML = `
   <div class="wrap home">
     <section id="liveBanner" class="band-tight" aria-label="Live coverage" hidden></section>
+    ${hero ? `<a class="home-hero" href="${edHref(hero)}"><span class="hh-pic">${pic(hero)}</span><span class="hh-text"><span class="kicker">${newTag(hero)}${esc(hero.category)}</span><b>${esc(hero.title)}</b>${hero.dek ? `<span>${esc(hero.dek)}</span>` : ""}<span class="meta">${ago(hero.publishedAt)}</span></span></a>` : ""}
     <div class="lead-grid">
       ${side.length ? `<section class="side-stack" aria-label="More top stories"><div class="kicker">Top stories</div>
         ${side.map(e => `<a class="side-item side-text" href="${edHref(e)}"><span class="kicker">${newTag(e)}${esc(e.category)}</span><h3>${esc(e.title)}</h3><span class="meta">${ago(e.publishedAt)}</span></a>`).join("")}

@@ -37,8 +37,8 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
   by beat; place desks by level (city, region, country, world, diaspora), the desk each lies
   within and the place names in its area. The Bengal pack files exactly as Rashtrix did (tested).
   A source can be tied to any desk. The house style comes from `site.writing`
-  (`src/site/writing.js`), with plain defaults that name no publication. Rashtrix's own Bengali
-  style moves into its site configuration when Rashtrix moves onto OnAir (Phase 5).
+  (`src/site/writing.js`), with plain defaults that name no publication. Rashtrix keeps its own
+  Bengali style in its own app, which stays as it is.
 - **Time zone**: every clock, schedule, day boundary and time label reads `site.region.timezone`
   (`src/site/zone.js`: `zoned`, `fromZoned`, `zoneDay`, `tzLabel`), with daylight saving. Checked
   with a Lagos site: no page shows India time.
@@ -129,7 +129,5 @@ their words in that language only (Lagos Live: no Bengali or Hindi anywhere).
 The brand guard's baseline is empty, and a test fails the build if Kolkata, West Bengal, Probashi
 or "24×7" comes back into the engine's code. Left:
 
-1. **Rashtrix's own assets** (its brand film, Bengali house style, YouTube handle, Wix blog) move
-   into its site configuration and its own storage when it moves onto OnAir (Phase 5).
-2. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
+1. **More on-air languages**: a site whose main language is not Bengali, English or Hindi goes on
    air in English until its words are added to `src/site/onair-words.js` (one column a language).

@@ -72,8 +72,22 @@ export function siteCss(site) {
     // the short name as CSS text (placeholders on video thumbnails)
     "--site-short": JSON.stringify(String(pick(site.short, "en") || "").toUpperCase().replace(/[\\"<>]/g, ""))
   };
+  Object.assign(vars, shadeVars(p));
   const body = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
   return `@import url("${googleFontsUrl(site)}");\n:root{${body}}\n`;
+}
+
+// Each palette colour's scale: nine steps darker (--red-d1 … --red-d9, towards black) and nine
+// lighter (--red-l1 … --red-l9, towards white), with an -rgb triplet of each for alpha colours.
+// The core's CSS uses these for every shade of its brand colours (scripts/palette-shades.mjs).
+export function shadeVars(p) {
+  const out = {};
+  for (const [fam, c] of [["red", p.primary], ["maroon", p.secondary], ["gold", p.accent]])
+    for (let n = 1; n <= 9; n++) for (const [k, to] of [["d", "#000000"], ["l", "#FFFFFF"]]) {
+      const v = mix(c, to, n / 10);
+      out[`--${fam}-${k}${n}`] = v; out[`--${fam}-${k}${n}-rgb`] = triplet(v);
+    }
+  return out;
 }
 
 // What the browser code reads (window.SITE). Only what pages need: never secrets.
