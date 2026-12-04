@@ -3,6 +3,7 @@
 # Secrets (wrangler secret put … -c console/wrangler.toml):
 #   VAULT_KEY    32 random bytes, base64 (openssl rand -base64 32): encrypts customers' tokens and keys
 #   SETUP_TOKEN  any long random string: lets the first owner account be created; delete it afterwards
+#   RELEASE_TOKEN any long random string: lets scripts/release.mjs upload core releases
 name = "calibrex-onair-console"
 main = "worker.js"
 compatibility_date = "2026-10-16"
@@ -13,7 +14,7 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# Health checks of every live app (manage.js).
+# Health checks of every live app, and builds left running (lib/manage.js).
 [triggers]
 crons = ["*/15 * * * *"]
 

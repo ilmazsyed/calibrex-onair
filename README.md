@@ -8,10 +8,11 @@ It never looks like Rashtrix or Raisina Wire.
 Each app runs in **the customer's own Cloudflare account**. The customer pays Cloudflare for
 hosting; Calibrex manages the app and bills the customer outside the app.
 
-This repository is the **core**: the one app every customer runs, made brand-free and driven by a
-site configuration. The OnAir console (the wizard, the key checklist, the build into the customer's
-account, updates) comes in Phases 3 and 4. See `docs/ONAIR.md` for the whole design and
-`docs/PHASE1.md` for where Phase 1 stands.
+This repository holds the **core** (the one app every customer runs, made brand-free and driven
+by a site configuration) and the **OnAir console** (`console/`: the site wizard with a live
+preview, the checklist, the Connect checks, and the build into the customer's account with
+updates, rollback, suspension and health). See `docs/ONAIR.md` for the whole design,
+`docs/CONSOLE.md` for the console and its builds, and `docs/PHASE1.md` for the core.
 
 ## How a customer's app is made
 
@@ -24,6 +25,8 @@ account, updates) comes in Phases 3 and 4. See `docs/ONAIR.md` for the whole des
    colours, fonts and names. The Worker gets the same configuration through a slot in its bundle
    (`src/site/runtime.js`, `src/site/fill.js`).
 4. The core build is the same for every customer; only those files and the Worker slot differ.
+   `scripts/release.mjs` builds it once as a release; the console fills it in for each customer
+   and builds the app in their account (`console/lib/deploy.js`).
 
 ## Working on the core
 

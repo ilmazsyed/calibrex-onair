@@ -3,22 +3,24 @@
 // Runs in Calibrex's own Cloudflare account (console/wrangler.toml), never a customer's. Staff
 // sign in, set up each customer's site (the wizard), keep the checklist of what the customer must
 // provide, connect the customer's Cloudflare account with a token (stored encrypted, checked on
-// the Connect page) and, in Phase 4, build and manage the app in that account (deploy.js).
+// the Connect page), then build and manage the app in that account (lib/manage.js, lib/deploy.js).
 //
 // Secrets: VAULT_KEY (32 random bytes, base64: encrypts tokens and keys), SETUP_TOKEN (lets the
-// first staff account be created; remove it afterwards).
+// first staff account be created; remove it afterwards), RELEASE_TOKEN (lets scripts/release.mjs
+// upload core releases).
 
 import m0001 from "./migrations/0001_init.sql";
+import m0002 from "./migrations/0002_deploys.sql";
 import { DEFAULT_SITE, mergeSite, validateSite, FEATURES, LAYOUTS, PALETTES, FONT_CHOICES, LANGUAGES, STYLES } from "../src/site/config.js";
 import { paletteWarnings, siteCss } from "../src/site/render.js";
 import { hashPassword, checkPassword, passwordProblem, randomId, startSession, currentStaff, endSession, sessionCookie, same } from "./lib/auth.js";
 import { seal, open, hintOf } from "./lib/vault.js";
 import { connectionChecks, checksPass, tokenPermissions } from "./lib/cf.js";
 import { checklist, KEYS, SETTINGS, settingsErrors, keysFor } from "./lib/checklist.js";
-import { handleDeploys, healthStep } from "./lib/manage.js";
+import { handleDeploys, healthStep, releaseApi, releasesForStaff } from "./lib/manage.js";
 import { startingSite } from "./lib/sites.js";
 
-const MIGRATIONS = [["0001_init.sql", m0001]];
+const MIGRATIONS = [["0001_init.sql", m0001], ["0002_deploys.sql", m0002]];
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 const err = (message, status = 400, extra = {}) => json({ error: message, ...extra }, status);
 const now = () => new Date().toISOString();
@@ -117,6 +119,9 @@ async function api(request, env, url, staff, ctx) {
     await audit(env, staff, id, "customer.add", name);
     return json({ ok: true, id });
   }
+
+  const rel = await releasesForStaff({ env, p, m, staff, body: () => body(request) });
+  if (rel) return rel;
 
   const cm = p.match(/^\/api\/customers\/([a-z0-9-]+)(\/.*)?$/);
   if (!cm) return err("Not found.", 404);
@@ -293,6 +298,8 @@ export default {
         const origin = request.headers.get("origin");
         if (origin && origin !== url.origin) return err("Cross-site request refused.", 403);
       }
+      const release = await releaseApi(request, env, url);
+      if (release) return release;
       const guest = await guestApi(request, env, url);
       if (guest) return guest;
       const staff = await currentStaff(request, env.CDB);

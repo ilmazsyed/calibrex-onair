@@ -26,7 +26,7 @@ async function boot() {
   try { S.me = (await api("/api/me")).staff; } catch { S.me = null; }
   if (!S.me) return loginPage();
   S.opts ??= await api("/api/options");
-  $("#topNav").innerHTML = `<a href="#/">Customers</a>${S.me.role === "owner" ? `<a href="#/staff">Staff</a>` : ""}<span class="muted">${esc(S.me.name)}</span><button id="logout" type="button">Sign out</button>`;
+  $("#topNav").innerHTML = `<a href="#/">Customers</a><a href="#/releases">Releases</a>${S.me.role === "owner" ? `<a href="#/staff">Staff</a>` : ""}<span class="muted">${esc(S.me.name)}</span><button id="logout" type="button">Sign out</button>`;
   $("#logout").onclick = async () => { await api("/api/logout", { method: "POST" }); location.hash = "#/"; location.reload(); };
   route();
 }
@@ -48,6 +48,7 @@ function route() {
   S.dirty = false;
   const h = location.hash.replace(/^#\/?/, "").split("/");
   if (h[0] === "staff") return staffPage();
+  if (h[0] === "releases") return import("./build.js").then(m => m.releasesPage({ api, $, $$, esc, pill, when, toast, fail }));
   if (h[0] === "c" && h[1]) return customerPage(h[1], h[2] || "overview");
   return customersPage();
 }
