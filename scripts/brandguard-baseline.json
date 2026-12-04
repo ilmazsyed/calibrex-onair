@@ -1,6 +1,5 @@
 {
   "admin.css": 2,
-  "admin.html": 1,
   "admin.js": 2,
   "migrations/0005_editions_media_writers.sql": 1,
   "migrations/0021_rashtrix.sql": 2,

@@ -2476,6 +2476,10 @@ html.tvp-fs-lock .watch .wrap>:not(.tv-watch),html.tvp-fs-lock .tv-interact,html
   #app>header .mast-live{grid-area:live;align-self:center;min-width:104px;padding:7px 9px 8px;margin-left:2px}
   #app>header .tagline{font-size:15px}
   #app>header .tagline-sub{font-size:11px}
+  /* (a long tagline wraps in the space it has, at most two lines, and never runs under the counter) */
+  #app>header .tagline{min-width:0;overflow:hidden;container-type:inline-size}
+  #app>header .tagline .tl-part{display:inline;white-space:normal}
+  @container (max-width:80px){#app>header .tagline .tl-part{display:none}}
   .ph-home .ph-today{display:none}
   html:not(.on-home) #app>header.wrap{grid-template-columns:auto minmax(0,1fr)}
 }

@@ -3,12 +3,14 @@
 // panels that fold away (a tap on a panel's heading), so a long screen is easy to move through.
 // Desktop is unchanged: the tab bar and the folding apply only on narrow screens.
 import "./crmobile.css";
+import { pathOn } from "./site/runtime.js";
 
 export const PHONE = "(max-width: 760px)";
 export const isPhone = () => matchMedia(PHONE).matches;
 
 // Every control-room screen, grouped. admin.html views are "#view" links.
-export const GROUPS = [
+// (screens of features the site has switched off are left out: src/site/gates.js)
+const ALL_GROUPS = [
   ["Newsroom", [["/admin.html#overview", "Overview", "overview"], ["/admin.html#editorial", "Stories", "editorial"], ["/admin.html#wire", "Wire desk", "wire"], ["/newsprint.html", "Newsprint desk"],
     ["/admin.html#corrections", "Corrections", "corrections"], ["/admin.html#translations", "Translations", "translations"], ["/admin.html#wix", "Wix import", "wix"], ["/admin.html#writers", "Writers", "writers"]]],
   ["TV", [["/breaking.html", "Breaking desk"], ["/livefeed.html", "LiveFeed desk"], ["/headlines.html", "Headlines desk"], ["/liverundown.html", "Live Rundown"], ["/library.html", "Content Library"], ["/admin.html#tv", "TV channels", "tv"], ["/pcr.html", "PCR"], ["/producer.html", "Bulletin producer"], ["/avodesk.html", "AVO desk"], ["/explainer.html", "Explainer desk"], ["/onair.html", "On-air desk"],
@@ -16,6 +18,7 @@ export const GROUPS = [
   ["Readers", [["/admin.html#audience", "Audience", "audience"], ["/admin.html#alerts", "Alerts", "alerts"], ["/admin.html#community", "Community moderation", "community"], ["/admin.html#events", "Events", "events"]]],
   ["Administration", [["/admin.html#members", "Members & roles", "members"], ["/charter.html", "Editorial Charter"], ["/admin.html#sales", "Contact & leads", "sales"], ["/admin.html#social", "Social metrics", "social"]]]
 ];
+export const GROUPS = ALL_GROUPS.map(([g, items]) => [g, items.filter(([h]) => pathOn(h))]).filter(([, items]) => items.length);
 const ICON = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   stories: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -24,7 +27,7 @@ const ICON = {
   more: '<path d="M4 7h16M4 12h16M4 17h16"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-const TABS = [["/admin.html#overview", "Home", "home", "overview"], ["/admin.html#editorial", "Stories", "stories", "editorial"], ["/admin.html#wire", "Wire desk", "wire", "wire"], ["/pcr.html", "PCR", "pcr"]];
+const TABS = [["/admin.html#overview", "Home", "home", "overview"], ["/admin.html#editorial", "Stories", "stories", "editorial"], ["/admin.html#wire", "Wire desk", "wire", "wire"], ["/pcr.html", "PCR", "pcr"]].filter(([h]) => pathOn(h));
 const here = () => location.pathname === "/admin.html" || location.pathname === "/admin" ? `/admin.html#${(location.hash || "#overview").slice(1)}` : location.pathname;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 

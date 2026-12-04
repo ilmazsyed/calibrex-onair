@@ -24,7 +24,9 @@ run_worker_first = [
   "/og/*", "/live", "/watch", "/briefs", "/community", "/discussion/*", "/events", "/coverage/*",
   "/about", "/terms", "/privacy", "/disclaimer", "/copyright", "/corrections", "/community-guidelines", "/grievance", "/privacy.html", "/terms.html",
   "/en", "/en/*", "/hi", "/hi/*", "/bn", "/bn/*",
-  "/sitemap.xml", "/sitemaps/*", "/news-sitemap.xml", "/robots.txt", "/feed.xml", "/rss.xml", "/epaper", "/epaper.html"
+  "/sitemap.xml", "/sitemaps/*", "/news-sitemap.xml", "/robots.txt", "/feed.xml", "/rss.xml", "/epaper", "/epaper.html",
+  # Pages a feature switch can take away (src/site/gates.js): the Worker answers 404 when it is off.
+  "/breaking", "/breaking.html", "/livefeed", "/livefeed.html", "/headlines", "/headlines.html", "/liverundown", "/liverundown.html", "/producer", "/producer.html", "/avodesk", "/avodesk.html", "/avorec", "/avorec.html", "/explainer", "/explainer.html", "/progdesk", "/progdesk.html", "/library", "/library.html", "/adsdesk", "/adsdesk.html", "/oapdesk", "/oapdesk.html", "/newsprint", "/newsprint.html", "/pcr", "/pcr.html", "/studio", "/studio.html", "/guest", "/guest.html", "/onair", "/onair.html", "/prompter", "/prompter.html", "/tv", "/tv.html", "/shorts", "/shorts.html"
 ]
 
 # Every minute: alerts for scheduled stories, pushes, the wire desk (sources → rewrites and

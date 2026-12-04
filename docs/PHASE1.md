@@ -42,6 +42,12 @@ most: the publishing app, the wire desk, both TV channels, the producer, the PCR
 - **Time zone**: every clock, schedule, day boundary and time label reads `site.region.timezone`
   (`src/site/zone.js`: `zoned`, `fromZoned`, `zoneDay`, `tzLabel`), with daylight saving. Checked
   with a Lagos site: no page shows India time.
+- **Feature switches** (`src/site/gates.js`): one table of each feature's pages, API routes and
+  scheduled jobs. The Worker answers 404 for a switched-off feature's pages and API and skips its
+  jobs; the reader's nav, the control room's desk line and the phone menu leave it out; links
+  to it and blocks built round them (the home TV, community cards) are taken out of the reader
+  app. The TV desks need a TV channel. Checked with a Lagos site with TV, e-paper and community
+  off: those pages answer 404, nothing links to them, no page errors.
 - **Bylines**: the news desk and wire desk (`news-desk`, `wire-desk`) take their names, city,
   coverage and links from the site.
 
@@ -51,7 +57,7 @@ no Rashtrix or Raisina Wire text on the home, desk, about, legal, watch and e-pa
 
 ## Left to do
 
-Run `node scripts/brandguard.mjs --list` for the exact lines. 97 marks in 37 files when this was
+Run `node scripts/brandguard.mjs --list` for the exact lines. 96 marks in 36 files when this was
 written (from 229 in 56). By area:
 
 1. **Desk names in code**: `src/seo.js`, `src/avo.js`, `src/engine.js` and `src/labels.js` still
@@ -69,9 +75,10 @@ written (from 229 in 56). By area:
 8. **Weather and the Bengali calendar** in the ticker and the masthead (`src/main.js`): Kolkata's
    weather, বঙ্গাব্দ, and the Worker's weather cities (`WXS` in `src/worker.js`). They must follow the
    site's city and languages.
-9. **Feature switches**: `site.features` is read for the About page only. Routes, crons, menus and
-   control-room screens must respect it (for example no TV pages, no TV cron and no TV menu
-   when both channels are off).
+9. **Feature switches, the rest**: the switches cover pages, APIs, scheduled jobs and menus. Not
+   yet: the producer's and PCR's own buttons for switched-off desks, the Overview panels about
+   them, and links inside control-room screens (the Worker answers 404 for those pages). OnAir's
+   build can also leave out the page files of switched-off features.
 10. **Streamer** (`streamer/`): its compose file names Rashtrix.
 11. **Comments and the service worker** (`public/sw.js`): wording.
 12. **Raisina Wire features** not in the Rashtrix line (on Raisina Wire's `main` branch: the

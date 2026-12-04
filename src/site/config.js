@@ -117,7 +117,9 @@ export const DEFAULT_SITE = {
     grievanceOfficer: { name: "", email: "" },
     country: "IN"
   },
-  features: Object.fromEntries(Object.keys(FEATURES).map(k => [k, STYLES.tv.features.includes(k)])),
+  // The demo has every feature on, so the whole core can be seen and tested; a customer's site
+  // starts from its style's list (STYLES) and OnAir's choices.
+  features: Object.fromEntries(Object.keys(FEATURES).map(k => [k, true])),
   // House writing style per language, for the wire desk, briefs, explainers and the e-paper:
   // { bn: "rules…" or ["rule", …], en: …, hi: … }. A language left out uses the plain default
   // (src/site/writing.js).

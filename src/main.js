@@ -1,7 +1,7 @@
 import "./style.css";
 import { mountTV } from "./tvplayer.js";
 import { brandMark, fullLogo, BRAND, taglineParts } from "./brand.js";
-import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC, TZ, zoned, tzLabel } from "./site/runtime.js";
+import { SITE, pick, BRAND_EN, brandWords, DESK_LIST, DESK_CATEGORIES, DESK_SLUGS, FALLBACK_SLUG, BADGE_SRC, PROMO_SRC, TZ, zoned, tzLabel, on, pathOn, SITE_LANGS } from "./site/runtime.js";
 import { WRITERS, writer, setGuestWriters } from "./writers.js";
 import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { lang, LOCALE, LANGUAGES, DEFAULT_LANG, stripLang, withLang, tr, ago, digits, loadLanguage, startTranslator, languageLinks } from "./i18n.js";
@@ -152,7 +152,26 @@ const NAV = [
   ["Watch", "/watch", r => r.page === "watch"],
   ["E-paper", `/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}`, () => false],
   ["Community", "/community", r => r.page === "community" || r.page === "discussion"]
-];
+].filter(([, href]) => pathOn(href));   // (features the site has switched off: src/site/gates.js)
+
+// An API of a switched-off feature is not called: it answers as the Worker would (404).
+const gatedFetch = (u, o) => pathOn(u) ? fetch(u, o) : Promise.resolve(new Response("{}", { status: 404, headers: { "content-type": "application/json" } }));
+// Links to a page whose feature is off are taken out wherever they are drawn, and the blocks
+// built around one (the home TV, a community card) with them.
+const OFF_BLOCKS = ".home-live, .ph-tv, .lc-tv, .join-card, .join-aside, .briefs-band, .shorts-rail, .band-explainers";
+function pruneOff(root = document) {
+  for (const a of root.querySelectorAll("a[href]")) {
+    const href = a.getAttribute("href");
+    if (!href || /^(?:#|mailto:|tel:)/.test(href) || (/^https?:/.test(href) && !href.startsWith(location.origin)) || pathOn(href)) continue;
+    const block = a.closest(OFF_BLOCKS);
+    if (block) block.hidden = true; else a.remove();
+  }
+}
+// (watched only when a reader-facing feature is off; at most once a frame)
+if (["/watch", "/shorts", "/briefs", "/epaper", "/community", "/events", "/coverage/x"].some(p => !pathOn(p))) {
+  let queued = false;
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; pruneOff(); }); } }).observe(document.documentElement, { childList: true, subtree: true });
+}
 
 function renderShell() {
   document.body.insertAdjacentHTML("afterbegin", `<a class="skip-link" href="#view">Skip to content</a>`);
@@ -342,7 +361,7 @@ async function route({ restoreY = null } = {}) {
   document.getElementById("ownFab")?.remove();
   renderNav(r);
   $("#langPop").innerHTML = languageLinks(); $("#langFoot").innerHTML = languageLinks(); $("#langMenu").open = false; // same page, other language
-  const view = views[r.page] || viewNotFound;
+  const view = (pathOn(location.pathname) && views[r.page]) || viewNotFound;
   // Lists that mix in control-room articles wait briefly for them, so the lead story doesn't flash.
   stopListening();
   if (!["watch", "tv"].includes(r.page) && tvInstance) { tvInstance.destroy(); tvInstance = null; }
@@ -466,7 +485,7 @@ function renderLeadCarousel(skip = state.leadSkip || new Set()) {
   const cards = [...live, ...wire].slice(0, 7);
   // The first card is the live channel itself (the TV channel, playing, muted); the wire's cards follow.
   // A redraw keeps that card (and its player) where it is and only replaces the cards after it.
-  const withTV = isPhone(), tvCard = withTV ? document.getElementById("lcTvCard") : null, base = withTV ? 1 : 0;
+  const withTV = isPhone() && on("tv"), tvCard = withTV ? document.getElementById("lcTvCard") : null, base = withTV ? 1 : 0;
   const one = (c, i) => `<article class="lc-card lc-mini glass${c.live ? " lc-live" : ""}" aria-roledescription="slide" aria-label="${digits(i + 1)} / ${digits(cards.length + base)}"><a class="lc-link" href="${c.href}">
       <div class="lc-meta">${c.live ? `<span class="tag tag-live"><i class="dot-live"></i>Live</span><span class="kicker" data-no-tr>${esc(c.cov)}</span>` : `<span class="tag tag-red">${esc(c.desk)}</span>${c.kind ? `<span class="kicker">${c.kind}</span>` : ""}`}<span class="lc-ago">${c.at ? ago(c.at) : ""}</span></div>
       <h${i ? 2 : 1} class="lc-title" ${c.live ? "data-no-tr" : ""}>${esc(c.title)}</h${i ? 2 : 1}>${c.dek ? `<p class="lc-dek">${esc(c.dek)}</p>` : ""}</a></article>`;
@@ -521,6 +540,7 @@ function renderHomeDesks(used = new Set()) {
 }
 function renderBriefBand() {
   const host = $("#briefBand"); if (!host) return;
+  if (!on("briefs")) { host.hidden = true; return; }
   const briefs = stories().filter(a => a.kind === "brief").slice(0, 6);
   host.hidden = !briefs.length;
   host.innerHTML = briefs.length ? `<div class="section-head"><h2 id="briefTitle">Briefs</h2><span class="meta">The news in 100 words</span><a class="link-gold" href="/briefs">All briefs →</a></div>
@@ -634,10 +654,11 @@ function phLive() {
     return `<a class="ph-live-card${i ? "" : " first"}" href="${withLang(`/coverage/${encodeURIComponent(d.item.slug)}`)}"><span class="ph-live-meta"><span class="ph-tag">Live</span><b data-no-tr>${esc(d.item.title)}</b><span class="ph-meta">${u ? ago(u.createdAt) : ""}</span></span><b class="ph-h" data-no-tr>${esc(text)}</b>${d.updates?.length ? `<span class="ph-meta"><span data-no-tr>${digits(d.updates.length)}</span> <span>updates</span></span>` : ""}</a>`;
   }).join("")}` : "";
 }
-// The live counter in the header, the same on every page and in every language: India time in
-// flip digits under a LIVE tag, and a line that turns over every few seconds: the date in Bengali
-// and in English, the Bengali calendar date, then the weather in Kolkata and other places, each in
-// Bengali and in English (Open-Meteo, through /api/home; read again every ten minutes).
+// The live counter in the header: the site's time in flip digits under a LIVE tag, and a line that
+// turns over every few seconds: the date in each of the site's languages, the Bengali calendar
+// date (on sites with Bengali), then the weather in the site's places, in each language
+// (Open-Meteo, through /api/home; read again every ten minutes). Digits are Bengali on the
+// Bengali pages.
 const ML_BN = x => String(x).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 const ML_ICO = { sun: "☀", clear: "☾", cloud: "☁", rain: "☂", storm: "⚡", wind: "≋", heat: "☀", fog: "≈" };
 let mlData = null, mlAt = 0, mlI = 0, mlLast = "";
@@ -647,17 +668,17 @@ async function mastLiveData() {
   return mlData || {};
 }
 function mastLiveSlides(x) {
-  const now = new Date(), Z = { timeZone: TZ };
+  const now = new Date(), Z = { timeZone: TZ }, bn = SITE_LANGS.includes("bn"), en = SITE_LANGS.includes("en") || !bn;
   const out = [
-    now.toLocaleDateString("bn-IN", { ...Z, weekday: "long", day: "numeric", month: "long" }),
-    now.toLocaleDateString("en-GB", { ...Z, weekday: "short", day: "numeric", month: "short" }).replace(",", "").toUpperCase()
+    ...(bn ? [now.toLocaleDateString("bn-IN", { ...Z, weekday: "long", day: "numeric", month: "long" })] : []),
+    ...(en ? [now.toLocaleDateString("en-GB", { ...Z, weekday: "short", day: "numeric", month: "short" }).replace(",", "").toUpperCase()] : [])
   ];
-  if (x.bangabda) out.push(ML_BN(x.bangabda));
+  if (bn && x.bangabda) out.push(ML_BN(x.bangabda));
   for (const w of (x.wxs || []).slice(0, 6)) {
     const i = ML_ICO[w.k] || "";
-    out.push(`${i} ${w.bn} ${ML_BN(w.t)}°`, `${i} ${w.en.toUpperCase()} ${w.t}°C`);
+    if (bn && w.bn) out.push(`${i} ${w.bn} ${ML_BN(w.t)}°`);
+    if (en) out.push(`${i} ${String(w.en || "").toUpperCase()} ${w.t}°C`);
   }
-  if (!x.wxs?.length && x.weather) out.push(`কলকাতা ${ML_BN(x.weather.temp)}°`, `KOLKATA ${x.weather.temp}°C`);
   return out;
 }
 function mastLive() {
@@ -675,7 +696,7 @@ function mastLive() {
       if (!calm.matches && el.animate) el.animate([{ transform: "translateY(-45%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); });
   };
   const tick = () => {
-    const t = ML_BN(new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
+    const t = (lang === "bn" ? ML_BN : String)(new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
     put(hm, t.slice(0, 5)); put(sec, t.slice(6, 8));
   };
   const turn = async () => {
@@ -2050,7 +2071,7 @@ async function loadYtShorts() {
   // The last list that came is kept on the device: a moment when the server sends none (a failed
   // request, an empty answer) shows that one instead of an empty page.
   let list = null;
-  try { const r = await fetch("/api/shorts"); if (r.ok) list = (await r.json()).shorts || []; } catch { /* below */ }
+  try { const r = await gatedFetch("/api/shorts"); if (r.ok) list = (await r.json()).shorts || []; } catch { /* below */ }
   if (list?.length) store.set("rw-last-shorts", list.slice(0, 60)); else list = store.get("rw-last-shorts", []) || [];
   state.ytShorts = list;
   if (parseRoute().page === "home") renderHomeMedia();
@@ -2080,7 +2101,7 @@ async function viewShorts() {
 async function loadMedia() {
   const [media, tv] = await Promise.all([
     fetch("/api/media").then(r => r.ok ? r.json() : null).then(d => d?.items || []).catch(() => []),
-    fetch("/api/tv/videos").then(r => r.ok ? r.json() : null).then(d => d?.videos || []).catch(() => [])
+    gatedFetch("/api/tv/videos").then(r => r.ok ? r.json() : null).then(d => d?.videos || []).catch(() => [])
   ]).then(([m, t]) => { if (t.length) store.set("rw-last-tvvideos", t.slice(0, 240)); else t = store.get("rw-last-tvvideos", []) || []; return [m, t]; });
   // The channel's long YouTube videos sit with the desk's own videos, filed by desk.
   const yt = tv.filter(v => !v.short).map(v => ({ id: `yt-${v.id}`, title: v.title, mediaType: "video", mediaUrl: `https://www.youtube.com/watch?v=${v.id}`,
@@ -2306,6 +2327,7 @@ function stashHomeTV() {
   try { box.moveBefore(h, null); if (homeTVv && v?.isConnected) box.moveBefore(v, null); homeStash = { box, h, v: homeTVv && v?.isConnected ? v : null }; } catch { box.remove(); }
 }
 function mountHomeTV() {
+  if (!on("tv")) return;
   const S = homeStash; homeStash = null;
   if (S && homeTV) {
     const nh = $("#homeTV"), nv = $("#homeTVv");
@@ -2541,9 +2563,9 @@ function renderSearchResults() {
 
 /* ---------- Data loading ---------- */
 async function loadCommunity() {
-  try { state.community = (await fetch("/api/community/posts").then(r => r.json())).posts || []; } catch { state.community = []; }
-  try { state.events = (await fetch(`/api/events?lang=${lang}`).then(r => r.json())).events || []; } catch { state.events = []; }
-  try { state.communityStats = await fetch("/api/community/stats").then(r => r.ok ? r.json() : null); } catch { /* optional */ }
+  try { state.community = (await gatedFetch("/api/community/posts").then(r => r.json())).posts || []; } catch { state.community = []; }
+  try { state.events = (await gatedFetch(`/api/events?lang=${lang}`).then(r => r.json())).events || []; } catch { state.events = []; }
+  try { state.communityStats = await gatedFetch("/api/community/stats").then(r => r.ok ? r.json() : null); } catch { /* optional */ }
   renderCommunity();
   if (parseRoute().page === "community" && !$("#threadList")) viewCommunity();
   if (parseRoute().page === "events") viewEvents();

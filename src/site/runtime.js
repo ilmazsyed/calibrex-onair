@@ -5,6 +5,7 @@
 //          replaces the string "__SITE_JSON__" in the bundled script with the site as JSON text
 //          (see fillWorkerSite below). Local work uses site.config.json.
 
+import { isOn, pathOn as gatePathOn, cronOn as gateCronOn } from "./gates.js";
 import { makeZone } from "./zone.js";
 import { DEFAULT_SITE, mergeSite, pick, featureOn, LANGUAGES } from "./config.js";
 import { resolveDesks } from "./desks.js";
@@ -83,3 +84,8 @@ export const SHADES = {
 
 // The site's time zone (src/site/zone.js).
 export const { TZ, tzLabel, tzOffset, zoned, fromZoned, zoneDay } = makeZone(SITE.region?.timezone || "UTC", SITE.region?.tzLabel || "");
+
+// Feature switches (src/site/gates.js): whether a feature, a path or a scheduled job is on.
+export const on = key => isOn(SITE, key);
+export const pathOn = path => gatePathOn(SITE, path);
+export const cronOn = step => gateCronOn(SITE, step);
