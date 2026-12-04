@@ -89,6 +89,7 @@ export default defineConfig({
         library: resolve(import.meta.dirname, "library.html"),
         explainer: resolve(import.meta.dirname, "explainer.html"),
         newsprint: resolve(import.meta.dirname, "newsprint.html"),
+        magdesk: resolve(import.meta.dirname, "magdesk.html"),
         epaper: resolve(import.meta.dirname, "epaper.html"),
         charter: resolve(import.meta.dirname, "charter.html"),
         headlines: resolve(import.meta.dirname, "headlines.html"),

@@ -150,6 +150,7 @@ const NAV = [
   ["Briefs", "/briefs", r => r.page === "briefs"],
   ["Shorts", "/shorts", r => r.page === "shorts"],
   ["Watch", "/watch", r => r.page === "watch"],
+  ["Magazine", "/magazine", r => r.page === "magazine"],
   ["Markets", "/markets", r => r.page === "markets"],
   ["E-paper", `/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}`, () => false],
   ["Community", "/community", r => r.page === "community" || r.page === "discussion"]
@@ -336,7 +337,7 @@ function interceptLinks(e) {
   a.closest("dialog")?.close();
   navigate(href);
 }
-const views = { markets: viewMarkets, about: viewAbout, ...Object.fromEntries(LEGAL_ORDER.map(([k]) => [k, viewLegal])), coverage: viewCoverage, home: viewHome, desk: viewDesk, briefs: viewBriefs, editions: viewLive, edition: viewStory, article: viewStory, author: viewAuthor, tag: viewTag, my: viewMy, live: viewLive, community: viewCommunity, discussion: viewDiscussion, events: viewEvents, watch: viewWatch, tv: viewWatch, shorts: viewShorts, account: viewAccount, saved: viewSaved, search: viewSearch, mybrief: viewMyBrief };
+const views = { magazine: viewMagazine, markets: viewMarkets, about: viewAbout, ...Object.fromEntries(LEGAL_ORDER.map(([k]) => [k, viewLegal])), coverage: viewCoverage, home: viewHome, desk: viewDesk, briefs: viewBriefs, editions: viewLive, edition: viewStory, article: viewStory, author: viewAuthor, tag: viewTag, my: viewMy, live: viewLive, community: viewCommunity, discussion: viewDiscussion, events: viewEvents, watch: viewWatch, tv: viewWatch, shorts: viewShorts, account: viewAccount, saved: viewSaved, search: viewSearch, mybrief: viewMyBrief };
 const DEFAULT_TITLE = `${BRAND_EN.name}`;
 let routeSeq = 0;
 async function route({ restoreY = null } = {}) {
@@ -973,6 +974,44 @@ function readerBar({ badge, original, originalLabel, saveItem }) {
     <button class="btn btn-light btn-sm" type="button" data-action="save" aria-label="Save" data-item='${esc(JSON.stringify(saveItem))}'>${ICON.save}<span class="lbl">Save</span></button><button class="btn btn-light btn-sm" type="button" data-action="share" aria-label="Share" data-title="${esc(saveItem.title)}">${ICON.share}<span class="lbl">Share</span></button>
     ${original ? `<a class="btn btn-dark btn-sm original-btn" href="${esc(original)}" target="_blank" rel="noreferrer"><span class="lbl">${esc(originalLabel)}</span><span class="lbl-short">Original</span> ↗</a>` : ""}</div>`;
 }
+/* ---------- The daily magazine (src/magazine.js, the "magazine" feature) ---------- */
+// One issue a day in the site's languages: a cover in the manner of a weekly news magazine (the
+// site's name as the masthead, in its colours), then the day's stories desk by desk, and the
+// covers of past issues.
+const magDate = (day, opts) => digits(new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALE, { ...opts, timeZone: "UTC" }));
+async function viewMagazine(r) {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(r.arg || "") ? r.arg : "", mast = esc(brandWords(lang).name);
+  document.title = `${tr("Magazine")} · ${tr(`${BRAND_EN.name}`)}`;
+  $("#view").innerHTML = `<div class="wrap"><div class="skeleton" style="height:640px;margin-top:24px"></div></div>`;
+  const [d, list] = await Promise.all([
+    gatedFetch(`/api/magazine?lang=${lang}${day ? `&day=${day}` : ""}`).then(x => x.json()).catch(() => ({})),
+    gatedFetch(`/api/magazine/issues?lang=${lang}`).then(x => x.json()).catch(() => ({ issues: [] }))
+  ]);
+  if (parseRoute().page !== "magazine") return;
+  const is = d.issue;
+  if (!is?.cover) { $("#view").innerHTML = `<div class="wrap"><div class="empty" style="margin:40px 0">The first issue is on its way. It comes out every day.</div></div>`; return; }
+  const date = magDate(is.day, { day: "numeric", month: "long", year: "numeric" });
+  document.title = `${is.cover.line} · ${tr("Magazine")}, ${date}`;
+  const c = is.cover, L = ` data-no-tr lang="${lang}"`;
+  const card = x => `<a class="mag-item${x.image ? "" : " no-pic"}" href="${withLang(x.href)}">${x.image ? `<span class="thumb">${img(x.image)}</span>` : ""}<span${L}><b>${esc(x.title)}</b>${x.dek ? `<small>${esc(x.dek)}</small>` : ""}</span></a>`;
+  $("#view").innerHTML = `<div class="wrap mag">
+    <div class="mag-grid">
+      <a class="mag-cover${c.image ? "" : " plain"}" href="${withLang(c.story.href)}" aria-label="${esc(tr("Read the cover story"))}: ${esc(c.line)}">
+        <span class="mag-photo">${img(c.image, c.line)}</span>
+        <span class="mag-mast" data-no-tr>${mast}</span>
+        <span class="mag-date">${esc(date)} · ${esc(tr("Issue"))} ${digits(is.number)}</span>
+        ${c.teasers?.length ? `<span class="mag-teasers"${L}>${c.teasers.slice(0, 3).map(t => `<span>${esc(t)}</span>`).join("")}</span>` : ""}
+        <span class="mag-lines"${L}>${c.kicker ? `<span class="mag-kicker">${esc(c.kicker)}</span>` : ""}<span class="mag-line">${esc(c.line)}</span>${c.sub ? `<span class="mag-sub">${esc(c.sub)}</span>` : ""}</span>
+      </a>
+      <div class="mag-contents"><div class="kicker">In this issue</div>
+        <a class="mag-lead" href="${withLang(c.story.href)}"><small>Cover story</small><b${L}>${esc(c.story.title)}</b>${c.story.dek ? `<span${L}>${esc(c.story.dek)}</span>` : ""}</a>
+        ${is.sections.map(sec => `<section class="mag-sec"><h2${L}>${esc(sec.title)}</h2>${sec.items.map(card).join("")}</section>`).join("")}
+      </div>
+    </div>
+    ${(list.issues || []).length > 1 ? `<section class="mag-past" id="past"><h2>Past issues</h2><div class="mag-shelf">${list.issues.map(p => `<a class="mag-mini${p.day === is.day ? " on" : ""}${p.image ? "" : " plain"}" href="${withLang(`/magazine/${p.day}`)}"><span class="mag-photo">${img(p.image)}</span><span class="mag-mast" data-no-tr>${mast}</span><small>${esc(magDate(p.day, { day: "numeric", month: "short" }))}</small></a>`).join("")}</div></section>` : ""}
+  </div>`;
+}
+
 /* ---------- Markets: the site's exchange, its leading stocks, commodities and currencies ---------- */
 // The same figures as the TV's market board (src/markets.js, the exchange from site.market),
 // refreshed by the Worker every ten minutes while the exchange is open.

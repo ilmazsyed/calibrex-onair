@@ -34,6 +34,7 @@ export const GATES = {
   wix: ["/api/admin/wix", "admin#wix"],
   tvVertical: ["/shorts", "/api/shorts"],
   markets: ["/markets", "/api/markets"],
+  magazine: ["/magazine", "/magdesk", "/api/magazine", "/api/admin/magazine"],
   tv: ["/watch", "/tv", "/api/tv", "/api/admin/tv", "/api/admin/heads", "/api/admin/clips", "/api/admin/boards", "/api/admin/polls", "/api/admin/sponsors", "/api/admin/comments", "/api/admin/audience-tv",
     "/breaking", "/livefeed", "/headlines", "/onair", "/oapdesk", "/avodesk", "/avorec", "/progdesk", "admin#tv", "admin#multimedia"],
   producer: ["/producer", "/liverundown", "/api/admin/lrd", "/api/admin/rundowns", "/api/admin/templates", "/api/admin/nrcs"],
@@ -53,7 +54,8 @@ export const CRON_GATES = {
   tv: ["tv sources", "tv headlines", "bulletin pictures", "bulletin voices", "tv links", "headline voices", "avo engine", "programmes", "site card"],
   producer: ["rundowns", "rundown cues"],
   library: ["content library", "clips"],
-  markets: ["market brief"]
+  markets: ["market brief"],
+  magazine: ["magazine"]
 };
 
 const LANG = /^\/(?:en|bn|hi)(?=\/|$)/;

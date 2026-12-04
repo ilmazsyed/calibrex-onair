@@ -27,6 +27,7 @@ export const FEATURES = {
   liveCoverage: { group: "publishing", label: "Live coverage pages" },
   explainers: { group: "publishing", label: "Explainers" },
   epaper: { group: "publishing", label: "E-paper" },
+  magazine: { group: "publishing", label: "Daily magazine (a cover and the day's stories, desk by desk)" },
   listen: { group: "publishing", label: "Listen (text to speech)", needs: ["GOOGLE_TTS_API_KEY"] },
   push: { group: "publishing", label: "Push alerts" },
   community: { group: "publishing", label: "Community and comments" },
