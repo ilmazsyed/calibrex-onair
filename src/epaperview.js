@@ -1,36 +1,44 @@
-// The e-paper: Daily Rashtrix (দৈনিক রাষ্ট্রিক্স, दैनिक राष्ट्रिक्स), the printed edition of the
+// The e-paper: Daily the site (the daily, the daily), the printed edition of the
 // Newsprint desk (src/epaper.js), laid out as a broadsheet: the front page with The Hindu's
 // arrangement of the nameplate (the crest between the words), the inside pages section by
 // section, and the horoscope. It opens half-folded, then unfolds; the pages turn; any story opens
 // on its own (reader mode). Bengali for everyone; English and Hindi for signed-in readers.
 import "./epaperview.css";
+import { deskName, BADGE_SRC, PROMO_SRC, LOGO_SRC, SITE, pick, brandWords, BRAND_EN, BRAND_BN, BRAND_HI, SITE_HOST, TZ, localeOf, siteCity, DEFAULT_LANG, LANG_PREFIX_SLASH } from "./site/runtime.js";
+import { OA } from "./site/onair.js";
+import { watchOff } from "./site/prune.js";
+// Links to switched-off features (the TV, the community) leave the reader (src/site/prune.js).
+watchOff();
 
 const q = new URLSearchParams(location.search);
-const LANG = ["bn", "en", "hi"].includes(q.get("lang")) ? q.get("lang") : (location.pathname.match(/^\/(en|hi)\//) || [])[1] || "bn";
+// The paper's language: asked for, or the page's, or the site's main one (src/site/onair.js).
+const LANG = ["bn", "en", "hi"].includes(q.get("lang")) ? q.get("lang") : (location.pathname.match(LANG_PREFIX_SLASH) || [])[1] || OA;
 const W = {
-  bn: { daily: "দৈনিক", name: "রাষ্ট্রিক্স", city: "কলকাতা", page: "পাতা", pages: "পাতা", free: "বিনামূল্যে", tag: "খবর দেখুন · শুনুন · পড়ুন", vol: "বর্ষ ১", inBrief: "এক নজরে", more: "আরও খবর", inside: "ভিতরের পাতায়", cont: "বাকি অংশ পড়ুন", stars: "রাশিফল", updated: "হালনাগাদ", moving: "চলমান ছবি",
-    ad1: "খবর দেখুন,<br>শুনুন, পড়ুন", ad2: "রাষ্ট্রিক্স ২৪×৭ — চব্বিশ ঘণ্টা সরাসরি খবর, এখন আপনার ফোনে। লাইভ টিভি, ই-পেপার আর প্রতি মুহূর্তের খবর।", cta: "অ্যাপ ডাউনলোড করুন", imprint: "রাষ্ট্রিক্স ২৪×৭ নিউজ, কলকাতা থেকে প্রকাশিত।",
-    unfold: "কাগজ খুলুন ▾", prev: "আগের পাতা", next: "পরের পাতা", listen: "পড়ে শোনান", bigger: "অক্ষর বড়", share: "শেয়ার", full: "পুরো খবর ওয়েবসাইটে", none: "প্রথম সংস্করণ এখনও বেরোয়নি", noneB: "প্রভাতী সংস্করণ সকাল ৭টায়, সান্ধ্য সংস্করণ বিকেল ৫টায়।", home: "রাষ্ট্রিক্স", epaper: "ই-পেপার",
+  bn: { daily: "দৈনিক", page: "পাতা", pages: "পাতা", free: "বিনামূল্যে", tag: "খবর দেখুন · শুনুন · পড়ুন", vol: "বর্ষ ১", inBrief: "এক নজরে", more: "আরও খবর", inside: "ভিতরের পাতায়", cont: "বাকি অংশ পড়ুন", stars: "রাশিফল", updated: "হালনাগাদ", moving: "চলমান ছবি",
+    ad1: "খবর দেখুন,<br>শুনুন, পড়ুন", ad2: `${BRAND_BN.short} — চব্বিশ ঘণ্টা সরাসরি খবর, এখন আপনার ফোনে। লাইভ টিভি, ই-পেপার আর প্রতি মুহূর্তের খবর।`, cta: "অ্যাপ ডাউনলোড করুন", imprint: siteCity("bn") ? `${BRAND_BN.name}, ${siteCity("bn")} থেকে প্রকাশিত।` : `${BRAND_BN.name}-এর প্রকাশনা।`,
+    unfold: "কাগজ খুলুন ▾", prev: "আগের পাতা", next: "পরের পাতা", listen: "পড়ে শোনান", bigger: "অক্ষর বড়", share: "শেয়ার", full: "পুরো খবর ওয়েবসাইটে", none: "প্রথম সংস্করণ এখনও বেরোয়নি", noneB: "প্রভাতী সংস্করণ সকাল ৭টায়, সান্ধ্য সংস্করণ বিকেল ৫টায়।", home: `${BRAND_BN.short}`, epaper: "ই-পেপার",
     signs: ["মেষ", "বৃষ", "মিথুন", "কর্কট", "সিংহ", "কন্যা", "তুলা", "বৃশ্চিক", "ধনু", "মকর", "কুম্ভ", "মীন"] },
-  en: { daily: "DAILY", name: "RASHTRIX", city: "Kolkata", page: "Page", pages: "pages", free: "Free", tag: "Watch · Listen · Read", vol: "Vol. I", inBrief: "In brief", more: "More news", inside: "Inside", cont: "Continued", stars: "Horoscope", updated: "UPDATED", moving: "MOVING PICTURE",
-    ad1: "Watch, listen,<br>read the news", ad2: "Rashtrix 24×7: live news all day, now on your phone. Live TV, the e-paper and every update as it happens.", cta: "Download the app", imprint: "Published by Rashtrix 24×7 News, Kolkata.",
-    unfold: "Open the paper ▾", prev: "Previous page", next: "Next page", listen: "Listen", bigger: "Larger text", share: "Share", full: "Full story on the website", none: "The first edition is not out yet", noneB: "The morning edition comes out at 7am and the evening edition at 5pm.", home: "Rashtrix", epaper: "E-paper",
+  en: { daily: "DAILY", page: "Page", pages: "pages", free: "Free", tag: "Watch · Listen · Read", vol: "Vol. I", inBrief: "In brief", more: "More news", inside: "Inside", cont: "Continued", stars: "Horoscope", updated: "UPDATED", moving: "MOVING PICTURE",
+    ad1: "Watch, listen,<br>read the news", ad2: `${BRAND_EN.short}: live news all day, now on your phone. Live TV, the e-paper and every update as it happens.`, cta: "Download the app", imprint: `Published by ${BRAND_EN.name}${siteCity("en") ? `, ${siteCity("en")}` : ""}.`,
+    unfold: "Open the paper ▾", prev: "Previous page", next: "Next page", listen: "Listen", bigger: "Larger text", share: "Share", full: "Full story on the website", none: "The first edition is not out yet", noneB: "The morning edition comes out at 7am and the evening edition at 5pm.", home: `${BRAND_EN.short}`, epaper: "E-paper",
     signs: ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] },
-  hi: { daily: "दैनिक", name: "राष्ट्रिक्स", city: "कोलकाता", page: "पेज", pages: "पेज", free: "निःशुल्क", tag: "ख़बर देखें · सुनें · पढ़ें", vol: "वर्ष 1", inBrief: "सुर्खियाँ", more: "और ख़बरें", inside: "अंदर के पन्नों पर", cont: "शेष पढ़ें", stars: "राशिफल", updated: "अपडेट", moving: "चलती तस्वीर",
-    ad1: "ख़बर देखें,<br>सुनें, पढ़ें", ad2: "राष्ट्रिक्स 24×7 — चौबीसों घंटे लाइव ख़बरें, अब आपके फ़ोन पर। लाइव टीवी, ई-पेपर और हर पल की ख़बर।", cta: "ऐप डाउनलोड करें", imprint: "राष्ट्रिक्स 24×7 न्यूज़, कोलकाता से प्रकाशित।",
-    unfold: "अख़बार खोलें ▾", prev: "पिछला पेज", next: "अगला पेज", listen: "सुनें", bigger: "बड़े अक्षर", share: "शेयर", full: "पूरी ख़बर वेबसाइट पर", none: "पहला संस्करण अभी नहीं निकला", noneB: "प्रभात संस्करण सुबह 7 बजे और सांध्य संस्करण शाम 5 बजे निकलता है।", home: "राष्ट्रिक्स", epaper: "ई-पेपर",
+  hi: { daily: "दैनिक", page: "पेज", pages: "पेज", free: "निःशुल्क", tag: "ख़बर देखें · सुनें · पढ़ें", vol: "वर्ष 1", inBrief: "सुर्खियाँ", more: "और ख़बरें", inside: "अंदर के पन्नों पर", cont: "शेष पढ़ें", stars: "राशिफल", updated: "अपडेट", moving: "चलती तस्वीर",
+    ad1: "ख़बर देखें,<br>सुनें, पढ़ें", ad2: `${BRAND_HI.short} — चौबीसों घंटे लाइव ख़बरें, अब आपके फ़ोन पर। लाइव टीवी, ई-पेपर और हर पल की ख़बर।`, cta: "ऐप डाउनलोड करें", imprint: siteCity("hi") ? `${BRAND_HI.name}, ${siteCity("hi")} से प्रकाशित।` : `${BRAND_HI.name} द्वारा प्रकाशित।`,
+    unfold: "अख़बार खोलें ▾", prev: "पिछला पेज", next: "अगला पेज", listen: "सुनें", bigger: "बड़े अक्षर", share: "शेयर", full: "पूरी ख़बर वेबसाइट पर", none: "पहला संस्करण अभी नहीं निकला", noneB: "प्रभात संस्करण सुबह 7 बजे और सांध्य संस्करण शाम 5 बजे निकलता है।", home: `${BRAND_HI.short}`, epaper: "ई-पेपर",
     signs: ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुंभ", "मीन"] }
 }[LANG];
 const ZOD = "♈♉♊♋♌♍♎♏♐♑♒♓".split("");
-const DESKS = { "Kolkata": ["কলকাতা", "Kolkata", "कोलकाता"], "West Bengal": ["পশ্চিমবঙ্গ", "West Bengal", "पश्चिम बंगाल"], "India": ["দেশ", "India", "देश"], "Probashi Bangali": ["প্রবাসী বাঙালি", "Bengalis Abroad", "प्रवासी बंगाली"], "World": ["বিদেশ", "World", "विदेश"], "Bangladesh": ["বাংলাদেশ", "Bangladesh", "बांग्लादेश"], "Sports": ["খেলা", "Sport", "खेल"], "Entertainment": ["বিনোদন", "Entertainment", "मनोरंजन"], "Lifestyle": ["জীবনধারা", "Lifestyle", "जीवनशैली"], "Business": ["বাণিজ্য", "Business", "कारोबार"], "Politics": ["রাজনীতি", "Politics", "राजनीति"] };
 const LI = { bn: 0, en: 1, hi: 2 }[LANG];
 const CORR = { bn: "নিজস্ব সংবাদদাতা", en: "Our Correspondent", hi: "हमारे संवाददाता" }[LANG];
-const LOCALE = { bn: "bn-IN", en: "en-IN", hi: "hi-IN" }[LANG];
+const LOCALE = localeOf(LANG);
 const D = n => LANG === "bn" ? String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]) : String(n);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const CW = 136.125, GUT = 13, X = c => c * (CW + GUT), WD = n => n * CW + (n - 1) * GUT;
-const CREST = "/brand/epaper-crest.webp";
+const CREST = BADGE_SRC;
+// The paper's name, city and line from the site.
+Object.assign(W, { name: brandWords(LANG).short, city: esc(pick(SITE.region?.city, LANG) || ""), tag: esc(pick(SITE.tagline, LANG) || W.tag) });
+const HOST = esc((SITE.url || location.origin).replace(/^https?:\/\//, "").replace(/\/$/, ""));
 document.documentElement.lang = LANG;
 // (the server gives the page its title, src/seo.js epaperPage)
 if (!document.title) document.title = `${W.daily} ${W.name} · ${W.epaper}`;
@@ -71,7 +79,7 @@ async function pictures(root, still = false) {
 }
 const pic = x => (x?.media || []).find(m => m.kind === "video") || (x?.media || [])[0] || null;
 const byline = (x, def = false) => x.byline ? `<p class="by">${esc(x.byline)}</p>` : def ? `<p class="by">${CORR} <span>· ${W.city}</span></p>` : "";
-const desk = x => esc((DESKS[x.desk] || [])[LI] || x.desk || "");
+const desk = x => esc(deskName(x.desk, LANG) || "");
 const body = x => paras(x.text) || (x.dek ? `<p>${esc(x.dek)}</p>` : "");
 
 // A teaser beside the nameplate (the Bengali and Hindi editions): a colour picture, the page it is
@@ -82,27 +90,27 @@ function ear(x, side) {
   return `<div class="ear ${side}" data-ref="${esc(x.ref || "")}"><div class="eph">${src ? `<i style="background-image:url('${esc(src)}')"></i>` : m ? `<video src="${esc(m.url)}" muted playsinline preload="metadata"></video>` : ""}</div><div class="et"><span class="ek">${W.inside} · ${W.page} ${D(x.pageNo)}</span><b>${esc(x.title || "")}</b></div></div>`;
 }
 function masthead(ed, y0, ears = []) {
-  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ });
   const no = D(Math.max(1, (ed.editions || []).length));
-  const left = `${W.city} · ${esc(day)}${LANG === "bn" && ed.bangabda ? ` · ${esc(ed.bangabda)}` : ""}`;
+  const left = `${W.city ? `${W.city} · ` : ""}${esc(day)}${LANG === "bn" && ed.bangabda ? ` · ${esc(ed.bangabda)}` : ""}`;
   return at(0, y0, 1180, 238, `<div class="mh"><div class="top"><span>${left}</span><span class="red">${esc(ed.name)}</span><span>${W.vol} · ${LANG === "en" ? "No." : LANG === "bn" ? "সংখ্যা" : "अंक"} ${no}</span></div>
 <div class="row${ears.length ? " eared" : ""}">${ear(ears[0], "l")}<div class="np">${LANG === "en"
-  // (the English paper's nameplate is the paper's own Old English lettering, the crest between the words)
-  ? `<img class="olde d" src="/brand/mh-en-daily.webp" alt="Daily"><span class="crestw"><img class="crest" src="${CREST}" alt="Rashtrix"></span><img class="olde" src="/brand/mh-en-rashtrix.webp" alt="Rashtrix">`
-  : `<div class="w d"><img class="mhw" src="/brand/mh-${LANG}-daily.webp" alt="${W.daily}"></div><span class="crestw"><img class="crest" src="${CREST}" alt="Rashtrix"></span><div class="w"><img class="mhw" src="/brand/mh-${LANG}-rashtrix.webp" alt="${W.name}"></div>`}</div>${ear(ears[1], "r")}</div>
+  // The nameplate: the paper's name set large in the site's headline face, the badge between the words.
+  ? `<div class="w d"><span class="mht" data-no-tr>${esc(W.daily)}</span></div><span class="crestw"><img class="crest" src="${CREST}" alt="${esc(BRAND_EN.short)}"></span><div class="w"><span class="mht" data-no-tr>${esc(W.name)}</span></div>`
+  : `<div class="w d"><span class="mht" data-no-tr>${esc(W.daily)}</span></div><span class="crestw"><img class="crest" src="${CREST}" alt="${esc(BRAND_EN.short)}"></span><div class="w"><span class="mht" data-no-tr>${esc(W.name)}</span></div>`}</div>${ear(ears[1], "r")}</div>
 <div class="rules"><i class="gd"></i><i class="bk"></i></div>
-<div class="bot"><span>rashtrix.live${ed.weather && ed.weather.temp != null ? ` · ${D(ed.weather.temp)}°` : ""}</span><span class="red">${W.tag}</span><span>${D(PAGES_N)} ${W.pages} · ${W.free}</span></div></div>`);
+<div class="bot"><span>${HOST}${ed.weather && ed.weather.temp != null ? ` · ${D(ed.weather.temp)}°` : ""}</span><span class="red">${W.tag}</span><span>${D(PAGES_N)} ${W.pages} · ${W.free}</span></div></div>`);
 }
 function ad(top, h) {
   const ih = Math.min(h - 56, 250), iw = Math.round(ih * 16 / 9);
-  if (h < 260) return box(0, 8, top, h, `<div class="glow"></div><img class="a0" src="/brand/logo-sm.webp" style="left:28px;top:${(h - 134) / 2}px;width:94px" alt="Rashtrix 24×7 News"><div class="a1" style="left:148px;top:${h / 2 - 52}px;width:${1180 - 148 - iw - 60}px;font-size:44px">${W.ad1.replace("<br>", " ")}</div><div class="a2" style="left:148px;top:${h / 2 + 4}px;width:${1180 - 148 - iw - 60}px;font-size:16px">${W.ad2}</div><img src="/brand/studio-wide.webp" style="position:absolute;right:28px;top:${(h - ih) / 2}px;height:${ih}px;border:4px solid #fff" alt="">`, "ad");
+  if (h < 260) return box(0, 8, top, h, `<div class="glow"></div><img class="a0" src="${BADGE_SRC}" style="left:28px;top:${(h - 134) / 2}px;width:94px" alt="${BRAND_EN.name}"><div class="a1" style="left:148px;top:${h / 2 - 52}px;width:${1180 - 148 - iw - 60}px;font-size:44px">${W.ad1.replace("<br>", " ")}</div><div class="a2" style="left:148px;top:${h / 2 + 4}px;width:${1180 - 148 - iw - 60}px;font-size:16px">${W.ad2}</div><img src="${PROMO_SRC}" style="position:absolute;right:28px;top:${(h - ih) / 2}px;height:${ih}px;border:4px solid #fff" alt="">`, "ad");
   const fs = LANG === "en" ? 58 : 60;
-  return box(0, 8, top, h, `<div class="glow"></div><img class="a0" src="/brand/logo-sm.webp" style="left:34px;top:28px;width:112px" alt="Rashtrix 24×7 News">
+  return box(0, 8, top, h, `<div class="glow"></div><img class="a0" src="${BADGE_SRC}" style="left:34px;top:28px;width:112px" alt="${BRAND_EN.name}">
 <div class="a1" style="left:180px;top:26px;width:${1180 - 180 - iw - 80}px;font-size:${fs}px">${W.ad1}</div><div class="a2" style="left:180px;top:${30 + fs * 2 + 22}px;width:${1180 - 180 - iw - 80}px">${W.ad2}</div>
-<div class="cta" style="left:180px;bottom:26px">${W.cta} · rashtrix.live</div>
-<img src="/brand/studio-wide.webp" style="position:absolute;right:40px;top:${(h - ih) / 2}px;height:${ih}px;border:4px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,.4)" alt="">`, "ad");
+<div class="cta" style="left:180px;bottom:26px">${W.cta} · ${SITE_HOST}</div>
+<img src="${PROMO_SRC}" style="position:absolute;right:40px;top:${(h - ih) / 2}px;height:${ih}px;border:4px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,.4)" alt="">`, "ad");
 }
-const imprint = (top, n) => at(0, top, 1180, 20, `<div class="imprint"><span>${W.imprint} rashtrix.live</span><span>${esc(EDN.name)} · ${W.page} ${D(n)}</span></div>`);
+const imprint = (top, n) => at(0, top, 1180, 20, `<div class="imprint"><span>${W.imprint} ${SITE_HOST}</span><span>${esc(EDN.name)} · ${W.page} ${D(n)}</span></div>`);
 const page = (html, cls = "") => { const el = document.createElement("div"); el.innerHTML = `<div class="ep-page ed-${LANG} ${cls}"><div class="ep-in">${html}</div></div>`; return el.firstChild; };
 
 /* ---------- the stories a zone is filled with ---------- */
@@ -224,8 +232,8 @@ const zs = (x, o) => x.lead ? zsLead(x) : zsStory(x, o);
 
 /* ---------- an inside page: the section's lead, then its stories down six columns ---------- */
 function runningHead(ed, title, n) {
-  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-  return at(0, 0, 1180, 64, `<div class="rh"><div class="nm"><img src="${CREST.replace(".webp", "-sm.webp")}" alt="">${LANG === "en" ? `<img class="olde-s" src="/brand/mh-en-daily.webp" alt="Daily"><img class="olde-s" src="/brand/mh-en-rashtrix.webp" alt="Rashtrix">` : `${W.daily} ${W.name}`}</div><div class="meta">${W.city} · ${esc(day)}<br><b>${esc(ed.name)}</b> · ${W.page} ${D(n)}</div></div>`)
+  const day = new Date(ed.at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TZ });
+  return at(0, 0, 1180, 64, `<div class="rh"><div class="nm"><img src="${CREST}" alt="">${esc(`${W.daily} ${W.name}`)}</div><div class="meta">${W.city ? `${W.city} · ` : ""}${esc(day)}<br><b>${esc(ed.name)}</b> · ${W.page} ${D(n)}</div></div>`)
     + at(0, 72, 1180, 50, `<div class="sec"><b>${esc(title)}</b><i></i></div>`);
 }
 function inside(ed, p, n) {
@@ -270,9 +278,9 @@ function alive(pg) { pg.classList.remove("alive"); void pg.offsetWidth; pg.class
 let pages = [], cur = 0, scale = 1, zoom = 0;
 const app = $("#ep");
 function bar(ed) {
-  const L3 = [["bn", "বাংলা"], ["en", "English"], ["hi", "हिन्दी"]];
+  const L3 = [["bn", "বাংলা"], ["en", "English"], ["hi", "हिन्दी"]].filter(([l]) => l === OA || SITE.languages.enabled.includes(l));
   const opts = (ed?.editions || []).map(e => { const [y, m, d] = e.day.split("-"); const dt = new Date(Date.UTC(+y, m - 1, +d, 6)); return `<option value="${e.day}/${e.slot}" ${ed && e.id === ed.id ? "selected" : ""}>${esc(dt.toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }))} · ${e.slot === "morning" ? (LANG === "en" ? "Morning" : LANG === "bn" ? "প্রভাতী" : "प्रभात") : (LANG === "en" ? "Evening" : LANG === "bn" ? "সান্ধ্য" : "सांध्य")}</option>`; }).join("");
-  return `<div class="ep-bar"><a class="home" href="${LANG === "bn" ? "/" : `/${LANG}/`}" aria-label="Rashtrix"><img src="/brand/logo-xs.webp" alt="Rashtrix 24×7 News"><span class="hide-s">${W.epaper}</span></a>
+  return `<div class="ep-bar"><a class="home" href="${LANG === DEFAULT_LANG ? "/" : `/${LANG}/`}" aria-label="${BRAND_EN.short}"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}"><span class="hide-s">${W.epaper}</span></a>
 ${opts ? `<select id="epEd" aria-label="Edition">${opts}</select>` : ""}<span class="sp"></span>
 ${ed ? `<div class="nav"><button id="epPrev" aria-label="${W.prev}">‹</button><span class="pg" id="epPg"></span><button id="epNext" aria-label="${W.next}">›</button></div><button id="epZo" class="hide-s" aria-label="Zoom out">−</button><button id="epZi" class="hide-s" aria-label="Zoom in">+</button>` : ""}
 ${ed ? `<select id="epPrint" class="hide-s" aria-label="${W2.print}"><option value="">🖨 ${W2.print}</option><option value="A4">A4</option><option value="A3">A3</option></select><button id="epShareEd" type="button">⤴ ${W2.share}</button>` : ""}
@@ -402,7 +410,7 @@ async function start() {
   $("#epZi").onclick = () => { zoom = Math.min(2.5, scale * 1.25); fit(); }; $("#epZo").onclick = () => { zoom = Math.max(.25, scale / 1.25); fit(); };
   $("#epEd")?.addEventListener("change", e => { location.href = `/epaper?lang=${LANG}&ed=${e.target.value}`; });
   $("#epPrint")?.addEventListener("change", e => { const v = e.target.value; e.target.value = ""; if (v) printAs(v); });
-  $("#epShareEd")?.addEventListener("click", () => { const u = `${location.origin}/epaper`, t = "Today's Rashtrix News e-papers: Bengali, English and Hindi"; if (navigator.share) navigator.share({ title: t, text: t, url: u }).catch(() => {}); else navigator.clipboard?.writeText(u).then(() => { $("#epShareEd").textContent = "✓"; }); });
+  $("#epShareEd")?.addEventListener("click", () => { const u = `${location.origin}/epaper`, t = `Today's ${BRAND_EN.short} News e-papers: Bengali, English and Hindi`; if (navigator.share) navigator.share({ title: t, text: t, url: u }).catch(() => {}); else navigator.clipboard?.writeText(u).then(() => { $("#epShareEd").textContent = "✓"; }); });
   // The owner: the whole paper at full size for the press (22×34 inches), saved as a PDF from the print dialog.
   fetch("/api/auth/me").then(r => r.json()).then(d => { if (d.user?.owner) $("#epPrint")?.insertAdjacentHTML("beforeend", `<option value="press">${W2.press}</option>`); }).catch(() => {});
   window.addEventListener("resize", () => { zoom = 0; fit(); });

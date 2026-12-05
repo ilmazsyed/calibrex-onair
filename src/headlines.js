@@ -2,7 +2,7 @@
 // straight into the bulletin at :00 and :30. A five-second stinger with the programme's own
 // signature music, then ten to twelve headlines of ten seconds each (longer when the newsreader
 // needs it), each read in the bulletin's voices, the woman and the man taking turns.
-//   - The headlines are made from the wire by priority (src/labels.js bulletinRank: West Bengal
+//   - The headlines are made from the wire by priority (src/labels.js bulletinRank: the region's
 //     politics first), the stories of the last two hours first, then the newest of the day.
 //   - The desk can rewrite any of them, drop one, attach a picture or a video to it, and add its
 //     own: for every HEADLINES or only at the times it chooses, for as many airings as it sets.
@@ -13,6 +13,7 @@
 import { noDots } from "./sentences.js";
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { tvVoice, voiceRate, voiceBudget, chargeVoice } from "./bulletinvoice.js";
+import { OA_TTS, OA_STOP } from "./site/onair.js";
 
 const KEY = "headlines_desk";
 export const HEADS_DEFAULT = { on: true, mins: [58, 28], count: 12, secs: 10, items: [], hidden: [], edits: {}, ticker: [] };
@@ -43,7 +44,7 @@ async function putHeads(env, v) {
 }
 
 // What is read: the headline, as one sentence.
-const lineOf = text => { const t = noDots(String(text || "")).replace(/\s+/g, " ").trim(); return /[।!?]$/.test(t) ? t : `${t}।`; };
+const lineOf = text => { const t = noDots(String(text || "")).replace(/\s+/g, " ").trim(); return /[।.!?]$/.test(t) ? t : `${t}${OA_STOP}`; };
 const sexAt = i => (i % 2 ? "m" : "f");
 const keyOf = async (env, text, sex) => (await sha256(`${tvVoice(env, sex)}|hl1|${voiceRate(env)}|${lineOf(text)}`)).slice(0, 40);
 
@@ -91,7 +92,7 @@ export async function prepareHeadVoices(env, items, n = 6) {
   for (const k of ks) {
     if (have.has(k.want) || have.has(k.alt) || done >= n) continue;
     const line = lineOf(k.x.text), sex = sexAt(k.i);
-    const audio = await synthesize(env, line, tvVoice(env, sex), "bn-IN", voiceRate(env));
+    const audio = await synthesize(env, line, tvVoice(env, sex), OA_TTS, voiceRate(env));
     await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(k.want, tvVoice(env, sex), line.length, audio.buffer).run();
     done++; chars += line.length;
   }
@@ -118,7 +119,7 @@ export async function headVoiceAgain(env, text) {
   const t = clean(text, 160); if (!t) throw new Error("Nothing to read.");
   const kf = await keyOf(env, t, "f"), km = await keyOf(env, t, "m");
   await env.DB.prepare("DELETE FROM tts_audio WHERE key IN (?,?)").bind(kf, km).run();
-  const line = lineOf(t), audio = await synthesize(env, line, tvVoice(env, "f"), "bn-IN", voiceRate(env));
+  const line = lineOf(t), audio = await synthesize(env, line, tvVoice(env, "f"), OA_TTS, voiceRate(env));
   await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(kf, tvVoice(env, "f"), line.length, audio.buffer).run();
   await chargeVoice(env, line.length);
   return { ok: true, voice: `/api/tv/voice/${kf}.mp3` };

@@ -10,11 +10,12 @@ import { headsSettings, buildHeads, headVoices } from "./headlines.js";
 import { lrdForScreens } from "./liverundown.js";
 import { xplForScreens } from "./explainer.js";
 import { ownTicker } from "./headlines.js";
-// Rashtrix TV, Phase 2: two channels, each on or off, each with its own secret output address
+import { BRAND_EN, SITE, SITE_HOST, zoned, fromZoned, DEFAULT_LANG } from "./site/runtime.js";
+// the TV channel, Phase 2: two channels, each on or off, each with its own secret output address
 // for OBS / vMix.
 //   h  horizontal 1920×1080: long videos, with the full designable jacket (bug, LIVE, clock,
 //      lower third, ad box, ticker), the L-band, full-screen breaking with music, and News
-//      Update / Bulletin packages made from the latest Rashtrix headlines.
+//      Update / Bulletin packages made from the latest the site headlines.
 //   v  vertical 1080×1920: Shorts (they carry their own jacket; our graphics stay in its safe
 //      zones), app-made items in an app-drawn jacket in the same positions, and full-screen 9:16
 //      promo cards with their own repeat rule.
@@ -29,9 +30,9 @@ const randomKey = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b =>
 
 const DEFAULTS = {
   h: { on: true, key: "", newsEvery: 3, sets: 3, setSeconds: 7, lowerThird: "", lband: { on: false, text: "" }, otherSources: false, breaking: null,
-    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: "ADVERTISE WITH RASHTRIX", line3: "DM OR MAIL: CONTACT@RASHTRIX.IN" }, epoch: 0 },
+    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: `ADVERTISE WITH ${BRAND_EN.short.toUpperCase()}`, line3: `DM OR MAIL: ${(SITE.contact?.email || SITE_HOST).toUpperCase()}` }, epoch: 0 },
   v: { on: true, key: "", newsEvery: 0, sets: 2, setSeconds: 6, promosOn: true, promoEvery: 3, band: "", breaking: null,
-    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: "ADVERTISE WITH RASHTRIX", line3: "DM OR MAIL: CONTACT@RASHTRIX.IN" }, epoch: 0 }
+    ticker: [], ad: { image: "", line1: "YOUR AD HERE", line2: `ADVERTISE WITH ${BRAND_EN.short.toUpperCase()}`, line3: `DM OR MAIL: ${(SITE.contact?.email || SITE_HOST).toUpperCase()}` }, epoch: 0 }
 };
 
 export async function tvSettings(env, ch) {
@@ -68,7 +69,7 @@ export async function saveTvSettings(env, ch, b) {
   if (b.otherSources !== undefined) s.otherSources = !!b.otherSources;
   if (b.promoEvery !== undefined) s.promoEvery = int(b.promoEvery, 1, 20, s.promoEvery);
   // Programme promos (the promo lower third, src/engine.js): a show and when it plays — every day,
-  // every week on a day, or once on a date — at a time (India time).
+  // every week on a day, or once on a date — at a time (${tzLabel()}).
   if (Array.isArray(b.programs)) s.programs = b.programs.slice(0, 20).map(p => ({
     id: clean(p?.id, 20) || crypto.randomUUID().slice(0, 8), title: clean(p?.title, 80), tag: clean(p?.tag, 110),
     kind: ["daily", "weekly", "once"].includes(p?.kind) ? p.kind : "daily", day: int(p?.day, 0, 6, 6),
@@ -110,7 +111,7 @@ export async function shortsList(env, limit = 60) {
 // on the horizontal screen). With "other playlists" on in the control room
 // (or while its own playlists have nothing yet), the long videos (over three minutes) of the
 // vertical channel's sources join in. Either way the newest video plays first.
-// Freshness (a news channel): today's uploads (India time) play, newest first; when there are
+// Freshness (a news channel): today's uploads (${tzLabel()}) play, newest first; when there are
 // fewer than ten, the most recent of the day before fill in up to ten. Nothing older than 30
 // hours goes on air, except videos the control room marks "keep running" (and, when nothing at
 // all is that new, the most recent ten).
@@ -119,7 +120,7 @@ export const LIB_HOURS = 36;
 const libCutoff = () => new Date(Date.now() - LIB_HOURS * 3600e3).toISOString();
 export function freshOnly(list, now = Date.now()) {
   const t = v => Date.parse(v.publishedAt || "") || 0;
-  const ist = new Date(now + 5.5 * 3600e3), midnight = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - 5.5 * 3600e3;
+  const ist = zoned(now), midnight = fromZoned(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
   const recent = list.filter(v => !v.keep && t(v) >= now - VIDEO_FRESH_HOURS * 3600e3).sort((a, b) => t(b) - t(a));
   const today = recent.filter(v => t(v) >= midnight), earlier = recent.filter(v => t(v) < midnight);
   let pick = [...today, ...earlier.slice(0, Math.max(0, DAILY_MIN - today.length))];
@@ -157,18 +158,17 @@ async function evergreens(env, ch) {
 }
 
 /* ---------- Scheduled cut-ins (control room > Scheduler) ---------- */
-// Each active cut-in's coming times (India time) as moments, from an hour ago to a day ahead,
+// Each active cut-in's coming times (${tzLabel()}) as moments, from an hour ago to a day ahead,
 // with the videos to play; the screens put them on air (src/engine.js), after any bulletin,
 // weather and market update that is on at that moment. Scheduled videos ignore the 30-hour
 // freshness rule: scheduling them is the control room's choice.
-const IST = 5.5 * 3600e3;
 export function cutinTimes(row, now = Date.now()) {
   const out = [], times = (() => { try { return JSON.parse(row.times || "[]"); } catch { return []; } })();
-  const today = new Date(now + IST).toISOString().slice(0, 10), tomorrow = new Date(now + IST + 86400e3).toISOString().slice(0, 10);
+  const today = zoned(now).toISOString().slice(0, 10), tomorrow = zoned(now + 86400e3).toISOString().slice(0, 10);
   const days = row.day ? [row.day] : [today, tomorrow];
   for (const d of days) for (const t of times) {
     const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim()); if (!m) continue;
-    const at = Date.parse(`${d}T${m[1].padStart(2, "0")}:${m[2]}:00Z`) - IST;
+    const at = fromZoned(Date.parse(`${d}T${m[1].padStart(2, "0")}:${m[2]}:00Z`));
     if (at > now - 3600e3 && at < now + 86400e3) out.push(at);
   }
   return out.sort((a, b) => a - b);
@@ -214,7 +214,7 @@ export function buildLoop(s, videos, cards = []) {
   }
   if (!videos.length && cards.length && s.promosOn) cards.forEach(p => loop.push({ type: "promo", id: p.id, image: p.image, title: p.title, dur: p.seconds }));
   if (!loop.length) loop.push({ type: "flash", dur: FLASH_SECONDS, n: 0 });
-  // The Rashtrix stinger between every video: going into the flash after it and into the next.
+  // The the site stinger between every video: going into the flash after it and into the next.
   loop.forEach((x, i) => { x.sting = x.type === "flash" || x.type === "video" ? true : x.type === "promo" ? hash(`${x.id}:${i}`) % 3 === 0 : false; });
   return loop;
 }
@@ -261,7 +261,7 @@ export function scheduleAt(loop, epoch, t = Date.now(), ahead = 5400, opts = {})
 // briefs) from the last twelve hours, newest first. Older stories never go on air.
 const FRESH_HOURS = 12;
 async function wireStories(env, limit = 20) {
-  const pick = hours => env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL
+  const pick = hours => env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL
     AND kind IN ('rewrite','brief') AND published_at>=? ORDER BY published_at DESC LIMIT ?`).bind(new Date(Date.now() - hours * 3600e3).toISOString(), limit).all().then(r => r.results).catch(() => []);
   // A quiet night: look back a day rather than show an empty screen, never further.
   const fresh = await pick(FRESH_HOURS);
@@ -273,7 +273,7 @@ async function wireStories(env, limit = 20) {
 // stories (src/engine.js bulletinPick).
 async function bulletinPool(env) {
   const since = new Date(Date.now() - 2 * 3600e3).toISOString();
-  const { results } = await env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL
+  const { results } = await env.DB.prepare(`SELECT id, title, category, kind, body, published_at, updated_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL
     AND kind IN ('rewrite','brief') AND (published_at>=? OR updated_at>=?) ORDER BY published_at DESC LIMIT 60`).bind(since, since).all().catch(() => ({ results: [] }));
   let rows = results;
   if (rows.length < 3) rows = rows.concat((await wireStories(env, 6)).filter(r => !rows.some(x => x.id === r.id))).slice(0, 3);

@@ -1,14 +1,15 @@
 // The Ad library desk: every ad and brand film the channels play, uploaded or added as a YouTube
 // link, with when each plays (so many times in every 30 minutes, at set times of day, between
 // dates, or forced at the next break). An ad never cuts what is on air: it plays in the next
-// break (src/engine.js adsDue). Ads the app made (the Rashtrix brand film) cannot be deleted, only
+// break (src/engine.js adsDue). Ads the app made (the the site brand film) cannot be deleted, only
 // rescheduled or switched off; the channel's own ads can be deleted (src/ads.js).
 import { groupsBar, grouped, groupHead, savedTab, saveTab, within } from "./deskgroups.js";
 import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { digits } from "./i18n.js";
+import { BRAND_EN, zoned, tzLabel } from "./site/runtime.js";
 
 const S = { list: [], tab: "all", form: null, edit: null };
-const CH = { h: "Rashtrix TV", v: "Rashtrix Shorts", hv: "TV + Shorts" };
+const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}`, hv: "TV + Shorts" };
 const CAT = { ad: "Ad", brand: "Brand film", promo: "Promo" };
 const blank = () => ({ title: "", category: "ad", link: "", secs: "", channels: "h", per30: 2, times: "", from: "", to: "", startDay: "", endDay: "", active: true });
 const when = t => { try { return istClock(Date.parse(t), false); } catch { return ""; } };
@@ -53,7 +54,7 @@ function fields(f, p) {
       <label class="stack" style="gap:4px"><small>Times in every 30 minutes</small><select id="${p}Per">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${+f.per30 === n ? "selected" : ""}>${n ? digits(n) : "None (no rotation)"}</option>`).join("")}</select></label>
       <label class="stack" style="gap:4px"><small>Rotation only from</small><input type="time" id="${p}From" value="${esc(f.from)}"></label>
       <label class="stack" style="gap:4px"><small>to</small><input type="time" id="${p}To" value="${esc(f.to)}"></label>
-      <label class="stack" style="gap:4px;flex:1;min-width:200px"><small>Also at these times every day (India time, e.g. 09:00, 21:30)</small><input id="${p}Times" value="${esc(Array.isArray(f.times) ? f.times.join(", ") : f.times)}" placeholder="09:00, 21:30"></label></div>
+      <label class="stack" style="gap:4px;flex:1;min-width:200px"><small>Also at these times every day (${tzLabel()}, e.g. 09:00, 21:30)</small><input id="${p}Times" value="${esc(Array.isArray(f.times) ? f.times.join(", ") : f.times)}" placeholder="09:00, 21:30"></label></div>
     <div class="row" style="flex-wrap:wrap;gap:10px">
       <label class="stack" style="gap:4px"><small>First day</small><input type="date" id="${p}Start" value="${esc(f.startDay)}"></label>
       <label class="stack" style="gap:4px"><small>Last day</small><input type="date" id="${p}End" value="${esc(f.endDay)}"></label>
@@ -65,7 +66,7 @@ const read = p => ({ title: $(`#${p}Title`).value.trim(), category: $(`#${p}Cat`
 // The ads in the desks' groups (src/deskgroups.js): in rotation (switched on, within their dates,
 // with plays planned), out of rotation (switched off, or their dates over), and coming up (switched
 // on, their first day still to come, or no length known yet).
-const IST_DAY = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const IST_DAY = () => zoned().toISOString().slice(0, 10);
 const comingUp = a => a.active && ((a.startDay && a.startDay > IST_DAY()) || !(a.secs > 0));
 const AGROUPS = [["air", "Made · in rotation", a => a.active && !comingUp(a) && !(a.endDay && a.endDay < IST_DAY())], ["out", "Made · out of rotation", a => !a.active || (a.endDay && a.endDay < IST_DAY())], ["new", "Coming up (starts later)", () => true]];
 const aRecent = a => within(a.createdAt);

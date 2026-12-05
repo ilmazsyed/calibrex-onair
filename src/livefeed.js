@@ -3,16 +3,18 @@
 //     audio), then add it to a channel.
 //   - Lives: each one previewed, cut on air, or taken off (back to the running order).
 //   - On air: what each channel has on air now (muted, with a button to listen).
-//   - The live split 60:40: the live at 60 (left on Rashtrix TV, top on Shorts) and the desk's
+//   - The live split 60:40: the live at 60 (left on the TV channel, top on Shorts) and the desk's
 //     pointers at 40, up to 24 in eight sets of three; the line under the live.
 // The page refreshes the lives and the monitors only: what is being typed is never redrawn.
 import "./tv.css";
 import { shell, api, toast, fail, esc, $, $$ } from "./crshell.js";
 import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
+import { BRAND_EN } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
 const S = { d: null, sets: [], dirty: false, mon: {}, listen: {}, pv: null, sound: false };
-const CH = { h: "Rashtrix TV", v: "Rashtrix Shorts" };
+const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
 const SETS = 8, PER = 3, MAX = 24;
 const blankSets = () => Array.from({ length: SETS }, (_, i) => ({ id: `s${i + 1}`, live: false, points: ["", "", ""] }));
 
@@ -40,7 +42,7 @@ function drawPreview() {
       <span class="tag ${p.kind === "fb" ? "" : "red"}">${p.kind === "fb" ? "FACEBOOK" : "YOUTUBE"}</span><b data-no-tr style="flex:1;min-width:160px">${esc(p.title || p.id || p.url)}</b>
       <button class="btn sm ${S.sound ? "green" : ""}" type="button" id="lfSound">${S.sound ? "🔊 Sound on: listening" : "🔇 Check the audio"}</button>
       ${saved ? (saved.on_air ? `<button class="btn sm" type="button" data-air="${esc(saved.id)}" data-v="0">Back to the running order</button>` : `<button class="btn sm red" type="button" data-air="${esc(saved.id)}" data-v="1">Cut to this live</button>`)
-        : `<select id="lfPvCh"><option value="h">Rashtrix TV</option><option value="v">Rashtrix Shorts</option></select><button class="btn sm" type="button" id="lfPvAdd">Add</button><button class="btn sm red" type="button" id="lfPvCut">Add and cut live</button>`}
+        : `<select id="lfPvCh"><option value="h">${BRAND_EN.tv}</option><option value="v">${BRAND_EN.shorts}</option></select><button class="btn sm" type="button" id="lfPvAdd">Add</button><button class="btn sm red" type="button" id="lfPvCut">Add and cut live</button>`}
       <button class="btn sm" type="button" id="lfPvX">Close</button></div>
     <p class="muted" style="margin:0">${S.sound ? "Listen for a few seconds. If there is no sound, the live has none or has not started yet." : "The preview plays muted. Press Check the audio to hear it before you cut to it."}</p>`;
   $("#lfSound").onclick = () => { S.sound = !S.sound; drawPreview(); };
@@ -93,7 +95,7 @@ function drawSplit() {
       <label style="flex-direction:row;align-items:center;gap:6px">Each set on screen<select id="spEvery">${[6, 8, 10, 12, 15, 20, 30].map(s => `<option value="${s}"${d.every === s ? " selected" : ""}>${digits(s)} s</option>`).join("")}</select></label></div>
     <label>Line under the live (optional; the live's name if empty)<input id="spTitle" maxlength="80" value="${esc(d.title || "")}" data-no-tr></label>
     <div class="bd-sets">${S.sets.map((x, i) => `<div class="bd-set${x.live ? " live" : ""}" data-set="${i}"><div class="row" style="justify-content:space-between"><b>Set <span data-no-tr>${digits(i + 1)}</span></b>${x.live ? '<span class="tag red">ON AIR</span>' : '<span class="tag">OFF</span>'}</div>
-      ${x.points.map((p, j) => `<label class="bd-pt"><span data-no-tr>${digits(i * PER + j + 1)}</span><textarea rows="2" maxlength="160" data-pt="${i}:${j}" data-no-tr placeholder="পয়েন্টার লিখুন">${esc(p)}</textarea></label>`).join("")}
+      ${x.points.map((p, j) => `<label class="bd-pt"><span data-no-tr>${digits(i * PER + j + 1)}</span><textarea rows="2" maxlength="160" data-pt="${i}:${j}" data-no-tr placeholder="${oa3("পয়েন্টার লিখুন", "Write a pointer", "पॉइंटर लिखिए")}">${esc(p)}</textarea></label>`).join("")}
       <div class="row"><button class="btn sm ${x.live ? "" : "red"}" type="button" data-live="${i}">${x.live ? "Take off air" : "Put live"}</button><button class="btn sm" type="button" data-clr="${i}">Clear</button></div></div>`).join("")}</div>
     <div class="row" style="flex-wrap:wrap"><button class="btn green" type="button" id="spSave">Save pointers</button><button class="btn" type="button" id="spAll">Put all filled sets live</button><button class="btn" type="button" id="spNone">Take all off air</button></div>
     <p class="muted" style="margin:0">Write the pointers, then put a set live: it is on screen within a second. The sets on air take turns, three pointers at a time. Turn the split on for the channel the live is on.</p>`;
@@ -138,7 +140,7 @@ async function refresh() {
   $("main").innerHTML = `<div class="bd-wrap lf-wrap"><div class="bd-col">
       <section class="panel"><h2>Add a live</h2>
         <form class="row" id="lfAdd" style="flex-wrap:wrap" autocomplete="off"><input id="lfLink" required placeholder="YouTube or Facebook live link" style="flex:3;min-width:220px" data-no-tr>
-          <select id="lfCh"><option value="h">Rashtrix TV</option><option value="v">Rashtrix Shorts</option></select>
+          <select id="lfCh"><option value="h">${BRAND_EN.tv}</option><option value="v">${BRAND_EN.shorts}</option></select>
           <input id="lfTitle" placeholder="Name on screen (optional)" style="flex:2;min-width:160px" data-no-tr>
           <button class="btn" type="button" id="lfPrev">Preview</button><button class="btn green" type="submit">Add live</button></form>
         <p class="muted" style="margin:0">Preview a link first to see the picture and check its sound. A YouTube live goes on screen only while it is broadcasting; a Facebook live goes on screen when you cut to it.</p></section>

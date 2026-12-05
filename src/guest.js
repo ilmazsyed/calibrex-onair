@@ -9,6 +9,7 @@ import { initUiLang, langSwitch } from "./uilang.js";
 import { lang } from "./i18n.js";
 import { publish, pull, netStats } from "./rtc.js";
 import { mountTV } from "./engine.js";
+import { BRAND_EN, LOGO_SRC } from "./site/runtime.js";
 
 const $ = s => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -46,10 +47,10 @@ function meter() {
 }
 
 function welcome() {
-  const g = G.info.guest, consent = lang === "bn" ? G.info.consent.bn : `${G.info.consent.en}\n\n${G.info.consent.bn}`;
+  const g = G.info.guest, C = G.info.consent, own = C[lang] || C.en, consent = !C.main || C.main === lang || !C[C.main] ? own : `${own}\n\n${C[C.main]}`;
   main.innerHTML = `<div style="max-width:720px;margin:0 auto;padding:14px" class="stack">
-    <div class="row" style="justify-content:space-between;align-items:center"><img src="/brand/logo-sm.webp" alt="Rashtrix 24×7 News" style="height:64px;width:auto"><span id="ls"></span></div>
-    <h2 style="margin:0">Welcome to the Rashtrix studio</h2><p class="muted" style="margin:0" data-no-tr>${esc(G.info.room.title)}</p>
+    <div class="row" style="justify-content:space-between;align-items:center"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}" style="height:64px;width:auto"><span id="ls"></span></div>
+    <h2 style="margin:0">Welcome to the ${BRAND_EN.short} studio</h2><p class="muted" style="margin:0" data-no-tr>${esc(G.info.room.title)}</p>
     <video id="me" autoplay playsinline muted style="width:100%;background:#000;border-radius:10px;transform:scaleX(-1);aspect-ratio:16/9;object-fit:cover"></video>
     <div class="bar" id="lvl" title="Microphone level"><i></i></div><small class="muted">Say something: the bar should move.</small>
     <div class="grid2"><label>Camera<select id="camSel" data-no-tr></select></label><label>Microphone<select id="micSel" data-no-tr></select></label></div>
@@ -57,7 +58,7 @@ function welcome() {
     <form id="join" class="stack"><div class="grid2"><label>Your name (as it should appear on screen)<input name="name" required value="${esc(g.name)}" data-no-tr></label><label>Your title (e.g. Professor, Jadavpur University)<input name="title" value="${esc(g.title)}" data-no-tr></label></div>
       <div class="panel"><b>Broadcast consent</b><p style="white-space:pre-line;margin:6px 0" data-no-tr>${esc(consent)}</p><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" name="consent" required> I agree</label></div>
       <button class="btn green" style="font-size:18px;padding:12px">Join the studio</button></form>
-    <p class="muted" style="font-size:12px">Your camera and microphone are used only for this programme. Rashtrix keeps your name, title and consent (with its time) as the record of your appearance. Privacy policy: <a href="/privacy" target="_blank">rashtrix</a>.</p></div>`;
+    <p class="muted" style="font-size:12px">Your camera and microphone are used only for this programme. ${BRAND_EN.short} keeps your name, title and consent (with its time) as the record of your appearance. Privacy policy: <a href="/privacy" target="_blank">${BRAND_EN.short}</a>.</p></div>`;
   $("#ls").append(langSwitch(false));
   $("#camSel").onchange = () => camera({ video: $("#camSel").value, audio: $("#micSel").value }).catch(e => say(e.message));
   $("#micSel").onchange = () => camera({ video: $("#camSel").value, audio: $("#micSel").value }).catch(e => say(e.message));
@@ -77,7 +78,7 @@ function welcome() {
 
 async function studio() {
   main.innerHTML = `<div style="max-width:1100px;margin:0 auto;padding:10px" class="stack">
-    <div class="row" style="justify-content:space-between;align-items:center"><img src="/brand/logo-xs.webp" alt="Rashtrix 24×7 News" style="height:44px;width:auto"><span id="state" class="tag">${STATE.green}</span><span id="ls"></span></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}" style="height:44px;width:auto"><span id="state" class="tag">${STATE.green}</span><span id="ls"></span></div>
     <div id="cd" class="countdown" hidden></div>
     <div class="grid2" style="align-items:start"><div class="stack"><h3 style="margin:0">You</h3>${G.mode === "vdo" ? `<iframe id="vdo" src="${esc(G.vdo)}" allow="camera; microphone; autoplay; fullscreen; display-capture" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000"></iframe>` : `<video id="me" autoplay playsinline muted style="width:100%;background:#000;border-radius:10px;transform:scaleX(-1);aspect-ratio:16/9;object-fit:cover"></video><div class="bar" id="lvl"><i></i></div>`}
         <div class="row"><button class="btn" id="mic">🎤 Microphone on</button><button class="btn" id="leave">Leave</button></div><div id="checks" class="muted" style="font-size:13px"></div></div>
@@ -175,7 +176,7 @@ async function checks() {
   await initUiLang({ account: false });
   const r = await fetch(`/api/studio/guest?t=${encodeURIComponent(t)}`, { cache: "no-store" });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { main.innerHTML = `<div class="cr-denied"><img src="/brand/logo-sm.webp" alt="Rashtrix 24×7 News" style="height:64px"><h2>This link is not active</h2><p>${esc(d.error || "Ask the producer for a new link.")}</p></div>`; return; }
+  if (!r.ok) { main.innerHTML = `<div class="cr-denied"><img src="${LOGO_SRC}" alt="${BRAND_EN.name}" style="height:64px"><h2>This link is not active</h2><p>${esc(d.error || "Ask the producer for a new link.")}</p></div>`; return; }
   G.info = d;
   welcome();
 })();

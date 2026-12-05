@@ -1,13 +1,14 @@
 // The TV audience in the control room (admin.js): the full section on the Audience tab and the
 // live strip on Overview. Data from /api/admin/audience-tv (src/tvaudience.js).
+import { BRAND_EN, localeOf } from "./site/runtime.js";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const n = x => Number(x || 0).toLocaleString("en-IN");
+const n = x => Number(x || 0).toLocaleString(localeOf("en"));
 const empty = m => `<div class="empty">${esc(m)}</div>`;
 const SEG = { video: "Videos", avo: "AVO stories", xpl: "Explainers", bulletin: "Bulletins", heads: "HEADLINES", seg: "Segments", ad: "Ads", flash: "Flash cards", card: "Headline cards", upnext: "Up next", weather: "Weather", market: "Markets", poll: "Polls", promo: "Promos", ident: "Idents", other: "Other" };
 const DEV = { mobile: "Phone", tablet: "Tablet", desktop: "Computer" };
 const PAGE = { home: "Home page", watch: "Watch page" };
 const KIND = { video: "Video", xpl: "Explainer", ad: "Ad" };
-const CH = { h: "Rashtrix TV", v: "Rashtrix Shorts" };
+const CH = { h: `${BRAND_EN.tv}`, v: `${BRAND_EN.shorts}` };
 const COL = { h: "#e1121a", v: "#2a78d6" };
 
 function hbars(obj, labels = {}, unit = "") {
@@ -56,7 +57,7 @@ export function tvSection(t, days) {
   const liveSeg = fold(Object.fromEntries(["h", "v"].flatMap(ch => Object.entries(t.live[ch].seg || {}).map(([k, v]) => [`${ch}:${k}`, v]))));
   const dayRows = t.series.slice().reverse();
   return `<section class="tva">
-    <div class="list-head"><h2 style="margin:0">${liveDot(t.live.total)} TV audience <small class="muted">· Rashtrix TV and Rashtrix Shorts, in the app and on the site</small></h2><span class="muted" style="font-size:12px">Updated <span id="tvaAt">${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span> · every 30 s</span></div>
+    <div class="list-head"><h2 style="margin:0">${liveDot(t.live.total)} TV audience <small class="muted">· ${BRAND_EN.tv} and ${BRAND_EN.shorts}, in the app and on the site</small></h2><span class="muted" style="font-size:12px">Updated <span id="tvaAt">${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span> · every 30 s</span></div>
     <div class="cards">
       ${card("Watching now", `<span id="tvaNow">${n(t.live.total)}</span>`, `<span class="delta">TV ${n(t.live.h.now)} · Shorts ${n(t.live.v.now)}</span>`)}
       ${card("Viewers today", n(T.viewers.h + T.viewers.v), `<span class="delta">TV ${n(T.viewers.h)} · Shorts ${n(T.viewers.v)}</span>`)}
@@ -67,7 +68,7 @@ export function tvSection(t, days) {
       ${card(`Minutes watched, ${days} days`, n(P.minutes), delta(P.minutes, P.before.minutes, days))}
       ${card("Watched with the sound on", `${P.soundPct}%`, `<span class="delta">of the minutes watched, ${days} days</span>`)}
     </div>
-    <div class="split"><div class="panel"><div class="list-head"><h2>Watching at once, today</h2><div class="legend"><span><i style="background:${COL.h}"></i>Rashtrix TV</span><span><i style="background:${COL.v}"></i>Rashtrix Shorts</span></div></div>${concChart(t.conc)}</div>
+    <div class="split"><div class="panel"><div class="list-head"><h2>Watching at once, today</h2><div class="legend"><span><i style="background:${COL.h}"></i>${BRAND_EN.tv}</span><span><i style="background:${COL.v}"></i>${BRAND_EN.shorts}</span></div></div>${concChart(t.conc)}</div>
       <div class="panel"><h2>Watching now, on</h2>${t.live.total ? hbars(liveSeg, SEG) : empty("No one is watching right now.")}<p class="muted" style="font-size:12px">What the screens of the people watching now are showing.</p></div></div>
     <div class="panel"><div class="list-head"><h2>Minutes watched by hour, ${days} days</h2><div class="legend"><span><i style="background:${COL.h}"></i>TV</span><span><i style="background:${COL.v}"></i>Shorts</span></div></div>${hourChart(t.hours)}<p class="muted" style="font-size:12px">India time. The busiest hours are when the newsroom's best work should be on air.</p></div>
     <div class="split"><div class="panel"><h2>What they watched</h2>${hbars(fold(t.segs), SEG, " min")}</div>

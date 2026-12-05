@@ -3,9 +3,9 @@
 // bulletin); a major one also becomes an AVO story here, and the screens play them in blocks of
 // four to six, newest first, between every three videos (src/engine.js).
 //
-// - Major only, with a Bengal focus: up to 45 a day (India time), shared 60% Bengal and Kolkata,
-//   20% India, 15% Bangladesh, the USA, China, Russia and South Asia (seen from India), 5% the
-//   rest of the world, paced across the day. "Major" is scored from how many outlets carried the
+// - Major only, with a home focus: up to 45 a day (the site's day), shared 60% home (the city
+//   and region desks), 20% the country, 15% the neighbours the site follows (site.region.near),
+//   5% the rest of the world, paced across the day (src/site/region.js). "Major" is scored from how many outlets carried the
 //   story and whether it went out as a breaking alert; entertainment and lifestyle are left out.
 // - The script: the story's own Bengali text (the wire desk's, in the house style), five or six
 //   sentences, about 30 seconds read at the bulletin's pace. Its first part is the bulletin's own
@@ -23,14 +23,18 @@ import { readLine, voiceKey, tvVoice, voiceRate, voiceBudget, chargeVoice } from
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { checkedPhotos } from "./bulletinimg.js";
 import { placesIn, topicOf } from "./segments.js";
-import { labelsOf, bulletinRank } from "./labels.js";
+import { labelsOf, bulletinRank, deskKey } from "./labels.js";
+import { zoned, REGION, DESK_CATEGORIES, DESK_LIST, FIRST_DESK, DEFAULT_LANG } from "./site/runtime.js";
+import { normRegion, normDk, DK_KEYS } from "./site/region.js";
+import { OA_TTS, OA_PHOTO, CREDIT_RE } from "./site/onair.js";
 
+// Entertainment and lifestyle desks (by their beat) do not become AVO stories.
+const SOFT_DESKS = DESK_LIST.filter(d => ["entertainment", "lifestyle"].includes(d.beat)).map(d => `'${d.category.replace(/'/g, "''")}'`).join(",") || "''";
 export const AVO_DAILY = 45, AVO_HOURS = 6, AVO_MAX_AIRED = 4, AVO_SECONDS = 30;
-const QUOTA = { bengal: 27, india: 9, neighbours: 7, world: 2 };
-const IST = 5.5 * 3600e3;
-const istDay = (t = Date.now()) => new Date(t + IST).toISOString().slice(0, 10);
-const NEIGH = /বাংলাদেশ|ঢাকা|ইউনূস|হাসিনা|আমেরিকা|মার্কিন|যুক্তরাষ্ট্র|ওয়াশিংটন|ট্রাম্প|হোয়াইট হাউস|চিন|চীন|বেজিং|জিনপিং|রাশিয়া|মস্কো|পুতিন|পাকিস্তান|ইসলামাবাদ|নেপাল|কাঠমান্ডু|ভুটান|শ্রীলঙ্কা|মায়ানমার|মায়ানমার|আফগানিস্তান|কাবুল|মালদ্বীপ|bangladesh|dhaka|america|united states|washington|trump|china|beijing|russia|moscow|putin|pakistan|nepal|bhutan|sri lanka|myanmar|afghanistan|maldives/i;
-const BENGAL_SPORT = /কলকাতা|মোহনবাগান|ইস্টবেঙ্গল|মহমেডান|ইডেন|সৌরভ|বাংলা দল/;
+// Each region's share of the day: home (the city and region desks) 60%, the country 20%, the
+// neighbours the site follows 15% (the world takes it when the site follows none), the world 5%.
+const QUOTA = REGION.near ? { home: 27, country: 9, near: 7, world: 2 } : { home: 27, country: 9, near: 0, world: 9 };
+const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 // The same opening the bulletin reads (src/tvchannel.js firstWords), so the line is shared: whole
 // sentences only, never cut mid-sentence with a "…" (src/sentences.js).
 const firstWords = body => wholeSentences(body, 650);
@@ -39,10 +43,12 @@ const sentencesOf = text => sentencesIn(text);
 
 export function regionOf(a) {
   const text = `${a.title || ""} ${a.dek || ""} ${a.tags || ""}`;
-  if (["Kolkata", "West Bengal"].includes(a.category)) return "bengal";
-  if (["India", "Probashi Bangali"].includes(a.category)) return "india";
-  if (a.category === "Sports") return BENGAL_SPORT.test(text) ? "bengal" : "india";
-  return NEIGH.test(text) ? "neighbours" : "world";
+  if (REGION.homeDesks.includes(a.category)) return "home";
+  if (REGION.countryDesks.includes(a.category)) return "country";
+  const dk = REGION.deskKey(a.category, text);
+  if (dk === "sports") return REGION.inCity(text) ? "home" : "country";
+  if (dk === "near") return "near";
+  return dk === "world" ? "world" : (REGION.country || REGION.home || REGION.city) ? "country" : "world";
 }
 // The script: the bulletin's line first, then the next sentences up to about 30 seconds.
 export function avoScript(a) {
@@ -56,15 +62,15 @@ export function avoScript(a) {
 
 // Which new stories become AVO stories: the major ones, within each region's share of the day.
 async function choose(env) {
-  const day = istDay(), hour = new Date(Date.now() + IST).getUTCHours() + new Date(Date.now() + IST).getUTCMinutes() / 60;
-  const used = Object.fromEntries((await env.DB.prepare("SELECT region, COUNT(*) AS n FROM avo_stories WHERE day=? AND origin='auto' GROUP BY region").bind(day).all()).results.map(r => [r.region, r.n]));
+  const day = istDay(), hour = zoned().getUTCHours() + zoned().getUTCMinutes() / 60;
+  const used = Object.fromEntries((await env.DB.prepare("SELECT region, COUNT(*) AS n FROM avo_stories WHERE day=? AND origin='auto' GROUP BY region").bind(day).all()).results.map(r => [normRegion(r.region), r.n]));
   const total = Object.values(used).reduce((n, x) => n + x, 0);
   if (total >= AVO_DAILY) return 0;
   const { results } = await env.DB.prepare(`SELECT a.id, a.title, a.dek, a.tags, a.category, a.kind, a.body, a.published_at, a.alert_state,
       (SELECT COUNT(*) FROM wire_jobs j JOIN wire_items i ON i.job_id=j.id WHERE j.article_id=a.id) AS outlets
     FROM articles a LEFT JOIN avo_stories v ON v.article_id=a.id
-    WHERE v.article_id IS NULL AND a.status='published' AND a.lang='bn' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief')
-      AND a.category NOT IN ('Entertainment','Lifestyle') AND a.published_at>=? ORDER BY a.published_at DESC LIMIT 40`)
+    WHERE v.article_id IS NULL AND a.status='published' AND a.lang='${DEFAULT_LANG}' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief')
+      AND a.category NOT IN (${SOFT_DESKS}) AND a.published_at>=? ORDER BY a.published_at DESC LIMIT 40`)
     .bind(new Date(Date.now() - 3 * 3600e3).toISOString()).all();
   const scored = results.map(a => ({ a, region: regionOf(a), score: 2 * Math.min(5, a.outlets || 0) + (a.alert_state === "sent" ? 6 : 0) + (a.kind === "rewrite" ? 1 : 0) }))
     .filter(x => x.a.category !== "Sports" || x.a.alert_state === "sent").sort((x, y) => y.score - x.score);
@@ -90,7 +96,7 @@ export async function avoFromBreaking(env, br) {
   if (!br?.text) return;
   const id = `brk:${Date.parse(br.at) || Date.now()}`;
   await env.DB.prepare("INSERT OR IGNORE INTO avo_stories (article_id,title,desk,region,score,script,status,day,published_at,origin) VALUES (?,?,?,?,?,?,?,?,?,'breaking')")
-    .bind(id, String(br.text).slice(0, 300), "Breaking", "bengal", 99, JSON.stringify((br.lines || [br.text]).flatMap(l => sentencesOf(l).length ? sentencesOf(l) : [String(l)])), "new", istDay(), new Date().toISOString()).run().catch(() => {});
+    .bind(id, String(br.text).slice(0, 300), "Breaking", "home", 99, JSON.stringify((br.lines || [br.text]).flatMap(l => sentencesOf(l).length ? sentencesOf(l) : [String(l)])), "new", istDay(), new Date().toISOString()).run().catch(() => {});
   return id;
 }
 
@@ -115,7 +121,7 @@ async function prepare(env, row, sex) {
       if (!k || !text) continue;
       const have = await env.DB.prepare("SELECT length(data) AS n FROM tts_audio WHERE key=?").bind(k).first();
       if (have) { keys.push(k); bytes += have.n; continue; }
-      const audio = await synthesize(env, text, voice, "bn-IN", rate);
+      const audio = await synthesize(env, text, voice, OA_TTS, rate);
       await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(k, voice, text.length, audio.buffer).run();
       keys.push(k); bytes += audio.byteLength; chars += text.length;
     }
@@ -206,7 +212,7 @@ export async function avoForScreens(env) {
 }
 export function screenStory(r) {
   const j = (v, d) => { try { return JSON.parse(v || d); } catch { return JSON.parse(d); } };
-  return { id: r.article_id, title: noDots(r.title), desk: r.desk, region: r.region, sex: r.sex, lines: j(r.script, "[]"),
+  return { id: r.article_id, title: noDots(r.title), desk: r.desk, region: normRegion(r.region), sex: r.sex, lines: j(r.script, "[]"),
     voice: j(r.voice, "[]").map(k => `/api/tv/voice/${k}.mp3`), secs: r.secs,
     // (a story never yet judged under the picture rules shows none; one waiting to be judged again
     // keeps the photos it was given)
@@ -219,9 +225,9 @@ export function screenStory(r) {
     // The phone-in and the order of the parts (cleanExtra).
     ...(() => { const e = j(r.extra, "{}"); return { phone: e.phone || null, order: e.order || null, full: e.full || null, scene: e.scene || "", bg: e.bg || "", len: e.len || 0 }; })(),
     upd: (r.origin || "auto") === "auto" && !!(r.prepared_at && r.created_at && Date.parse(r.prepared_at) - Date.parse(String(r.created_at).replace(" ", "T") + "Z") > 15 * 60e3),
-    // The explainer look (src/engine.js exSlides): West Bengal, Kolkata and India politics, the world
-    // and Bangladesh. Other stories keep the AVO's own look.
-    ex: (() => { const sc = j(r.extra, "{}").scene; return sc ? sc === "explainer" : null; })() ?? (bulletinRank(r.desk, `${r.title} ${j(r.script, "[]").slice(0, 2).join(" ")}`) <= 2 || ["World"].includes(r.desk) || /বাংলাদেশ|ঢাকা/.test(r.title || "")),
+    // The explainer look (src/engine.js exSlides): the region's, the city's and the country's politics, the world
+    // and the neighbours the site follows. Other stories keep the AVO's own look.
+    ex: (() => { const sc = j(r.extra, "{}").scene; return sc ? sc === "explainer" : null; })() ?? (bulletinRank(r.desk, `${r.title} ${j(r.script, "[]").slice(0, 2).join(" ")}`) <= 2 || ["World"].includes(r.desk) || deskKey(r.desk, r.title || "") === "near"),
     ...labelsOf(r.desk, `${r.title} ${j(r.script, "[]").join(" ")}`, (() => { try { return JSON.parse(r.labels || "null"); } catch { return null; } })()) };
 }
 
@@ -257,7 +263,7 @@ export async function avoLog(env) {
   // What the screens really get now (the fresh stories, and the top-up when there are too few).
   const onAir = new Set((await avoForScreens(env)).map(x => x.id));
   const day = istDay(), today = results.filter(r => r.day === day && (r.origin || "auto") === "auto");
-  const count = Object.fromEntries(Object.keys(QUOTA).map(k => [k, today.filter(r => r.region === k).length]));
+  const count = Object.fromEntries(Object.keys(QUOTA).map(k => [k, today.filter(r => normRegion(r.region) === k).length]));
   return { quota: QUOTA, today: count, daily: AVO_DAILY, stories: results.map(r => ({ ...screenStory(r), labelsSet: (() => { try { return JSON.parse(r.labels || "null"); } catch { return null; } })(), videosSet: (() => { try { return JSON.parse(r.videos || "[]"); } catch { return []; } })(), bytesSet: (() => { try { return JSON.parse(r.bytes || "[]"); } catch { return []; } })(), extraSet: (() => { try { return JSON.parse(r.extra || "{}"); } catch { return {}; } })(), byteMode: r.byte_mode ? "byte" : "avo", byteCount: r.byte_count || 1, status: r.status, origin: r.origin || "auto", createdBy: r.created_by || "", findMore: !!r.find_more, given: (() => { try { return JSON.parse(r.images || "[]"); } catch { return []; } })(), score: r.score, aired: r.aired, views: r.views, lastAired: r.last_aired, createdAt: r.created_at, preparedAt: r.prepared_at || "", nImages: (() => { try { return JSON.parse(r.images || "[]").length; } catch { return 0; } })(), plays: by.get(r.article_id) || [], inRotation: onAir.has(r.article_id), topUp: onAir.has(r.article_id) && !(Date.parse(r.published_at) >= Date.now() - AVO_HOURS * 3600e3 && r.aired < AVO_MAX_AIRED) })) };
 }
 
@@ -265,7 +271,7 @@ export async function avoLog(env) {
 // 450 characters), pictures (uploaded or linked, each with an optional credit), its region and
 // desk. It is voiced and given its pictures like any other (within the minute), skips the daily
 // quota, and stays in rotation for six hours or four airings.
-const DESK_OK = ["Kolkata", "West Bengal", "India", "Probashi Bangali", "World", "Sports", "Entertainment", "Lifestyle", "Breaking"];
+const DESK_OK = [...DESK_CATEGORIES, "Breaking"];
 function cleanManual(b, max = 450) {
   const title = String(b.title || "").replace(/\s+/g, " ").trim().slice(0, 200);
   const brief = String(b.brief || "").replace(/\s+/g, " ").trim();
@@ -274,9 +280,9 @@ function cleanManual(b, max = 450) {
   if (brief.length > max) throw new Error(`The brief is longer than ${max} characters.`);
   const images = (Array.isArray(b.images) ? b.images : []).map(x => ({ url: String(x?.url || "").trim(), credit: String(x?.credit || "").replace(/\s+/g, " ").trim().slice(0, 120) }))
     .filter(x => /^(https:\/\/|\/media\/)/.test(x.url)).slice(0, 8)
-    .map(x => ({ url: x.url, credit: x.credit ? (x.credit.startsWith("ছবি") ? x.credit : `ছবি: ${x.credit}`) : "" }));
-  const region = ["bengal", "india", "neighbours", "world"].includes(b.region) ? b.region : "bengal";
-  const desk = DESK_OK.includes(b.desk) ? b.desk : "Kolkata";
+    .map(x => ({ url: x.url, credit: x.credit ? (CREDIT_RE.test(x.credit) ? x.credit : `${OA_PHOTO}: ${x.credit}`) : "" }));
+  const region = normRegion(b.region);
+  const desk = DESK_OK.includes(b.desk) ? b.desk : FIRST_DESK;
   // Videos (links, added by hand): shown like the pictures, muted.
   const videos = (Array.isArray(b.videos) ? b.videos : []).map(v => vidOf(typeof v === "string" ? v : v?.url)).filter(Boolean).slice(0, 6);
   // Bytes: a person's video played in full after the reading, with their name on screen.
@@ -342,8 +348,8 @@ export async function avoManualEdit(env, id, b) {
   if (!row) throw new Error("No such story.");
   // Any story can be relabelled (desk and weight for the running order's variety rules).
   if (b.labels !== undefined && Object.keys(b).length === 1) {
-    const DK = ["kolkata", "bengal", "india", "bangladesh", "world", "sports", "business", "other"], W = ["heavy", "mid", "light"];
-    const l = b.labels && typeof b.labels === "object" ? { ...(DK.includes(b.labels.dk) ? { dk: b.labels.dk } : {}), ...(W.includes(b.labels.weight) ? { weight: b.labels.weight } : {}) } : {};
+    const W = ["heavy", "mid", "light"], dk = b.labels?.dk ? normDk(b.labels.dk) : "";
+    const l = b.labels && typeof b.labels === "object" ? { ...(DK_KEYS.includes(dk) ? { dk } : {}), ...(W.includes(b.labels.weight) ? { weight: b.labels.weight } : {}) } : {};
     await env.DB.prepare("UPDATE avo_stories SET labels=? WHERE article_id=?").bind(Object.keys(l).length ? JSON.stringify(l) : null, id).run();
     return { ok: true };
   }

@@ -5,3 +5,6 @@ dist/
 video/out/
 __pycache__/
 streamer/.env
+wrangler.localtest.toml
+dist-console/
+release/

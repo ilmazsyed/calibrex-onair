@@ -1,6 +1,6 @@
 // The share card: the picture a story shows when it is shared on WhatsApp, Facebook or X. A
 // 1200×630 card with the story's photo (or, for wire copy and stories without one, its desk's
-// colours), the headline in its own script, the desk and the full Rashtrix logo.
+// colours), the headline in its own script, the desk and the full the site logo.
 //
 // Social apps need a real picture (not HTML or SVG), and Bengali needs proper shaping, so the
 // card is drawn as a web page (/og/card/<slug>) and photographed once by Cloudflare's headless
@@ -9,18 +9,19 @@
 import puppeteer from "@cloudflare/puppeteer";
 import { getBySlug, isPublic } from "./store.js";
 
-import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML } from "./ogcard-html.js";
+import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML, brandCardHTML } from "./ogcard-html.js";
 import { tvSettings } from "./tvchannel.js";
 import { bulletinRank } from "./labels.js";
+import { PROMO_SRC, BRAND_BN, BRAND_HI, DEFAULT_LANG, SITE, SITE_LANGS, LOGO_SRC, siteName, siteTagline } from "./site/runtime.js";
 
-// ---- The site's own card (/og/site.jpg): Rashtrix TV live as the hero, with what is on now. It
+// ---- The site's own card (/og/site.jpg): the TV channel live as the hero, with what is on now. It
 // is the picture for the home page, the desks, Watch and every page without its own card.
 const SITE_SLUG = "__site";
 async function siteData(env) {
   const since = new Date(Date.now() - 6 * 3600e3).toISOString();
-  const { results } = await env.DB.prepare("SELECT id, title, dek, category, published_at FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL AND published_at>=? AND published_at<=? ORDER BY published_at DESC LIMIT 40")
+  const { results } = await env.DB.prepare(`SELECT id, title, dek, category, published_at FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL AND published_at>=? AND published_at<=? ORDER BY published_at DESC LIMIT 40`)
     .bind(since, new Date().toISOString()).all().catch(() => ({ results: [] }));
-  // The top headlines in the channel's order (West Bengal politics first), newest first within it.
+  // The top headlines in the channel's order (the region's politics first), newest first within it.
   const top = results.map(r => ({ id: r.id, t: r.title, p: bulletinRank(r.category, `${r.title} ${r.dek || ""}`), at: r.published_at }))
     .sort((a, b) => a.p - b.p || String(b.at).localeCompare(String(a.at))).slice(0, 3);
   // On the screen: the top headline's OWN checked photo (its AVO story's, else its bulletin
@@ -28,7 +29,7 @@ async function siteData(env) {
   const id = top[0]?.id;
   const avo = id ? await env.DB.prepare("SELECT article_id FROM avo_stories WHERE article_id=? AND json_array_length(images)>0").bind(id).first().catch(() => null) : null;
   const bimg = id && !avo ? await env.DB.prepare("SELECT article_id FROM bulletin_images WHERE article_id=? AND url<>''").bind(id).first().catch(() => null) : null;
-  const photo = avo ? `/api/tv/aimg/${encodeURIComponent(id)}/0` : bimg ? `/api/tv/bimg/${encodeURIComponent(id)}` : "/brand/studio-wide.webp";
+  const photo = avo ? `/api/tv/aimg/${encodeURIComponent(id)}/0` : bimg ? `/api/tv/bimg/${encodeURIComponent(id)}` : PROMO_SRC;
   return { headlines: top.map(x => x.t), photo };
 }
 // The card's version (its time), for the address pages give it: share previews are cached by
@@ -47,6 +48,31 @@ export async function renderSiteCard(env, origin) {
   if (row && (row.title === key || Date.now() - Date.parse(row.created_at) < 20 * 60e3)) return { kept: true };
   const made = await renderSlugs(env, origin, [{ slug: SITE_SLUG, title: key }]);
   return { done: !!made[0] };
+}
+
+// ---- The site's own picture (/og-image.jpg): the fallback for a share with no card of its own.
+// Drawn from the site's logo, name, tagline and colours by the headless browser, kept in D1, and
+// drawn again when any of those change (its mark). Until it exists, the drawn promo picture is
+// sent (an SVG: most apps want a JPEG, so the cron makes it as soon as it can).
+const BRAND_SLUG = "__brand";
+const BRAND_MARK = JSON.stringify([siteName(DEFAULT_LANG), siteTagline(DEFAULT_LANG), LOGO_SRC, SITE.palette]).slice(0, 900);
+export async function renderBrandCard(env, origin) {
+  if (!env.BROWSER || !origin) return { skipped: true };
+  const row = await env.DB.prepare("SELECT title FROM og_cards WHERE slug=?").bind(BRAND_SLUG).first().catch(() => null);
+  if (row?.title === BRAND_MARK) return { kept: true };
+  return { done: !!(await renderSlugs(env, origin, [{ slug: BRAND_SLUG, title: BRAND_MARK }]))[0] };
+}
+// The site's picture as a response: the JPEG when made, else made now, else the promo drawing.
+async function brandPicture(env, url) {
+  const row = await env.DB.prepare("SELECT title, img FROM og_cards WHERE slug=?").bind(BRAND_SLUG).first().catch(() => null);
+  if (row?.img && row.title === BRAND_MARK) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=3600" } });
+  if (env.BROWSER) {
+    const made = await renderSlugs(env, url.origin, [{ slug: BRAND_SLUG, title: BRAND_MARK }]).catch(() => null);
+    if (made?.[0]) return new Response(made[0], { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=3600" } });
+  }
+  if (row?.img) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+  const promo = await env.ASSETS.fetch(new Request(new URL(PROMO_SRC, url.origin)));
+  return new Response(promo.body, { headers: { "content-type": promo.headers.get("content-type") || "image/svg+xml", "cache-control": "public, max-age=300" } });
 }
 
 // /og/card/<slug> (the page to photograph) and /og/<slug>.jpg (the picture). A card that has
@@ -75,8 +101,10 @@ export async function renderEpaperCard(env, origin) {
   if (fronts.length) await renderSlugs(env, origin, fronts, { headers: { "x-rw-card": key }, wait: 7000, viewport: { width: 744, height: 603, deviceScaleFactor: 2 } });
   return { done, fronts: fronts.length };
 }
-const EP_LANGS = ["bn", "en", "hi"];
+const EP_LANGS = ["bn", "en", "hi"].filter(l => SITE_LANGS.includes(l));
 export async function ogRoute(url, env, ctx, request) {
+  if (url.pathname === "/og-image.jpg") return brandPicture(env, url);
+  if (url.pathname === `/og/card/${BRAND_SLUG}`) return new Response(brandCardHTML(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
   if (url.pathname === `/og/card/${EP_SLUG}`) {
     if (!request || request.headers.get("x-rw-card") !== await cardKey(env)) return new Response("Not found", { status: 404 });
     const ed = await env.DB.prepare("SELECT day, slot FROM epaper_editions WHERE status='published' ORDER BY published_at DESC LIMIT 1").first().catch(() => null);
@@ -97,8 +125,7 @@ export async function ogRoute(url, env, ctx, request) {
   if (url.pathname === "/og/epaper.jpg") {
     const row = await env.DB.prepare("SELECT img FROM og_cards WHERE slug=?").bind(EP_SLUG).first().catch(() => null);
     if (row?.img) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=900" } });
-    const site = await env.ASSETS.fetch(new Request(new URL("/og-image.jpg", url.origin)));
-    return new Response(site.body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+    return brandPicture(env, url);
   }
   if (url.pathname === `/og/card/${SITE_SLUG}`) {
     return new Response(siteCardHTML({ ...await siteData(env), at: Date.now() }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
@@ -106,8 +133,7 @@ export async function ogRoute(url, env, ctx, request) {
   if (url.pathname === "/og/site.jpg") {
     const row = await env.DB.prepare("SELECT img FROM og_cards WHERE slug=?").bind(SITE_SLUG).first().catch(() => null);
     if (row?.img) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=900" } });
-    const site = await env.ASSETS.fetch(new Request(new URL("/og-image.jpg", url.origin)));
-    return new Response(site.body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+    return brandPicture(env, url);
   }
   const m = url.pathname.match(/^\/og\/card\/([^/]+)$/);
   if (m) {
@@ -130,8 +156,7 @@ export async function ogRoute(url, env, ctx, request) {
   try {
     if (a?.image) { const r = await fetch(new URL(a.heroUrl || a.image, url.origin)); if (r.ok) return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=600" } }); }
   } catch { /* fall through */ }
-  const site = await env.ASSETS.fetch(new Request(new URL("/og-image.jpg", url.origin)));
-  return new Response(site.body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=600" } });
+  return brandPicture(env, url);
 }
 
 // Photographs the cards of the given stories in one browser session; returns their JPEGs.
@@ -150,7 +175,7 @@ async function renderSlugs(env, origin, rows, { headers, wait = 0, viewport = { 
         // stand-in font.
         for (const f of page.frames()) if (f !== page.mainFrame()) await Promise.race([f.evaluate(async () => {
           const want = ['900 116px "Noto Serif Bengali"', '700 40px "Noto Serif Bengali"', '400 118px "Tiro Devanagari Hindi"', '400 20px "Tiro Bangla"', '800 26px "Noto Sans Bengali"', '700 14px "Noto Sans Devanagari"'];
-          await Promise.all(want.map(s => document.fonts.load(s, "দৈনিক রাষ্ট্রিক্স दैनिक राष्ट्रिक्स").catch(() => null)));
+          await Promise.all(want.map(s => document.fonts.load(s, `${`দৈনিক ${BRAND_BN.short}`} ${`दैनिक ${BRAND_HI.short}`}`).catch(() => null)));
           await document.fonts.ready;
         }).catch(() => null), new Promise(r => setTimeout(r, 9000))]);
         // (and until every picture on the page has arrived: src/epaperview.js says so)

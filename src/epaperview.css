@@ -1,6 +1,6 @@
 /* The e-paper (epaper.html, src/epaperview.js): a broadsheet on white coated paper, 1240 × 2010,
-   in the reader's language: Daily Rashtrix, দৈনিক রাষ্ট্রিক্স, दैनिक राष्ट्रिक्स. */
-:root{--ink:#0b0b0c;--ink2:#2b2b2e;--grey:#6b6b70;--red:#c8101c;--gold:#b88a2a;--paper:#fdfdfb;--rule:#151517;--screen:#f1f1ee}
+   in the reader's language, with the paper's name from the site. The red and gold are the site's. */
+:root{--ink:#0b0b0c;--ink2:#2b2b2e;--grey:#6b6b70;--paper:#fdfdfb;--rule:#151517;--screen:#f1f1ee}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d5 100%);min-height:100vh;color:var(--ink);font-family:Inter,"Noto Sans Bengali","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:hidden}
@@ -79,14 +79,14 @@ body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d
 .story{display:flex;flex-direction:column;cursor:pointer}
 .story > *{flex-shrink:0}
 .story > .txt{flex:1 1 0;min-height:0}
-.story:hover{outline:2px solid rgba(200,16,28,.3);outline-offset:3px}
+.story:hover{outline:2px solid rgb(var(--red-d1-rgb) / .3);outline-offset:3px}
 .vr{border-left:1px solid #b9b9bd}
 .hr{border-top:1px solid var(--rule)}
 .hr2{border-top:3px solid var(--rule)}
 .redbox{background:var(--red);color:#fff;padding:12px 14px}
 .redbox .hl,.redbox .txt,.redbox .txt p b{color:#fff}
 .redbox .txt p.fill{border-top-color:rgba(255,255,255,.5)}
-.redbox .txt p.fill b{color:#ffe2a8}
+.redbox .txt p.fill b{color:var(--gold-l5)}
 .tint{background:var(--screen);padding:12px 14px;border-top:4px solid var(--red)}
 /* photos: crisp, saturated, slowly alive */
 .ph{position:relative;overflow:hidden;background:#1d1d1f}
@@ -97,7 +97,7 @@ body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d
 @keyframes kb2{from{transform:scale(1.09) translate(1.5%,0)}to{transform:scale(1)}}
 .ph .snd{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer;z-index:2}
 .ph .lv{position:absolute;left:10px;top:10px;z-index:2;background:var(--red);color:#fff;font:700 11px Inter,var(--lab),sans-serif;padding:3px 8px;letter-spacing:.06em}
-.ph .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:rgba(200,16,28,.9);color:#fff;display:grid;place-items:center;font-size:22px;z-index:2}
+.ph .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:rgb(var(--red-d1-rgb) / .9);color:#fff;display:grid;place-items:center;font-size:22px;z-index:2}
 /* the ink headline and the update stamp */
 .ink .w{display:inline-block;opacity:0;filter:blur(4px);animation:ink .8s forwards}
 @keyframes ink{60%{opacity:1;filter:blur(1px)}100%{opacity:1;filter:none}}
@@ -151,17 +151,17 @@ body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d
 .stars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .star{border:1.5px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:#fff}
 .star .s{display:flex;align-items:center;gap:10px}
-.star .s i{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-style:normal;font-size:24px;background:#fbf6ea}
+.star .s i{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-style:normal;font-size:24px;background:var(--gold-l9)}
 .star .s b{font-family:var(--hd),serif;font-size:26px}
 .ed-bn .star .s b{font-stretch:75%;font-weight:850}
 .star .txt{overflow:visible}
 /* the house ad */
-.ad{background:linear-gradient(120deg,#8e0911 0%,#d0101c 45%,#2a0306 100%);color:#fff;overflow:hidden}
-.ad .glow{position:absolute;inset:0;background:radial-gradient(circle at 78% 40%,rgba(255,210,120,.35),transparent 45%)}
+.ad{background:linear-gradient(120deg,var(--red-d4) 0%,var(--red) 45%,var(--red-d8) 100%);color:#fff;overflow:hidden}
+.ad .glow{position:absolute;inset:0;background:radial-gradient(circle at 78% 40%,rgb(var(--gold-l3-rgb) / .35),transparent 45%)}
 .ad .a0{position:absolute;background:#fff;padding:6px;border-radius:4px}
 .ad .a1{position:absolute;font-family:var(--hd),serif;font-weight:900;line-height:1.04}
 .ed-hi .ad .a1{font-weight:400;-webkit-text-stroke:.04em #fff}
-.ad .a2{position:absolute;font:600 19px/1.35 var(--lab),sans-serif;color:#ffe2a8}
+.ad .a2{position:absolute;font:600 19px/1.35 var(--lab),sans-serif;color:var(--gold-l5)}
 .ad .cta{position:absolute;background:#fff;color:var(--red);font:900 21px var(--lab),sans-serif;padding:11px 22px;border-radius:999px}
 .imprint{font:600 10.5px var(--lab),sans-serif;color:var(--grey);border-top:1px solid #bbb;padding-top:4px;display:flex;justify-content:space-between}
 /* ---------- messages ---------- */
@@ -206,13 +206,13 @@ body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d
 .zs.tz .hl{margin-bottom:3px}
 .zs.tz .txt{color:var(--ink2)}
 .zs.lead .deck{margin-top:0;font-size:calc(19px * var(--k))}
-.zs:hover .hl{color:#5c0d12}
+.zs:hover .hl{color:var(--red-d6)}
 .zs .stamp{right:0;top:-6px}
 .redbox .zone{column-rule-color:rgba(255,255,255,.35)}
 .briefs .brief{margin:0 0 7px;padding:0 0 7px;border-bottom:.6px dotted rgba(0,0,0,.25);font:600 calc(14px * var(--k))/1.38 var(--lab),sans-serif;color:var(--ink);break-inside:avoid;cursor:pointer}
 .briefs .brief b{display:block;font-size:.82em;color:var(--red);letter-spacing:.02em;margin-bottom:1px}
 .redbox .briefs .brief{color:#fff;border-bottom-color:rgba(255,255,255,.35)}
-.redbox .briefs .brief b{color:#ffe2a8}
+.redbox .briefs .brief b{color:var(--gold-l5)}
 .banner{line-height:1.06;text-align:center}
 .fitbox{display:flex;flex-direction:column;justify-content:center}
 /* The Telegraph's strip of teasers */
@@ -234,7 +234,7 @@ body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d
 @keyframes develop{0%{filter:sepia(1) contrast(.7) brightness(1.25) blur(3px);transform:scale(1.08);opacity:.2}55%{filter:sepia(.55) contrast(.9) brightness(1.1) blur(.6px);opacity:1}100%{filter:none;transform:scale(1)}}
 @keyframes drift{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.16) translate(-3%,-2%)}}
 @keyframes drift2{0%{transform:scale(1.14) translate(2.5%,1%)}100%{transform:scale(1) translate(0,0)}}
-.ph .gleam{position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(110deg,transparent 35%,rgba(255,244,214,.38) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0}
+.ph .gleam{position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(110deg,transparent 35%,rgb(var(--gold-l8-rgb) / .38) 50%,transparent 65%);background-size:260% 100%;background-position:130% 0}
 .alive .ph .gleam{animation:gleam 9s ease-in-out calc(var(--pd, .2s) + 3s) infinite}
 @keyframes gleam{0%,70%{background-position:130% 0}100%{background-position:-30% 0}}
 /* headlines written in ink, word by word, each time the page is shown */
@@ -244,7 +244,7 @@ body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d
 .redbox .hl .w,.hl[style*="--red"] .w{color:inherit}
 /* the crest: a slow gold gleam */
 .crestw{position:relative;display:inline-block;line-height:0;overflow:hidden}
-.crestw::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(232,196,106,.55) 50%,transparent 62%);background-size:280% 100%;background-position:140% 0;mix-blend-mode:screen;animation:gleam 7s ease-in-out 2s infinite}
+.crestw::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgb(var(--gold-rgb) / .55) 50%,transparent 62%);background-size:280% 100%;background-position:140% 0;mix-blend-mode:screen;animation:gleam 7s ease-in-out 2s infinite}
 /* the update stamp lands with a thump */
 .stamp{animation:none}
 .alive .stamp{animation:stamp .4s cubic-bezier(.3,1.6,.6,1) forwards 2.8s}
@@ -261,14 +261,14 @@ body{background:radial-gradient(ellipse at 50% 20%,#f3f4f6 0%,#dcdee2 70%,#cdd0d
 .ed-hi .zl{font-weight:400}
 .zl b{display:block;font:800 calc(11px * var(--k))/1.3 var(--lab),sans-serif;color:var(--red);letter-spacing:.02em;margin-bottom:1px}
 .redbox .zl{color:#fff;border-bottom-color:rgba(255,255,255,.35)}
-.redbox .zl b{color:#ffe2a8}
+.redbox .zl b{color:var(--gold-l5)}
 .hl{text-wrap:balance}
 .zend{display:block;height:0;width:100%;margin:0;padding:0;break-before:auto}
 .zs:has(+ .zend){border-bottom:0}
 
 /* ---------- the masthead in colour: the red band, the red first word, the crest centred ---------- */
 .mh .top{background:var(--red);color:#fff;border:0;padding:5px 12px;border-radius:2px}
-.mh .top .red{color:#ffe08a}
+.mh .top .red{color:var(--gold-l4)}
 .mh .row{position:relative}
 .mh .np{display:flex;align-items:center;justify-content:center;gap:24px;height:100%}
 .mh .crestw{display:flex;align-items:center;justify-content:center}
@@ -321,5 +321,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* a picture that could not be had: the paper's own plate (the crest, faint, on newsprint) */
 .ph.nopic,.mh .ear .eph.nopic{background:#ece6d8}
 .ph.nopic > i,.ph.nopic > video,.eph.nopic > i,.eph.nopic > video{display:none}
-.ph.nopic::after,.eph.nopic::after{content:"";position:absolute;inset:0;background:url(/brand/epaper-crest.webp) center/auto 58% no-repeat;opacity:.16;filter:grayscale(1)}
+.ph.nopic::after,.eph.nopic::after{content:"";position:absolute;inset:0;background:var(--badge-url) center/auto 58% no-repeat;opacity:.16;filter:grayscale(1)}
 .ph.nopic .lv,.ph.nopic .play,.ph.nopic .snd{display:none}
+
+/* The nameplate is type: the paper's name in the site's headline face (src/epaperview.js). */
+.mht{display:block;font:800 1.18em/1 var(--serif);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.np .w.d .mht{font-weight:600;font-size:.8em;color:var(--red)}

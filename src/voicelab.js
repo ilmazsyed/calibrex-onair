@@ -1,11 +1,13 @@
 // The newsreader's voice (AVO desk > Newsreader voice): the Bengali voices the channel reads its
 // bulletins, AVO stories and links in (Google Cloud Text-to-Speech, Chirp 3 HD, inside the free
 // million characters a month). The desk listens to any voice at any pace on a sample, then puts a
-// woman's and a man's voice on air at once or from midnight (India time). Kept in settings
+// woman's and a man's voice on air at once or from midnight (${tzLabel()}). Kept in settings
 // (tv:voice); every request and the cron read it (applyVoice), so new recordings use the chosen
 // voices; stories already recorded keep theirs.
 import { synthesize, sha256, ttsEnabled } from "./tts.js";
 import { voiceBudget, chargeVoice, DEFAULT_TV_VOICE, DEFAULT_TV_RATE } from "./bulletinvoice.js";
+import { zoned, fromZoned } from "./site/runtime.js";
+import { OA_TTS } from "./site/onair.js";
 
 // Chirp 3 HD voices (Bengali, India), by how they sound.
 export const VOICE_LIST = {
@@ -33,7 +35,7 @@ export async function applyVoice(env) {
 }
 
 // The next midnight in India.
-const nextMidnightIST = () => { const ist = new Date(Date.now() + 5.5 * 3600e3); return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + 1) - 5.5 * 3600e3).toISOString(); };
+const nextMidnightIST = () => { const ist = zoned(); return new Date(fromZoned(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + 1))).toISOString(); };
 
 // /api/admin/tv/voice[/sample]
 export async function handleVoice(request, env, sub, b, { json, err, audit }) {
@@ -49,7 +51,7 @@ export async function handleVoice(request, env, sub, b, { json, err, audit }) {
     let row = await env.DB.prepare("SELECT data FROM tts_audio WHERE key=?").bind(key).first();
     if (!row) {
       if (await voiceBudget(env) < text.length + 500) return err("This month's voice allowance is nearly used up.");
-      const audio = await synthesize(env, text, voice, "bn-IN", rate);
+      const audio = await synthesize(env, text, voice, OA_TTS, rate);
       await env.DB.prepare("INSERT OR REPLACE INTO tts_audio (key,voice,chars,data) VALUES (?,?,?,?)").bind(key, voice, text.length, audio.buffer).run();
       await chargeVoice(env, text.length);
       row = { data: audio };

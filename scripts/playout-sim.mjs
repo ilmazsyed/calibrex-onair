@@ -11,7 +11,7 @@ import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");   // NODE_PATH=$(npm root -g) for a global install
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const CH = arg("ch", "h"), AT = arg("at", ""), MIN = Number(arg("minutes", 30)), SPEED = Number(arg("speed", 6));
-const SITE = arg("site", "https://rashtrix.ilmazsyed.workers.dev"), DIST = new URL("../dist/", import.meta.url).pathname;
+const SITE = arg("site", "http://127.0.0.1:8788"), DIST = new URL("../dist/", import.meta.url).pathname;
 const IST = 5.5 * 3600e3;
 
 // Start a second before the chosen India time today (or now).

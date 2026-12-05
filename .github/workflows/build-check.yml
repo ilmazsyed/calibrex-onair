@@ -1,6 +1,6 @@
-# Checks that the site still builds on every push to main and every pull request, so a typo in
-# src/ (a stray backtick, a broken regex) shows up as a red cross on GitHub at once, with the
-# file and line, instead of silently stopping the Cloudflare deploy.
+# Checks that the core still builds on every push to main and every pull request: the brand guard
+# (no Rashtrix or Raisina Wire marks may be added), the site-layer tests, the app build and the
+# Worker bundle that Calibrex OnAir builds each customer's app from.
 name: Site builds
 on:
   push:
@@ -19,8 +19,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Syntax check (every script in src/)
         run: for f in src/*.js; do cp "$f" /tmp/check.mjs && node --check /tmp/check.mjs || { echo "::error file=$f::syntax error in $f"; exit 1; }; done
+      - name: Site layer tests
+        run: npm test
       - run: npm run build
       # Bundles the Worker exactly as the Cloudflare deploy does (without deploying), so a missing
       # export or a broken import fails here instead of silently stopping the live deploy.
       - name: Worker bundles
         run: npx wrangler deploy --dry-run --outdir /tmp/worker-build
+      # OnAir writes each customer's site into the Worker through this slot: it must be there once.
+      - name: Worker site slot
+        run: test "$(grep -c '"__SITE_JSON__"' /tmp/worker-build/worker.js)" = 1
+      # The OnAir console (Calibrex's own control room, console/): its pages and its Worker.
+      - name: Console builds
+        run: npm run console:build && npx wrangler deploy --dry-run -c console/wrangler.toml --outdir /tmp/console-build

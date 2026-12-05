@@ -1,7 +1,7 @@
 -- Editions live in the articles table (kind='edition') so they can be edited in the CMS.
 -- Writers are named by key (src/writers.js); hero images sit at the top of a story.
 ALTER TABLE articles ADD COLUMN kind TEXT NOT NULL DEFAULT 'article';
-ALTER TABLE articles ADD COLUMN writer TEXT NOT NULL DEFAULT 'ilmaz-syed';
+ALTER TABLE articles ADD COLUMN writer TEXT NOT NULL DEFAULT 'news-desk';
 ALTER TABLE articles ADD COLUMN hero_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE articles ADD COLUMN hero_caption TEXT NOT NULL DEFAULT '';
 ALTER TABLE articles ADD COLUMN topic TEXT NOT NULL DEFAULT '';

@@ -1,0 +1,239 @@
+{
+  "_about": "A region pack for a site about Kolkata and West Bengal: copy these into the site's region (site.region) in OnAir. The desks come from the presets kolkata, west-bengal, india, probashi-bangali and world.",
+  "region": {
+    "country": "IN",
+    "timezone": "Asia/Kolkata",
+    "city": {
+      "en": "Kolkata",
+      "bn": "কলকাতা",
+      "hi": "कोलकाता"
+    },
+    "near": {
+      "name": {
+        "en": "Bangladesh",
+        "bn": "বাংলাদেশ",
+        "hi": "बांग्लादेश"
+      },
+      "keywords": [
+        "বাংলাদেশ",
+        "ঢাকা",
+        "চট্টগ্রাম",
+        "ইউনূস",
+        "হাসিনা",
+        "Bangladesh",
+        "Dhaka",
+        "Chittagong",
+        "Yunus",
+        "Hasina",
+        "बांग्लादेश",
+        "ढाका"
+      ]
+    },
+    "weather": [
+      {
+        "name": {
+          "en": "Kolkata",
+          "bn": "কলকাতা"
+        },
+        "lat": 22.5726,
+        "lon": 88.3639
+      },
+      {
+        "name": {
+          "en": "Darjeeling",
+          "bn": "দার্জিলিং"
+        },
+        "lat": 27.041,
+        "lon": 88.2663
+      },
+      {
+        "name": {
+          "en": "Howrah",
+          "bn": "হাওড়া"
+        },
+        "lat": 22.5958,
+        "lon": 88.2636
+      },
+      {
+        "name": {
+          "en": "Nadia",
+          "bn": "নদিয়া"
+        },
+        "lat": 23.4058,
+        "lon": 88.4906
+      },
+      {
+        "name": {
+          "en": "Bankura",
+          "bn": "বাঁকুড়া"
+        },
+        "lat": 23.2324,
+        "lon": 87.0716
+      },
+      {
+        "name": {
+          "en": "Birbhum",
+          "bn": "বীরভূম"
+        },
+        "lat": 23.9095,
+        "lon": 87.5276
+      },
+      {
+        "name": {
+          "en": "Medinipur",
+          "bn": "মেদিনীপুর"
+        },
+        "lat": 22.4246,
+        "lon": 87.3214
+      },
+      {
+        "name": {
+          "en": "Murshidabad",
+          "bn": "মুর্শিদাবাদ"
+        },
+        "lat": 24.0983,
+        "lon": 88.2675
+      },
+      {
+        "name": {
+          "en": "South 24 Parganas",
+          "bn": "দক্ষিণ ২৪ পরগনা"
+        },
+        "lat": 22.3565,
+        "lon": 88.432
+      },
+      {
+        "name": {
+          "en": "Delhi",
+          "bn": "দিল্লি"
+        },
+        "lat": 28.6139,
+        "lon": 77.209,
+        "home": false
+      },
+      {
+        "name": {
+          "en": "Mumbai",
+          "bn": "মুম্বই"
+        },
+        "lat": 19.076,
+        "lon": 72.8777,
+        "home": false
+      },
+      {
+        "name": {
+          "en": "Bengaluru",
+          "bn": "বেঙ্গালুরু"
+        },
+        "lat": 12.9716,
+        "lon": 77.5946,
+        "home": false
+      },
+      {
+        "name": {
+          "en": "Hyderabad",
+          "bn": "হায়দরাবাদ"
+        },
+        "lat": 17.385,
+        "lon": 78.4867,
+        "home": false
+      },
+      {
+        "name": {
+          "en": "Chennai",
+          "bn": "চেন্নাই"
+        },
+        "lat": 13.0827,
+        "lon": 80.2707,
+        "home": false
+      },
+      {
+        "name": {
+          "en": "Guwahati",
+          "bn": "গুয়াহাটি"
+        },
+        "lat": 26.1445,
+        "lon": 91.7362,
+        "home": false
+      },
+      {
+        "name": {
+          "en": "Srinagar",
+          "bn": "শ্রীনগর"
+        },
+        "lat": 34.0837,
+        "lon": 74.7973,
+        "home": false
+      },
+      {
+        "name": {
+          "en": "Ahmedabad",
+          "bn": "আমদাবাদ"
+        },
+        "lat": 23.0225,
+        "lon": 72.5714,
+        "home": false
+      }
+    ]
+  },
+  "charter": {
+    "_about": "Seeds for the Editorial Charter (site.charter), as of the pack's writing: check them before use.",
+    "facts": [
+      "The Chief Minister of West Bengal is Suvendu Adhikari.",
+      "Mamata Banerjee is the former Chief Minister of West Bengal. She is not the Chief Minister.",
+      "Bengali: মুখ্যমন্ত্রী শুভেন্দু অধিকারী; প্রাক্তন মুখ্যমন্ত্রী মমতা বন্দ্যোপাধ্যায়। Hindi: मुख्यमंत्री शुभेंदु अधिकारी; पूर्व मुख्यमंत्री ममता बनर्जी।"
+    ],
+    "corrections": [
+      {
+        "find": "মুখ্যমন্ত্রী মমতা",
+        "replace": "প্রাক্তন মুখ্যমন্ত্রী মমতা",
+        "unless": "প্রাক্তন"
+      },
+      {
+        "find": "বিরোধী দলনেতা শুভেন্দু",
+        "replace": "মুখ্যমন্ত্রী শুভেন্দু",
+        "unless": ""
+      },
+      {
+        "find": "West Bengal Chief Minister Mamata",
+        "replace": "former West Bengal Chief Minister Mamata",
+        "unless": "former"
+      },
+      {
+        "find": "Bengal Chief Minister Mamata",
+        "replace": "former Bengal Chief Minister Mamata",
+        "unless": "former"
+      },
+      {
+        "find": "Bengal CM Mamata",
+        "replace": "former Bengal CM Mamata",
+        "unless": "former"
+      },
+      {
+        "find": "Chief Minister Mamata",
+        "replace": "former Chief Minister Mamata",
+        "unless": "former"
+      },
+      {
+        "find": "CM Mamata",
+        "replace": "former CM Mamata",
+        "unless": "former"
+      },
+      {
+        "find": "Leader of Opposition Suvendu",
+        "replace": "Chief Minister Suvendu",
+        "unless": ""
+      },
+      {
+        "find": "मुख्यमंत्री ममता",
+        "replace": "पूर्व मुख्यमंत्री ममता",
+        "unless": "पूर्व"
+      },
+      {
+        "find": "नेता प्रतिपक्ष शुभेंदु",
+        "replace": "मुख्यमंत्री शुभेंदु",
+        "unless": ""
+      }
+    ]
+  }
+}

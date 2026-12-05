@@ -1,16 +1,20 @@
 // The OAP desk's graphics engine: animated show promos, news infographics, market price boards,
 // daily commodity prices, weather boards and tile graphics, horizontal (1920×1080) and vertical
 // (1080×1920), drawn on a canvas in the channel's look (its reds and golds, its fonts, the full
-// Rashtrix logo). draw(ctx, spec, t) paints the frame at time t (seconds) of a graphic `spec.dur`
+// the site logo). draw(ctx, spec, t) paints the frame at time t (seconds) of a graphic `spec.dur`
 // seconds long; the desk plays it, and records it into a video file (src/oapdesk.js).
+import { BRAND_EN, SHADES, mixHex } from "./site/runtime.js";
+import { oa } from "./site/onair.js";
 
 // The styles the desk offers, each inside the channel's look.
+const hexA = (h, a) => `rgba(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",")},${a})`;
 export const STYLES = {
-  red: { name: "Rashtrix red", bg: ["#2a0405", "#5a0a10", "#120203"], acc: "#c8100f", gold: "#D4A017", hi: "#f2c14e", ink: "#ffffff", sub: "rgba(255,255,255,.78)", card: "rgba(0,0,0,.34)", line: "rgba(242,193,78,.55)", dots: "rgba(242,193,78,.16)" },
-  gold: { name: "Royal gold", bg: ["#17110a", "#2b1d08", "#0b0703"], acc: "#AA0404", gold: "#f2c14e", hi: "#ffe08a", ink: "#fff7e3", sub: "rgba(255,240,205,.8)", card: "rgba(242,193,78,.08)", line: "rgba(242,193,78,.7)", dots: "rgba(242,193,78,.2)" },
-  night: { name: "Night blue", bg: ["#071226", "#0d2a4a", "#040a16"], acc: "#c8100f", gold: "#D4A017", hi: "#f2c14e", ink: "#ffffff", sub: "rgba(220,232,255,.8)", card: "rgba(255,255,255,.06)", line: "rgba(242,193,78,.5)", dots: "rgba(160,200,255,.16)" },
-  paper: { name: "Paper white", bg: ["#fbf7ef", "#f1e9da", "#e9dfcb"], acc: "#c4121a", gold: "#AA7A04", hi: "#c4121a", ink: "#1a0405", sub: "rgba(26,4,5,.72)", card: "rgba(196,18,26,.06)", line: "rgba(170,122,4,.55)", dots: "rgba(170,4,4,.12)" },
-  breaking: { name: "Breaking red", bg: ["#c8100f", "#8e0a0a", "#5a0606"], acc: "#1a0405", gold: "#ffd76a", hi: "#ffe08a", ink: "#ffffff", sub: "rgba(255,255,255,.88)", card: "rgba(0,0,0,.24)", line: "rgba(255,215,106,.7)", dots: "rgba(255,255,255,.12)" }
+  // "brand" is the site's own look; the others are neutral looks tinted with the site's colours.
+  brand: { name: `${BRAND_EN.short} colours`, bg: [SHADES.secondaryDeep, SHADES.secondary, SHADES.secondaryNight], acc: SHADES.primary, gold: SHADES.accent, hi: SHADES.accentLight, ink: "#ffffff", sub: "rgba(255,255,255,.78)", card: "rgba(0,0,0,.34)", line: hexA(SHADES.accentLight, .55), dots: hexA(SHADES.accentLight, .16) },
+  gold: { name: "Royal gold", bg: ["#17110a", "#2b1d08", "#0b0703"], acc: SHADES.primary, gold: "#f2c14e", hi: "#ffe08a", ink: "#fff7e3", sub: "rgba(255,240,205,.8)", card: "rgba(242,193,78,.08)", line: "rgba(242,193,78,.7)", dots: "rgba(242,193,78,.2)" },
+  night: { name: "Night blue", bg: ["#071226", "#0d2a4a", "#040a16"], acc: SHADES.primary, gold: SHADES.accent, hi: SHADES.accentLight, ink: "#ffffff", sub: "rgba(220,232,255,.8)", card: "rgba(255,255,255,.06)", line: hexA(SHADES.accentLight, .5), dots: "rgba(160,200,255,.16)" },
+  paper: { name: "Paper white", bg: ["#fbf7ef", "#f1e9da", "#e9dfcb"], acc: SHADES.primary, gold: mixHex(SHADES.accent, "#000000", 0.25), hi: SHADES.primary, ink: "#1a1a1d", sub: "rgba(26,26,29,.72)", card: hexA(SHADES.primary, .06), line: hexA(SHADES.accent, .55), dots: hexA(SHADES.primary, .12) },
+  breaking: { name: "Breaking", bg: [SHADES.primary, SHADES.primaryDeep, mixHex(SHADES.primary, "#000000", 0.55)], acc: "#111114", gold: "#ffd76a", hi: "#ffe08a", ink: "#ffffff", sub: "rgba(255,255,255,.88)", card: "rgba(0,0,0,.24)", line: "rgba(255,215,106,.7)", dots: "rgba(255,255,255,.12)" }
 };
 // The music under each kind (src/engine.js newsBed styles).
 export const MUSIC = { promo: "upnext", info: "headlines", market: "market", commodity: "market", weather: "weather", tile: "avo" };
@@ -100,7 +104,7 @@ function specks(ctx, S, W, H, t) {
   }
   ctx.restore();
 }
-// The full Rashtrix logo (never a crop), with a soft gold edge.
+// The full the site logo (never a crop), with a soft gold edge.
 function logo(ctx, img, x, y, h, alpha = 1) {
   if (!img?.naturalWidth) return 0;
   const w = h * img.naturalWidth / img.naturalHeight;
@@ -132,7 +136,7 @@ function footer(ctx, S, W, H, u, t, V, label) {
   const h = 70 * u, y = FOOT(V, H, u) + 16 * u, p = eo(pr(t, .3, 1));
   ctx.save(); ctx.globalAlpha = p;
   ctx.fillStyle = S.line; ctx.fillRect(60 * u, y, (W - 120 * u) * p, 3 * u);
-  font(ctx, 800, 26 * u, LAT); ctx.fillStyle = S.gold; ctx.textBaseline = "top"; ctx.fillText("RASHTRIX 24×7 NEWS", 60 * u, y + 18 * u);
+  font(ctx, 800, 26 * u, LAT); ctx.fillStyle = S.gold; ctx.textBaseline = "top"; ctx.fillText(`${BRAND_EN.name.toUpperCase()}`, 60 * u, y + 18 * u);
   if (label) { font(ctx, 600, 28 * u); ctx.fillStyle = S.sub; ctx.textAlign = "right"; ctx.fillText(label, W - 60 * u, y + 14 * u); }
   ctx.restore();
 }
@@ -235,7 +239,7 @@ function info(ctx, s, A, W, H, u, V, t, D) {
 function board(ctx, s, A, W, H, u, V, t, D, kind) {
   const S = A.S; backdrop(ctx, S, W, H, t, A.map); specks(ctx, S, W, H, t);
   const pad = V ? 60 * u : 100 * u;
-  kickerTab(ctx, S, s.kicker || (kind === "market" ? "বাজার" : kind === "weather" ? "আবহাওয়া" : "বাজারদর"), pad, TOP(V), u, t, .5);
+  kickerTab(ctx, S, s.kicker || (kind === "market" ? oa("বাজার") : kind === "weather" ? oa("আবহাওয়া") : oa("বাজারদর")), pad, TOP(V), u, t, .5);
   const T = fitText(ctx, s.title, V ? W - pad * 2 : W - pad * 2 - 200 * u, (V ? 84 : 70) * u, 2, 800, SERIF); ctx.textBaseline = "top";
   const ty = TOP(V) + 70 * u; words(ctx, T.lines, pad, ty, T.px * 1.2, t, .8, .6, S.ink);
   let y = ty + T.lines.length * T.px * 1.2 + (s.date ? 0 : 30 * u);
@@ -302,7 +306,7 @@ function tile(ctx, s, A, W, H, u, V, t, D) {
 // assets: { logo: <img>, map: <img>, media: { el } }.
 export function draw(ctx, spec, assets, t) {
   const V = spec.orient === "v", W = V ? 1080 : 1920, H = V ? 1920 : 1080, u = V ? 1 : 1, D = Math.max(3, spec.dur || 10);
-  const A = { ...assets, S: STYLES[spec.style] || STYLES.red };
+  const A = { ...assets, S: STYLES[spec.style === "red" ? "brand" : spec.style] || STYLES.brand };
   ctx.save(); ctx.clearRect(0, 0, W, H); ctx.textAlign = "left"; ctx.textBaseline = "top";
   if (spec.kind === "promo") promo(ctx, spec, A, W, H, u, V, t, D);
   else if (spec.kind === "info") info(ctx, spec, A, W, H, u, V, t, D);

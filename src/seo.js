@@ -7,51 +7,59 @@ import { ABOUT, LEGAL, LEGAL_ORDER, LEGAL_UPDATED } from "./legal.js";
 import { listPublished, getBySlug, textBlocks, isPublic, tagSlug, WRITERS, writer, shownIn } from "./store.js";
 import { LANGS, PAGE_LANGS, localiseArticles, articleTranslations, localisePage } from "./translate.js";
 import { DESKS } from "./feeds.js";
+import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC, TZ, REGION, DESK_LIST, localeOf, pathOn } from "./site/runtime.js";
 import { siteCardVersion } from "./ogcard.js";
 import { translateTexts } from "./mt.js";
 
-const DEFAULT = "bn";
-const LOCALES = { bn: "bn-IN", en: "en-IN", hi: "hi-IN" };
+const DEFAULT = DEFAULT_LANG;
+const LOCALES = { bn: localeOf("bn"), en: localeOf("en"), hi: localeOf("hi") };
 export const prefixed = (lang, path) => lang === DEFAULT ? path : `/${lang}${path === "/" ? "" : path}`;
-export const DESK_SLUGS = { Kolkata: "kolkata", "West Bengal": "west-bengal", India: "india", "Probashi Bangali": "probashi-bangali", World: "world", Entertainment: "entertainment", Sports: "sports", Lifestyle: "lifestyle" };
-const DESK_NAMES = {
-  bn: { Kolkata: "কলকাতা", "West Bengal": "পশ্চিমবঙ্গ", India: "ভারত", "Probashi Bangali": "প্রবাসী বাঙালি", World: "বিশ্ব", Entertainment: "বিনোদন", Sports: "খেলা", Lifestyle: "জীবনধারা" },
-  en: { Kolkata: "Kolkata", "West Bengal": "West Bengal", India: "India", "Probashi Bangali": "Probashi Bangali", World: "World", Entertainment: "Entertainment", Sports: "Sports", Lifestyle: "Lifestyle" },
-  hi: { Kolkata: "कोलकाता", "West Bengal": "पश्चिम बंगाल", India: "भारत", "Probashi Bangali": "प्रवासी बंगाली", World: "दुनिया", Entertainment: "मनोरंजन", Sports: "खेल", Lifestyle: "जीवनशैली" }
-};
-const SITE = { bn: "রাষ্ট্রিক্স ২৪×৭ নিউজ", en: "Rashtrix 24×7 News", hi: "राष्ट्रिक्स 24×7 न्यूज़" };
-const HOME = {
-  bn: { title: "রাষ্ট্রিক্স ২৪×৭ নিউজ — কলকাতা, পশ্চিমবঙ্গ, ভারত আর বিশ্বের খবর বাংলায়", description: "কলকাতার খবর, পশ্চিমবঙ্গের খবর, ভারত, প্রবাসী বাঙালি আর বিশ্বের সর্বশেষ খবর, লাইভ কভারেজ আর অ্যালার্ট — রাষ্ট্রিক্স ২৪×৭ নিউজ। দেশ প্রথম । বলিদান পরম ধর্ম।", latest: "সর্বশেষ খবর" },
-  en: { title: "Rashtrix 24×7 News — Kolkata, West Bengal, India and world news", description: "Latest news from Kolkata, West Bengal, India, Bengalis abroad and the world, with live coverage and alerts, from Rashtrix 24×7 News in Bengali, English and Hindi.", latest: "Latest news" },
-  hi: { title: "राष्ट्रिक्स 24×7 न्यूज़ — कोलकाता, पश्चिम बंगाल, भारत और दुनिया की खबरें", description: "कोलकाता, पश्चिम बंगाल, भारत, प्रवासी बंगाली और दुनिया की ताज़ा खबरें, लाइव कवरेज और अलर्ट — राष्ट्रिक्स 24×7 न्यूज़।", latest: "ताज़ा खबरें" }
-};
-// Every page without its own card shows the site's card: Rashtrix TV live, with what is on now
+export { DESK_SLUGS };
+// The site's own words, from its configuration (src/site/). Every language has a fallback.
+const SITE = Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, pick(SITE_CONFIG.name, l)]));
+const SHORT = Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, pick(SITE_CONFIG.short, l) || SITE[l]]));
+const deskList = l => DESK_CATEGORIES.slice(0, 4).map(c => DESK_NAMES[l][c]).join(", ");
+const HOME = Object.fromEntries(Object.keys(LANGUAGES).map(l => {
+  const tagline = pick(SITE_CONFIG.tagline, l);
+  return [l, { title: tagline ? `${SITE[l]} — ${tagline}` : SITE[l], description: pick(SITE_CONFIG.description, l) || `${deskList(l)} · ${SITE[l]}`, latest: { bn: "সর্বশেষ খবর", en: "Latest news", hi: "ताज़ा ख़बरें" }[l] }];
+}));
+// Every page without its own card shows the site's card: the TV channel live, with what is on now
 // (src/ogcard.js); its address carries its version so share previews pick up the new one.
 const OG_IMAGE = "/og/site.jpg";
-const TV = {
-  bn: { title: "রাষ্ট্রিক্স টিভি লাইভ: ২৪×৭ বাংলা খবর", description: "রাষ্ট্রিক্স টিভি আর রাষ্ট্রিক্স শর্টস সরাসরি দেখুন, ২৪ ঘণ্টা: প্রতি আধ ঘণ্টায় বুলেটিন, এইমাত্র পাওয়া খবর, কলকাতা, পশ্চিমবঙ্গ, ভারত আর বিশ্বের খবর, খেলা আর বিনোদন।", h: "রাষ্ট্রিক্স টিভি: সরাসরি, ২৪×৭" },
-  en: { title: "Rashtrix TV Live: 24×7 Bengali news channel", description: "Watch Rashtrix TV and Rashtrix Shorts live, around the clock: bulletins every half hour, breaking news, Kolkata, West Bengal, India and world news, sport and entertainment.", h: "Rashtrix TV: live, 24×7" },
-  hi: { title: "राष्ट्रिक्स टीवी लाइव: 24×7 बांग्ला खबरें", description: "राष्ट्रिक्स टीवी और राष्ट्रिक्स शॉर्ट्स लाइव देखें, चौबीसों घंटे: हर आधे घंटे बुलेटिन, ब्रेकिंग न्यूज़, कोलकाता, पश्चिम बंगाल, भारत और दुनिया की खबरें।", h: "राष्ट्रिक्स टीवी: लाइव, 24×7" }
-};
+const TV = Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, {
+  bn: { title: `${SHORT.bn} টিভি লাইভ: সারাদিনের খবর`, description: `${SHORT.bn} টিভি সরাসরি দেখুন, সারাদিন: বুলেটিন, এইমাত্র পাওয়া খবর আর ভিডিও।`, h: `${SHORT.bn} টিভি: সরাসরি` },
+  en: { title: `${SHORT.en} TV Live: news around the clock`, description: `Watch ${SHORT.en} TV live, around the clock: bulletins, breaking news and video reports.`, h: `${SHORT.en} TV: live` },
+  hi: { title: `${SHORT.hi} टीवी लाइव: दिन भर की ख़बरें`, description: `${SHORT.hi} टीवी लाइव देखें, चौबीसों घंटे: बुलेटिन, ब्रेकिंग न्यूज़ और वीडियो रिपोर्ट।`, h: `${SHORT.hi} टीवी: लाइव` }
+}[l]]));
 
+// Where the site serves (its region desk and its country), its place desks in a phrase, and the
+// Bengali genitive of a name (a vowel ending takes র, a consonant এর).
+const countryName = c => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(c).toUpperCase()); } catch { return ""; } };
+const AREA_SERVED = [...(REGION.home ? [{ "@type": "State", name: REGION.home.name.en }] : []), ...(SITE_CONFIG.region?.country && countryName(SITE_CONFIG.region.country) ? [{ "@type": "Country", name: countryName(SITE_CONFIG.region.country) }] : [])];
+const AND = { bn: " আর ", en: " and ", hi: " और " };
+const placeList = l => { const n = DESK_LIST.filter(d => d.kind === "place").map(d => pick(d.name, l)); return n.length > 1 ? `${n.slice(0, -1).join(", ")}${AND[l]}${n[n.length - 1]}` : n.join(""); };
+const bnOf = name => /[\u0980-\u09FF]$/.test(name) ? (/[\u09BE-\u09CC\u0985-\u0994]$/.test(name) ? `${name}র` : `${name}ের`) : `${name}-এর`;
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const xml = esc;
 const clip = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
 const abs = (origin, path) => !path ? "" : /^https?:\/\//.test(path) ? path : origin + (path.startsWith("/") ? path : "/" + path);
 const ld = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
-const fmtDate = (iso, lang = DEFAULT) => iso ? new Date(iso).toLocaleDateString(LOCALES[lang], { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }) : "";
-const kindLabel = (k, lang) => k === "brief" ? { bn: "সংক্ষেপে", en: "Brief", hi: "संक्षेप में" }[lang] : k === "rewrite" ? { bn: "রাষ্ট্রিক্স ওয়্যার", en: "Rashtrix Wire", hi: "राष्ट्रिक्स वायर" }[lang] : "";
+const fmtDate = (iso, lang = DEFAULT) => iso ? new Date(iso).toLocaleDateString(LOCALES[lang], { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }) : "";
+const kindLabel = (k, lang) => k === "brief" ? { bn: "সংক্ষেপে", en: "Brief", hi: "संक्षेप में" }[lang] : k === "rewrite" ? { bn: `${SHORT.bn} ওয়্যার`, en: `${SHORT.en} Wire`, hi: `${SHORT.hi} वायर` }[lang] : "";
 
 export const origin = (request, env) => String(env.SITE_URL || new URL(request.url).origin).replace(/\/+$/, "");
 
 function organization(o) {
+  const c = SITE_CONFIG, langs = c.languages.enabled, social = c.social || {};
+  const sameAs = [social.youtube, social.facebook, social.x && `https://x.com/${social.x.replace(/^@/, "")}`, social.instagram].filter(Boolean);
+  const place = [c.region?.city, c.region?.country].filter(Boolean).join(", ");
   return { "@type": "NewsMediaOrganization", "@id": `${o}/#organization`, name: SITE.en, url: `${o}/`,
-    alternateName: [SITE.bn, SITE.hi, "Rashtrix", "রাষ্ট্রিক্স"], slogan: "দেশ প্রথম । বলিদান পরম ধর্ম",
-    knowsLanguage: ["bn-IN", "en-IN", "hi-IN"], foundingLocation: { "@type": "Place", name: "Kolkata, West Bengal, India" },
-    areaServed: [{ "@type": "State", name: "West Bengal" }, { "@type": "Country", name: "India" }],
+    alternateName: [...new Set([...langs.map(l => SITE[l]), ...langs.map(l => SHORT[l])])].filter(n => n && n !== SITE.en),
+    ...(pick(c.tagline, c.languages.default) ? { slogan: pick(c.tagline, c.languages.default) } : {}),
+    knowsLanguage: langs.map(l => LANGUAGES[l].locale), ...(place ? { foundingLocation: { "@type": "Place", name: place } } : {}),
     publishingPrinciples: `${o}/disclaimer`, correctionsPolicy: `${o}/corrections`, actionableFeedbackPolicy: `${o}/grievance`,
-    founder: { "@type": "Person", name: "Ilmaz Syed", jobTitle: "Founder and Editor-in-Chief" },
-    logo: { "@type": "ImageObject", url: `${o}/icon-512.png`, width: 512, height: 512 }, sameAs: ["https://www.youtube.com/@rashtrixnews", "https://www.facebook.com/rashtrix.news", "https://x.com/rashtrixnews", "https://www.instagram.com/rashtrixnews"] };
+    ...(c.editor ? { founder: { "@type": "Person", name: c.editor, jobTitle: "Editor" } } : {}),
+    logo: { "@type": "ImageObject", url: abs(o, c.logo?.src || "/brand/logo.svg") }, ...(sameAs.length ? { sameAs } : {}) };
 }
 function personLd(o, w) {
   return w.isDesk
@@ -73,7 +81,7 @@ function blocksHTML(blocks) {
   return html;
 }
 const ssrNav = lang => `<nav class="ssr-nav" aria-label="Sections"><a href="${prefixed(lang, "/")}">${{ bn: "প্রথম পাতা", en: "Home", hi: "होम" }[lang]}</a> ${DESKS.map(d => `<a href="${prefixed(lang, `/desk/${DESK_SLUGS[d]}`)}">${DESK_NAMES[lang][d]}</a>`).join(" ")} <a href="${prefixed(lang, "/live")}">${{ bn: "সর্বশেষ", en: "Latest", hi: "ताज़ा" }[lang]}</a></nav>`;
-const ssrShell = (inner, lang) => `<div class="ssr"><header><a class="ssr-brand" href="${prefixed(lang, "/")}">RASHTRIX <span>24X7 NEWS</span></a>${ssrNav(lang)}</header><main>${inner}</main></div>`;
+const ssrShell = (inner, lang) => `<div class="ssr"><header><a class="ssr-brand" href="${prefixed(lang, "/")}">${esc(SITE[lang])}</a>${ssrNav(lang)}</header><main>${inner}</main></div>`;
 const storyList = (stories, lang) => `<ul class="ssr-list">${stories.map(s => `<li><a href="${prefixed(lang, s.href)}">${esc(s.title)}</a> <small>${esc(DESK_NAMES[lang][s.category] || s.category)}${kindLabel(s.kind, lang) ? ` · ${kindLabel(s.kind, lang)}` : ""} · ${fmtDate(s.publishedAt, lang)}</small>${s.dek ? `<p>${esc(s.dek)}</p>` : ""}</li>`).join("")}</ul>`;
 
 // Every tag of the last thousand stories, with how many stories it has and when the newest was
@@ -138,11 +146,11 @@ async function pageFor(path, url, env, o, lang) {
     const t = TV[lang], image = `${o}/og/site.jpg`;
     return { title: t.title, description: t.description, alternates: LANGS, type: "video.other",
       ld: [{ "@context": "https://schema.org", "@graph": [organization(o),
-        { "@type": "VideoObject", "@id": `${o}${prefixed(lang, "/watch")}#live`, name: t.h, description: t.description, thumbnailUrl: [image, `${o}/brand/studio-wide.webp`],
-          uploadDate: "2026-10-01T00:00:00+05:30", embedUrl: o + prefixed(lang, "/watch"), inLanguage: "bn-IN", publisher: { "@id": `${o}/#organization` },
-          publication: { "@type": "BroadcastEvent", name: t.h, isLiveBroadcast: true, startDate: "2026-10-01T00:00:00+05:30" } },
-        { "@type": "BroadcastService", name: "Rashtrix TV", broadcastDisplayName: "রাষ্ট্রিক্স টিভি", broadcaster: { "@id": `${o}/#organization` }, inLanguage: "bn-IN", url: o + prefixed(lang, "/watch"),
-          areaServed: [{ "@type": "State", name: "West Bengal" }, { "@type": "Country", name: "India" }] }] }],
+        { "@type": "VideoObject", "@id": `${o}${prefixed(lang, "/watch")}#live`, name: t.h, description: t.description, thumbnailUrl: [image, abs(o, PROMO_SRC)],
+          uploadDate: "2026-10-01T00:00:00Z", embedUrl: o + prefixed(lang, "/watch"), inLanguage: LOCALES[DEFAULT], publisher: { "@id": `${o}/#organization` },
+          publication: { "@type": "BroadcastEvent", name: t.h, isLiveBroadcast: true, startDate: "2026-10-01T00:00:00Z" } },
+        { "@type": "BroadcastService", name: `${SHORT.en} TV`, broadcastDisplayName: `${SHORT[DEFAULT]} TV`, broadcaster: { "@id": `${o}/#organization` }, inLanguage: LOCALES[DEFAULT], url: o + prefixed(lang, "/watch"),
+          areaServed: AREA_SERVED }] }],
       body: `<h1>${esc(t.h)}</h1><p>${esc(t.description)}</p><p>${esc(TV_SCHEDULE[lang])}</p><h2>${esc(HOME[lang].latest)}</h2>${storyList(await localiseArticles(env, lang, (await listPublished(env, { limit: 30 })).filter(a => shownIn(a, lang))), lang)}` };
   }
 
@@ -172,7 +180,7 @@ async function pageFor(path, url, env, o, lang) {
           wordCount: words, inLanguage: LOCALES[lang], isAccessibleForFree: true,
           ...(a.lang !== a.original ? { translationOfWork: { "@id": `${o}${prefixed(a.original, a.href)}#article` } } : {}),
           ...(a.correctedAt ? { correction: { "@type": "CorrectionComment", text: a.correctionNote, datePublished: a.correctedAt } } : {}) },
-        organization(o), breadcrumbs(o, [[site, prefixed(lang, "/")], [desk, prefixed(lang, `/desk/${DESK_SLUGS[a.category] || "world"}`)], [a.title, here]])] }],
+        organization(o), breadcrumbs(o, [[site, prefixed(lang, "/")], [desk, prefixed(lang, `/desk/${DESK_SLUGS[a.category] || FALLBACK_SLUG}`)], [a.title, here]])] }],
       body: `<article><p class="ssr-kicker">${esc(desk)}${kindLabel(a.kind, lang) ? ` · ${esc(kindLabel(a.kind, lang))}` : ""}</p><h1>${esc(a.title)}</h1>${a.dek ? `<p class="ssr-dek">${esc(a.dek)}</p>` : ""}
         <p class="ssr-byline"><a href="${prefixed(lang, `/author/${w.key}`)}">${esc(w.name)}</a> · <time datetime="${esc(a.publishedAt)}">${fmtDate(a.publishedAt, lang)}</time></p>
         ${a.correctedAt ? `<p class="ssr-dek"><b>${{ bn: "সংশোধন", en: "Correction", hi: "सुधार" }[lang]}:</b> ${esc(a.correctionNote)}</p>` : ""}
@@ -185,21 +193,20 @@ async function pageFor(path, url, env, o, lang) {
     if (!desk) return { status: 404, title: `404 · ${site}`, description: "", noindex: true, body: "<h1>404</h1>" };
     const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 300 })).filter(a => shownIn(a, lang)))).filter(s => s.category === desk).slice(0, 60);
     const name = DESK_NAMES[lang][desk];
-    const BN_OF = { Kolkata: "কলকাতার", "West Bengal": "পশ্চিমবঙ্গের", India: "ভারতের", "Probashi Bangali": "প্রবাসী বাঙালির", World: "বিশ্বের", Entertainment: "বিনোদনের", Sports: "খেলার", Lifestyle: "জীবনধারার" };
-    const title = { bn: `${BN_OF[desk]} খবর · ${site}`, en: `${name} news · ${site}`, hi: `${name} समाचार · ${site}` }[lang];
-    const about = { bn: `${BN_OF[desk]} সর্বশেষ খবর, প্রতি মুহূর্তে: রাজনীতি, প্রশাসন, অপরাধ, শহর আর মানুষের খবর। আজকের শিরোনাম`, en: `The latest ${name} news, as it happens: politics, government, crime, civic life and people. Today's headlines`, hi: `${name} की ताज़ा खबरें, पल-पल: राजनीति, प्रशासन, अपराध, शहर और लोग। आज की सुर्खियां` }[lang];
+        const title = { bn: `${bnOf(DESK_NAMES.bn[desk] || desk)} খবর · ${site}`, en: `${name} news · ${site}`, hi: `${name} समाचार · ${site}` }[lang];
+    const about = { bn: `${bnOf(DESK_NAMES.bn[desk] || desk)} সর্বশেষ খবর, প্রতি মুহূর্তে: রাজনীতি, প্রশাসন, অপরাধ, শহর আর মানুষের খবর। আজকের শিরোনাম`, en: `The latest ${name} news, as it happens: politics, government, crime, civic life and people. Today's headlines`, hi: `${name} की ताज़ा खबरें, पल-पल: राजनीति, प्रशासन, अपराध, शहर और लोग। आज की सुर्खियां` }[lang];
     return { title, alternates: LANGS, description: clip(`${about}: ${stories.slice(0, 2).map(s => s.title).join("; ")}`, 160),
       ld: [{ "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", url: o + prefixed(lang, `/desk/${arg}`), name: title, isPartOf: { "@id": `${o}/#website` },
         mainEntity: { "@type": "ItemList", itemListElement: stories.slice(0, 30).map((s, i) => ({ "@type": "ListItem", position: i + 1, url: o + prefixed(lang, s.href), name: s.title })) } }, breadcrumbs(o, [[site, prefixed(lang, "/")], [name, prefixed(lang, `/desk/${arg}`)]])] }],
       body: `<h1>${esc(name)}</h1><p>${esc(about)}${STOP[lang]}</p>${storyList(stories, lang)}` };
   }
 
-  if (section === "live" || section === "briefs") {
-    const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 120 })).filter(a => shownIn(a, lang)))).filter(s => section === "briefs" ? s.kind === "brief" : true).slice(0, 60);
-    const title = section === "briefs" ? { bn: "সংক্ষেপে: ১০০ শব্দে খবর", en: "Briefs: the news in 100 words", hi: "संक्षेप में: 100 शब्दों में खबर" }[lang] : { bn: "সর্বশেষ খবর", en: "Latest news", hi: "ताज़ा खबरें" }[lang];
-    const about = section === "briefs"
-      ? { bn: "দিনের প্রতিটি বড় খবর ১০০ শব্দে: কলকাতা, পশ্চিমবঙ্গ, ভারত আর বিশ্ব, এক নজরে", en: "Every big story of the day in 100 words: Kolkata, West Bengal, India and the world at a glance", hi: "दिन की हर बड़ी खबर 100 शब्दों में: कोलकाता, पश्चिम बंगाल, भारत और दुनिया एक नज़र में" }[lang]
-      : { bn: "এইমাত্র পাওয়া খবর, প্রতি মিনিটে: কলকাতা, পশ্চিমবঙ্গ, ভারত, প্রবাসী বাঙালি আর বিশ্বের সর্বশেষ খবর", en: "Breaking and latest news, minute by minute: Kolkata, West Bengal, India, Bengalis abroad and the world", hi: "ब्रेकिंग और ताज़ा खबरें, पल-पल: कोलकाता, पश्चिम बंगाल, भारत, प्रवासी बंगाली और दुनिया" }[lang];
+  if (section === "live" || section === "briefs" || section === "editions") {
+    const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 120 })).filter(a => shownIn(a, lang)))).filter(s => section === "briefs" ? s.kind === "brief" : section === "editions" ? s.kind === "edition" : true).slice(0, 60);
+    const title = section === "editions" ? { bn: "সংস্করণ: বড় লেখা", en: "Editions: long reads", hi: "संस्करण: लंबे लेख" }[lang] : section === "briefs" ? { bn: "সংক্ষেপে: ১০০ শব্দে খবর", en: "Briefs: the news in 100 words", hi: "संक्षेप में: 100 शब्दों में खबर" }[lang] : { bn: "সর্বশেষ খবর", en: "Latest news", hi: "ताज़ा खबरें" }[lang];
+    const about = section === "editions" ? { bn: `${site}-এর লেখকদের বিশ্লেষণ ও বড় লেখা`, en: `Analysis and long reads by the writers of ${site}`, hi: `${site} के लेखकों के विश्लेषण और लंबे लेख` }[lang] : section === "briefs"
+      ? { bn: `দিনের প্রতিটি বড় খবর ১০০ শব্দে: ${placeList("bn")}, এক নজরে`, en: `Every big story of the day in 100 words: ${placeList("en")} at a glance`, hi: `दिन की हर बड़ी खबर 100 शब्दों में: ${placeList("hi")}, एक नज़र में` }[lang]
+      : { bn: `এইমাত্র পাওয়া খবর, প্রতি মিনিটে: ${placeList("bn")}`, en: `Breaking and latest news, minute by minute: ${placeList("en")}`, hi: `ब्रेकिंग और ताज़ा खबरें, हर मिनट: ${placeList("hi")}` }[lang];
     return { title: `${title} · ${site}`, alternates: LANGS, description: clip(`${about}${STOP[lang]} ${stories[0]?.title || ""}`, 160),
       ld: [{ "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", url: o + prefixed(lang, `/${section}`), name: title, inLanguage: LOCALES[lang], isPartOf: { "@id": `${o}/#website` },
         mainEntity: { "@type": "ItemList", itemListElement: stories.slice(0, 30).map((s, i) => ({ "@type": "ListItem", position: i + 1, url: o + prefixed(lang, s.href), name: s.title })) } },
@@ -213,7 +220,7 @@ async function pageFor(path, url, env, o, lang) {
     const stories = await localiseArticles(env, lang, (await listPublished(env, { tag: t.name, limit: 200 })).filter(a => shownIn(a, lang)));
     const name = (await tagNames(env, lang))[t.slug] || t.name;
     const head = { bn: `${name}: সর্বশেষ খবর`, en: `${name}: latest news`, hi: `${name}: ताज़ा खबरें` }[lang];
-    const lead = { bn: `${name} নিয়ে রাষ্ট্রিক্সের সব খবর`, en: `All Rashtrix news on ${name}`, hi: `${name} पर राष्ट्रिक्स की सभी खबरें` }[lang];
+    const lead = { bn: `${name} নিয়ে ${SHORT.bn}-এর সব খবর`, en: `All ${SHORT.en} news on ${name}`, hi: `${name} पर ${SHORT.hi} की सभी ख़बरें` }[lang];
     return { title: `${head} · ${site}`, alternates: LANGS, noindex: stories.length < THIN_TAG, description: clip(`${lead}: ${stories.slice(0, 3).map(x => x.title).join("; ")}`, 160),
       ld: [{ "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", url: o + prefixed(lang, `/tag/${t.slug}`), name: head, inLanguage: LOCALES[lang], isPartOf: { "@id": `${o}/#website` }, about: { "@type": "Thing", name },
         mainEntity: { "@type": "ItemList", itemListElement: stories.slice(0, 30).map((s, i) => ({ "@type": "ListItem", position: i + 1, url: o + prefixed(lang, s.href), name: s.title })) } },
@@ -275,7 +282,7 @@ async function pageFor(path, url, env, o, lang) {
 export async function renderPage(request, env, ensureSchema) {
   const url = new URL(request.url), o = origin(request, env);
   const full = url.pathname.replace(/\/+$/, "") || "/";
-  const lang = full.match(/^\/(en|hi)(?=\/|$)/)?.[1] || DEFAULT, path = full.replace(/^\/(en|hi)(?=\/|$)/, "") || "/";
+  const lang = full.match(LANG_PREFIX)?.[1] || DEFAULT, path = full.replace(LANG_PREFIX, "") || "/";
   let page = null;
   if (env.DB) { try { await ensureSchema(env); page = await pageFor(path, url, env, o, lang); } catch (e) { console.error("seo", e?.stack || e); page = null; } }
   if (page?.redirect) return Response.redirect(o + page.redirect + url.search, 301);
@@ -308,7 +315,7 @@ export async function renderPage(request, env, ensureSchema) {
     .on('meta[property="og:site_name"]', set("content", SITE[lang]))
     .on('meta[property="og:image"]', set("content", image))
     .on('meta[name="twitter:image"]', set("content", image))
-    .on('meta[property="og:image:alt"]', set("content", page.image ? (page.ogTitle || page.title) : { bn: "রাষ্ট্রিক্স টিভি লাইভ, ২৪×৭", en: "Rashtrix TV live, 24×7", hi: "राष्ट्रिक्स टीवी लाइव, 24×7" }[lang]))
+    .on('meta[property="og:image:alt"]', set("content", page.image ? (page.ogTitle || page.title) : TV[lang].h))
     .on('meta[property="og:image:width"]', { element(el) { if (!card) el.remove(); } })
     .on('meta[property="og:image:height"]', { element(el) { if (!card) el.remove(); } })
     .on('meta[property="og:locale"]', { element(el) { el.remove(); } })
@@ -356,7 +363,7 @@ export async function sitemapPart(request, env, ensureSchema, name) {
   if (name === "pages") {
     const { newest } = await sitemapData(env);
     urls = [
-      ...all("/", "hourly", "1.0", newest), ...all("/watch", "always", "0.9", newest), ...all("/live", "always", "0.8", newest), ...all("/briefs", "hourly", "0.7", newest),
+      ...all("/", "hourly", "1.0", newest), ...all("/watch", "always", "0.9", newest), ...all("/live", "always", "0.8", newest), ...all("/briefs", "hourly", "0.7", newest), ...(pathOn("/editions") ? all("/editions", "daily", "0.6", newest) : []),
       ...Object.values(DESK_SLUGS).flatMap(s => all(`/desk/${s}`, "hourly", "0.8", newest)),
       ["/epaper", newest, "daily", "0.7", null, null, "/epaper"],
       ...all("/community", "daily", "0.5"), ...all("/events", "daily", "0.4"),
@@ -413,42 +420,42 @@ Sitemap: ${o}/news-sitemap.xml
 export async function feed(request, env, ensureSchema) {
   const o = origin(request, env);
   await ensureSchema(env);
-  const lang = ["en", "hi"].includes(new URL(request.url).searchParams.get("lang")) ? new URL(request.url).searchParams.get("lang") : DEFAULT;
+  const lang = PREFIXED_LANGS.includes(new URL(request.url).searchParams.get("lang")) ? new URL(request.url).searchParams.get("lang") : DEFAULT;
   const stories = (await localiseArticles(env, lang, (await listPublished(env, { limit: 50 })).filter(a => shownIn(a, lang))));
   return xmlResponse(`<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
 <channel><title>${xml(SITE[lang])}</title><link>${o}${prefixed(lang, "/")}</link><description>${xml(HOME[lang].description)}</description><language>${LOCALES[lang].toLowerCase()}</language>
-<atom:link href="${o}/feed.xml${lang === DEFAULT ? "" : `?lang=${lang}`}" rel="self" type="application/rss+xml"/><image><url>${o}/icon-192.png</url><title>${xml(SITE[lang])}</title><link>${o}/</link></image>
+<atom:link href="${o}/feed.xml${lang === DEFAULT ? "" : `?lang=${lang}`}" rel="self" type="application/rss+xml"/><image><url>${o}${SITE_CONFIG.icon?.src192 || SITE_CONFIG.icon?.src || "/brand/icon.svg"}</url><title>${xml(SITE[lang])}</title><link>${o}/</link></image>
 ${stories.map(s => `<item><title>${xml(s.title)}</title><link>${o}${prefixed(s.lang, s.href)}</link><guid isPermaLink="true">${o}${prefixed(s.lang, s.href)}</guid><pubDate>${new Date(s.publishedAt).toUTCString()}</pubDate><dc:creator>${xml(s.author)}</dc:creator><category>${xml(DESK_NAMES[lang][s.category] || s.category)}</category><description>${xml(s.dek || clip(s.body || "", 200))}</description>${s.image ? `<media:content url="${xml(abs(o, s.heroUrl || s.image))}" medium="image"/>` : ""}</item>`).join("\n")}
 </channel></rss>`, "application/rss+xml");
 }
 
 // Paths the Worker renders as HTML pages (the rest are app-only views or static files), tested
 // without the /en or /hi prefix.
-export const PAGE_PATTERN = /^\/(?:$|install\/?$|(?:edition|article|author|tag|discussion|coverage|desk)\/[^/]+\/?$|live\/?$|watch\/?$|briefs\/?$|community\/?$|events\/?$|(?:about|terms|privacy|disclaimer|copyright|corrections|community-guidelines|grievance)\/?$)/;
+export const PAGE_PATTERN = /^\/(?:$|install\/?$|(?:edition|article|author|tag|discussion|coverage|desk)\/[^/]+\/?$|live\/?$|watch\/?$|briefs\/?$|editions\/?$|community\/?$|events\/?$|(?:about|terms|privacy|disclaimer|copyright|corrections|community-guidelines|grievance)\/?$)/;
 
 // The app's own views (src/main.js), tested on the first part of the address without /en or /hi:
 // any other address that is not a file is a real 404 for search engines (src/worker.js).
-export const APP_ROUTES = new Set(["", "about", "coverage", "home", "desk", "briefs", "editions", "edition", "article", "author", "tag", "my", "live", "community", "discussion", "events", "watch", "tv", "shorts", "account", "saved", "search", "mybrief", "install", "epaper", ...LEGAL_ORDER.map(([k]) => k)]);
+export const APP_ROUTES = new Set(["", "about", "coverage", "home", "desk", "briefs", "editions", "edition", "article", "author", "tag", "my", "live", "community", "discussion", "events", "watch", "tv", "shorts", "account", "saved", "search", "mybrief", "install", "epaper", "markets", "magazine", ...LEGAL_ORDER.map(([k]) => k)]);
 
 // The e-paper (epaper.html, the app's e-paper view): its own title, description, canonical address,
 // languages and schema.org data. The Bengali paper is open to all and indexed; the English and Hindi
 // papers are for signed-in readers, so they are not.
-const EPAPER = {
-  bn: { title: "দৈনিক রাষ্ট্রিক্স ই-পেপার: আজকের কাগজ, প্রভাতী ও সান্ধ্য সংস্করণ", description: "দৈনিক রাষ্ট্রিক্সের ই-পেপার: রাষ্ট্রিক্স ২৪×৭ নিউজের ছাপা কাগজের মতো সাজানো প্রভাতী আর সান্ধ্য সংস্করণ, কলকাতা, পশ্চিমবঙ্গ, ভারত আর বিশ্বের খবর। বিনামূল্যে পড়ুন।", name: "দৈনিক রাষ্ট্রিক্স" },
-  en: { title: "Daily Rashtrix e-paper: today's paper, morning and evening editions", description: "Daily Rashtrix, the e-paper of Rashtrix 24×7 News: the morning and evening editions laid out like the printed paper, with news from Kolkata, West Bengal, India and the world.", name: "Daily Rashtrix" },
-  hi: { title: "दैनिक राष्ट्रिक्स ई-पेपर: आज का अख़बार, प्रभात और सांध्य संस्करण", description: "दैनिक राष्ट्रिक्स, राष्ट्रिक्स 24×7 न्यूज़ का ई-पेपर: छपे अख़बार जैसे सजे प्रभात और सांध्य संस्करण, कोलकाता, पश्चिम बंगाल, भारत और दुनिया की खबरें।", name: "दैनिक राष्ट्रिक्स" }
-};
+const EPAPER = Object.fromEntries(Object.keys(LANGUAGES).map(l => [l, {
+  bn: { title: `${SHORT.bn} ই-পেপার: আজকের কাগজ, প্রভাতী ও সান্ধ্য সংস্করণ`, description: `${SITE.bn}-এর ই-পেপার: ছাপা কাগজের মতো সাজানো প্রভাতী আর সান্ধ্য সংস্করণ।`, name: `${SHORT.bn} ই-পেপার` },
+  en: { title: `${SHORT.en} e-paper: today's paper, morning and evening editions`, description: `The e-paper of ${SITE.en}: the morning and evening editions laid out like the printed paper.`, name: `${SHORT.en} e-paper` },
+  hi: { title: `${SHORT.hi} ई-पेपर: आज का अख़बार, प्रभात और सांध्य संस्करण`, description: `${SITE.hi} का ई-पेपर: छपे अख़बार जैसे सजे प्रभात और सांध्य संस्करण।`, name: `${SHORT.hi} ई-पेपर` }
+}[l]]));
 export async function epaperPage(request, env, res) {
   const url = new URL(request.url), o = origin(request, env);
-  const lang = ["en", "hi"].includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : (url.pathname.match(/^\/(en|hi)\//) || [])[1] || "bn", t = EPAPER[lang];
+  const lang = PREFIXED_LANGS.includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : (url.pathname.match(LANG_PREFIX_SLASH) || [])[1] || DEFAULT, t = EPAPER[lang];
   if (url.searchParams.has("card")) return res;
-  const canonical = lang === "bn" ? `${o}/epaper` : `${o}/epaper?lang=${lang}`;
-  const head = [`<link rel="canonical" href="${esc(canonical)}">`, `<meta name="description" content="${esc(t.description)}">`, `<meta name="robots" content="${lang === "bn" ? "index, follow, max-image-preview:large" : "noindex, follow"}">`,
+  const canonical = lang === DEFAULT ? `${o}/epaper` : `${o}/epaper?lang=${lang}`;
+  const head = [`<link rel="canonical" href="${esc(canonical)}">`, `<meta name="description" content="${esc(t.description)}">`, `<meta name="robots" content="${lang === DEFAULT ? "index, follow, max-image-preview:large" : "noindex, follow"}">`,
     `<meta property="og:title" content="${esc(t.title)}">`, `<meta property="og:description" content="${esc(t.description)}">`, `<meta property="og:url" content="${esc(canonical)}">`,
     `<meta property="og:locale" content="${LOCALES[lang].replace("-", "_")}">`, `<meta name="twitter:card" content="summary_large_image">`,
     ld({ "@context": "https://schema.org", "@graph": [organization(o), { "@type": "WebPage", url: canonical, name: t.title, description: t.description, inLanguage: LOCALES[lang], isPartOf: { "@id": `${o}/#website` },
-      about: { "@type": "Periodical", name: t.name, alternateName: ["Daily Rashtrix", "দৈনিক রাষ্ট্রিক্স", "दैनिक राष्ट्रिक्स"], publisher: { "@id": `${o}/#organization` }, inLanguage: ["bn-IN", "en-IN", "hi-IN"] } },
-      breadcrumbs(o, [[SITE[lang], prefixed(lang, "/")], [t.name, lang === "bn" ? "/epaper" : `/epaper?lang=${lang}`]])] })].join("\n");
+      about: { "@type": "Periodical", name: t.name, alternateName: SITE_CONFIG.languages.enabled.map(l => EPAPER[l].name), publisher: { "@id": `${o}/#organization` }, inLanguage: SITE_CONFIG.languages.enabled.map(l => LANGUAGES[l].locale) } },
+      breadcrumbs(o, [[SITE[lang], prefixed(lang, "/")], [t.name, lang === DEFAULT ? "/epaper" : `/epaper?lang=${lang}`]])] })].join("\n");
   const out = new HTMLRewriter()
     .on("html", { element(el) { el.setAttribute("lang", LOCALES[lang]); } })
     .on("title", { element(el) { el.setInnerContent(t.title); } })

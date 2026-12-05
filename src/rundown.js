@@ -1,12 +1,14 @@
 // Bulletin producer: daily rundowns per channel, their items, templates that make rundowns every
-// day, the midnight (India time) archive with its as-run log, and proof-of-play reports.
+// day, the midnight (${tzLabel()}) archive with its as-run log, and proof-of-play reports.
 // Rundowns are kept for ARCHIVE_DAYS (default 90) and then deleted.
 import { ITEM_TYPES, itemScene, itemDuration, timings } from "./scenes.js";
 import { screenStory } from "./avo.js";
 import { CLOCK_DEFAULT, SEG_NAMES } from "./segments.js";
+import { zoned, tzLabel } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
 const now = () => new Date().toISOString();
-export const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+export const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const parse = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 const CH = ["h", "v"];
@@ -68,7 +70,7 @@ function clockItems(r) {
   for (let t = start; t < start + Math.min(720, r.slot_minutes); t++) {
     const m = t % 60, h = Math.floor(t / 60) % 24, at = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`, off = (t - start) * 60, c = CLOCK_DEFAULT[part(h)], half = Math.floor(t / 30);
     const seg = (slot, list) => { const name = list[(slot === "c" ? Math.floor(t / 15) : half) % list.length]; if (name) out.push({ type: "segment", at, off: off + (slot === "c" ? 1 : 0), title: SEG_NAMES[name] || name, duration: name === "soth" ? FIXED_LEN.soth : FIXED_LEN.seg, data: { name, at, fixed: true } }); };
-    if (m % 15 === 0) { const short = m % 30 !== 0; out.push({ type: "bulletin", at, off, title: short ? "খবর সংক্ষেপে" : "সংবাদ বুলেটিন", duration: short ? FIXED_LEN.short : FIXED_LEN.full, data: { short, at, fixed: true } }); if (short) seg("c", c.c); }
+    if (m % 15 === 0) { const short = m % 30 !== 0; out.push({ type: "bulletin", at, off, title: short ? oa("খবর সংক্ষেপে") : oa("সংবাদ বুলেটিন"), duration: short ? FIXED_LEN.short : FIXED_LEN.full, data: { short, at, fixed: true } }); if (short) seg("c", c.c); }
     if (m === 8 || m === 38) seg("a", c.a);
     // HEADLINES (the Headlines desk), straight before the bulletins at :00 and :30.
     if (m === 58 || m === 28) out.push({ type: "headlines", at, off, title: "HEADLINES", duration: FIXED_LEN.heads, data: { at, fixed: true } });
@@ -258,7 +260,7 @@ export async function handleRundowns(request, env, url, user, { json, err, audit
     const { results } = await env.DB.prepare(`SELECT a.day,a.at,a.channel,a.type,a.title,a.planned,a.actual,s.name AS sponsor FROM asrun a LEFT JOIN sponsors s ON s.id=a.sponsor_id WHERE a.sponsor_id IS NOT NULL ${sid ? "AND a.sponsor_id=?" : ""} AND a.day>=? AND a.day<=? ORDER BY a.at LIMIT 20000`).bind(...(sid ? [sid, from, to] : [from, to])).all();
     if (url.searchParams.get("format") === "csv") {
       const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csv = ["Date,Time (IST),Channel,Sponsor,What,Seconds", ...results.map(r => [r.day, new Date(Date.parse(r.at) + 5.5 * 3600e3).toISOString().slice(11, 19), r.channel === "h" ? "Horizontal" : "Vertical", r.sponsor, r.type === "adbox" ? "Ad box" : r.title, r.actual || r.planned].map(q).join(","))].join("\r\n");
+      const csv = [`Date,Time (${tzLabel()}),Channel,Sponsor,What,Seconds`, ...results.map(r => [r.day, zoned(Date.parse(r.at)).toISOString().slice(11, 19), r.channel === "h" ? "Horizontal" : "Vertical", r.sponsor, r.type === "adbox" ? "Ad box" : r.title, r.actual || r.planned].map(q).join(","))].join("\r\n");
       return new Response("﻿" + csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="proof-of-play-${from}-${to}.csv"` } });
     }
     return json({ from, to, rows: results }, 200, { "cache-control": "no-store" });

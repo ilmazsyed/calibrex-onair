@@ -1,0 +1,105 @@
+/* The site's layout choices (site.layout, src/site/config.js LAYOUTS). /site.js writes them on
+   <html data-layout="<home> <header> <cards> <density>">; each choice here changes the reader's
+   pages without touching their markup. The first choice of each is the look style.css draws, so
+   it needs no rules. Colours come only from the site's variables (/site.css). */
+
+/* ---------- Corners: site.layout.radius ---------- */
+#view .ed-card,#view .brief-card,#view .live-rail,#view .aside-card,#view .lc-card,#view .ed-lead{border-radius:var(--radius)}
+#view .side-item .thumb,#view .ed-card .thumb{border-radius:calc(var(--radius) * .75)}
+#view .ed-card .thumb{border-radius:0}
+
+/* ---------- Header ---------- */
+/* bar: the menu as a solid band in the brand colour across the page, held at the top. */
+html[data-layout~="bar"] .nameplate{border-bottom:0}
+html[data-layout~="bar"] .nav-dock{top:0;margin-top:12px;background:var(--red)}
+html[data-layout~="bar"] .nav-dock:before{display:none}
+html[data-layout~="bar"] .site-nav{max-width:none;border-radius:0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-layout~="bar"] .site-nav a{border-radius:0;padding:14px 16px;color:var(--on-red)}
+html[data-layout~="bar"] .site-nav a:hover{background:rgb(0 0 0 / .12);color:var(--on-red)}
+html[data-layout~="bar"] .site-nav a[aria-current=page]{background:rgb(0 0 0 / .22);color:var(--on-red);box-shadow:inset 0 -3px 0 var(--gold)}
+html[data-layout~="bar"] .site-nav .search-btn{background:rgb(255 255 255 / .16);color:var(--on-red)}
+
+/* centered: a newspaper front: the name in the middle, the menu between two rules under it. */
+html[data-layout~="centered"] .nameplate{flex-direction:column;align-items:center;text-align:center;gap:10px;border-bottom:0}
+html[data-layout~="centered"] .nameplate-link{justify-content:center}
+html[data-layout~="centered"] .nameplate-tag{flex-direction:column;align-items:center;margin-bottom:0}
+html[data-layout~="centered"] .mast-live{display:none}
+html[data-layout~="centered"] .nav-dock{margin-top:6px;background:var(--bg)}
+html[data-layout~="centered"] .site-nav{max-width:none;justify-content:flex-start;border-radius:0;padding:4px 0;background:none;border:0;border-top:1px solid var(--ink);border-bottom:3px double var(--ink);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-layout~="centered"] .site-nav a{border-radius:0;font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+html[data-layout~="centered"] .site-nav a[aria-current=page]{background:none;color:var(--red);box-shadow:inset 0 -2px 0 var(--red)}
+html[data-layout~="centered"] .site-nav .search-btn{margin-left:8px}
+/* (auto margins, not justify-content:center, so a long menu scrolls instead of losing its first links) */
+html[data-layout~="centered"] .site-nav>:first-child{margin-left:auto}
+html[data-layout~="centered"] .site-nav>:last-child{margin-right:auto}
+@media (min-width:761px){
+  html[data-layout~="centered"] header.wrap{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto}
+  html[data-layout~="centered"] header.wrap .utility-left{grid-column:1;grid-row:1;justify-self:start}
+  html[data-layout~="centered"] header.wrap .utility-right{grid-column:2;grid-row:1}
+  html[data-layout~="centered"] header.wrap .nameplate{grid-column:1/-1;grid-row:2;flex-direction:column;justify-content:center;gap:8px;padding:14px 0 4px}
+  html[data-layout~="centered"] header.wrap .nameplate-tag{text-align:center}
+  html[data-layout~="centered"] header.wrap .mast-rule{display:none}
+}
+
+/* split: the name above a thick brand rule, the menu as a dark band in the second colour. */
+html[data-layout~="split"] header.wrap .mast-rule{height:6px;background:var(--red);animation:none}
+html[data-layout~="split"] .nav-dock{top:0;margin-top:0;background:var(--maroon)}
+html[data-layout~="split"] .nav-dock:before{display:none}
+html[data-layout~="split"] .site-nav{max-width:none;border-radius:0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-layout~="split"] .site-nav a{border-radius:0;padding:13px 16px;color:var(--on-maroon);font-weight:700}
+html[data-layout~="split"] .site-nav a:hover{background:rgb(255 255 255 / .08);color:var(--on-maroon)}
+html[data-layout~="split"] .site-nav a[aria-current=page]{background:none;color:var(--on-maroon);box-shadow:inset 0 -4px 0 var(--gold)}
+html[data-layout~="split"] .site-nav .search-btn{background:rgb(255 255 255 / .12);color:var(--on-maroon)}
+
+/* ---------- Cards (the reader's panels; dialogs and menus keep their glass) ---------- */
+html[data-layout~="flat"] #view .glass{background:color-mix(in srgb,currentColor 4%,transparent);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-layout~="outline"] #view .glass{background:transparent;border:1px solid color-mix(in srgb,currentColor 18%,transparent);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-layout~="outline"] #view .ed-card:hover{border-color:var(--red)}
+html[data-layout~="shadow"] #view .glass{background:var(--bg);border:0;box-shadow:0 1px 2px rgb(0 0 0 / .06),0 12px 32px -10px rgb(0 0 0 / .22);backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ---------- Density ---------- */
+html[data-layout~="airy"] .band{margin-top:80px}
+html[data-layout~="airy"] .card-grid{gap:30px;margin-top:26px}
+html[data-layout~="airy"] .lead-grid{gap:38px;margin-top:40px}
+html[data-layout~="airy"] .ed-card .body{padding:22px 24px 26px}
+html[data-layout~="airy"] .ed-card h3,html[data-layout~="airy"] .side-item h3{font-size:22px;line-height:1.28}
+html[data-layout~="airy"] .side-stack{gap:24px}
+@media (min-width:1181px){html[data-layout~="airy"] .card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- Home page (desktop; phones have their own home page) ---------- */
+/* magazine: a cover story across the page (main.js homeHero), and a feature card in each desk. */
+.home-hero{display:none}
+html[data-layout~="magazine"] .home-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:30px;align-items:end;margin-top:26px;padding-bottom:26px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.home-hero .hh-pic{display:block;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:rgb(var(--red-rgb) / .1)}
+.home-hero .hh-pic img{width:100%;height:100%;object-fit:cover}
+.home-hero .hh-text{display:flex;flex-direction:column;gap:12px}
+.home-hero .hh-text b{font:700 clamp(30px,3.6vw,52px)/1.08 var(--serif);letter-spacing:-.01em}
+.home-hero .hh-text span:not(.kicker){font-size:18px;line-height:1.5;color:var(--muted)}
+.home-hero:hover b{color:var(--red)}
+@media (max-width:760px){html[data-layout~="magazine"] .home-hero{grid-template-columns:1fr;gap:16px}}
+@media (min-width:1181px){
+  html[data-layout~="magazine"] .home .desk-band .card-grid{grid-auto-flow:dense}
+  html[data-layout~="magazine"] .home .desk-band .card-grid>.ed-card:first-child{grid-column:span 2;grid-row:span 2}
+  html[data-layout~="magazine"] .home .desk-band .card-grid>.ed-card:first-child .thumb{height:auto;flex:1;min-height:300px}
+  html[data-layout~="magazine"] .home .desk-band .card-grid>.ed-card:first-child h3{font-size:30px}
+
+  /* river: one wide reading column with the latest news running down beside it; the desks as lists. */
+  html[data-layout~="river"] .home>.lead-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"mid latest" "side latest"}
+  html[data-layout~="river"] .home .lead-mid{grid-area:mid}
+  html[data-layout~="river"] .home .side-stack{grid-area:side}
+  html[data-layout~="river"] .home .latest-col{grid-area:latest}
+  html[data-layout~="river"] .home .side-item h3{font-size:26px}
+  html[data-layout~="river"] .home .desk-band .card-grid{grid-template-columns:1fr;gap:14px}
+  html[data-layout~="river"] .home .desk-band .ed-card{flex-direction:row;align-items:stretch}
+  html[data-layout~="river"] .home .desk-band .ed-card .thumb{flex:0 0 300px;height:auto;min-height:170px}
+  html[data-layout~="river"] .home .desk-band .ed-card h3{font-size:24px}
+
+  /* grid: the top stories as a row of boxes across the page, then the channel and the latest news. */
+  html[data-layout~="grid"] .home>.lead-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:"side side" "mid latest"}
+  html[data-layout~="grid"] .home .lead-mid{grid-area:mid}
+  html[data-layout~="grid"] .home .latest-col{grid-area:latest}
+  html[data-layout~="grid"] .home .side-stack{grid-area:side;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+  html[data-layout~="grid"] .home .side-stack>.kicker{grid-column:1/-1}
+  html[data-layout~="grid"] .home .side-item{padding:16px;border:1px solid var(--line);border-top:4px solid var(--red);border-radius:var(--radius)}
+  html[data-layout~="grid"] .home .desk-band .card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

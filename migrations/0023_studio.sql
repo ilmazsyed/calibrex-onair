@@ -1,4 +1,4 @@
--- Rashtrix Phases 3–5: the bulletin producer and PCR, clips in R2, the live studio, and the
+-- The TV control room: the bulletin producer and PCR, clips in R2, the live studio, and the
 -- extras (macros, guest directory, polls, comments, results boards, sponsors, as-run log).
 
 -- Clips kept in Cloudflare R2 (uploaded, or copied once from a Google Drive link).

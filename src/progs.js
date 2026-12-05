@@ -4,6 +4,7 @@
 // change loses its recorded voice), played at once on TV and/or Shorts, archived (kept, and out of
 // the two-day list) or deleted. Unarchived records go after seven days (cron).
 import { headsAired } from "./headlines.js";
+import { zoned, fromZoned } from "./site/runtime.js";
 const KINDS = ["bulletin", "segment", "headlines"];
 const clip = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -37,8 +38,8 @@ export async function handleProgs(request, env, url, user, { json, err, audit, p
   const [, , , , id, sub] = url.pathname.split("/").map(decodeURIComponent), m = request.method, b = m === "GET" ? {} : await request.json().catch(() => ({}));
   if (!id && m === "GET") {
     const archived = url.searchParams.get("archived") === "1";
-    // Today and yesterday (India time), or everything archived.
-    const ist = new Date(Date.now() + 5.5 * 3600e3), since = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() - 1) - 5.5 * 3600e3).toISOString();
+    // Today and yesterday (${tzLabel()}), or everything archived.
+    const ist = zoned(), since = new Date(fromZoned(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() - 1))).toISOString();
     const { results } = archived
       ? await env.DB.prepare("SELECT * FROM programmes WHERE status='archived' ORDER BY slot_at DESC LIMIT 300").all()
       : await env.DB.prepare("SELECT * FROM programmes WHERE status<>'archived' AND slot_at>=? ORDER BY slot_at DESC, channel LIMIT 600").bind(since).all();

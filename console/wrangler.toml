@@ -1,0 +1,30 @@
+# The OnAir console: runs in Calibrex's own Cloudflare account (never a customer's).
+#   npm run console:build && npx wrangler deploy -c console/wrangler.toml
+# Secrets (wrangler secret put … -c console/wrangler.toml):
+#   VAULT_KEY    32 random bytes, base64 (openssl rand -base64 32): encrypts customers' tokens and keys
+#   SETUP_TOKEN  any long random string: lets the first owner account be created; delete it afterwards
+#   RELEASE_TOKEN any long random string: lets scripts/release.mjs upload core releases
+name = "calibrex-onair-console"
+main = "worker.js"
+compatibility_date = "2026-10-16"
+
+[assets]
+directory = "../dist-console"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Health checks of every live app, and builds left running (lib/manage.js).
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "CDB"
+database_name = "onair-console"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Core releases the console builds customers' apps from (scripts/release.mjs uploads them).
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "onair-releases"

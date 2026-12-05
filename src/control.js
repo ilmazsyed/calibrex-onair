@@ -1,5 +1,6 @@
 import { breakingOf } from "./breakingof.js";
-// Realtime control for Rashtrix TV: one Durable Object per channel ("ctl:h", "ctl:v") and one per
+import { BRAND_EN, zoned } from "./site/runtime.js";
+// Realtime control for the TV channel: one Durable Object per channel ("ctl:h", "ctl:v") and one per
 // live-studio room ("room:<id>"). Screens connect over WebSocket and get every change in about a
 // second: the OBS/vMix outputs, the PCR, the producer, the app's players and the studio's guests.
 //
@@ -20,7 +21,7 @@ import { breakingOf } from "./breakingof.js";
 
 const now = () => Date.now();
 const iso = (t = now()) => new Date(t).toISOString();
-const istDay = (t = now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+const istDay = (t = now()) => zoned(t).toISOString().slice(0, 10);
 const DEFAULT = {
   mode: "auto", program: null, preview: null, rundown: null,
   transition: { type: "mix", ms: 600 },
@@ -218,14 +219,14 @@ export class TvControl {
     const outs = Object.entries(this.health).filter(([, h]) => h.role === "output" && !h.closed);
     const stalled = outs.find(([, h]) => t - h.seen < 30000 && h.stalledFor >= 10);
     const silent = outs.find(([, h]) => t - h.seen >= 30000 && t - h.seen < 120000);
-    if (stalled && !s.standby.on) { s.standby = { on: true, auto: true, reason: "A source stopped for 10 seconds" }; changed = true; this.alertStaff(`Rashtrix TV ${this.channel}: standby slate is up`, `A source stopped on output ${stalled[0]}.`); }
+    if (stalled && !s.standby.on) { s.standby = { on: true, auto: true, reason: "A source stopped for 10 seconds" }; changed = true; this.alertStaff(`${BRAND_EN.tv} ${this.channel}: standby slate is up`, `A source stopped on output ${stalled[0]}.`); }
     if (!stalled && s.standby.on && s.standby.auto) { s.standby = { on: false, auto: false, reason: "" }; changed = true; }
     // An output that went quiet only matters when no other output of the channel is on (a reload
     // or a restart comes back as a new one at once): then staff get one alert, in plain words.
     const alive = outs.some(([, h]) => t - h.seen < 30000);
     if (silent && !this.health[silent[0]].alerted) {
       this.health[silent[0]].alerted = true;
-      if (!alive) { const name = this.channel === "v" ? "Rashtrix Shorts" : "Rashtrix TV"; this.alertStaff(`${name}: the broadcast output stopped`, `The ${name} output page (OBS or the streaming machine) has not reported for 30 seconds. Check that it is open and online.`); }
+      if (!alive) { const name = this.channel === "v" ? `${BRAND_EN.shorts}` : `${BRAND_EN.tv}`; this.alertStaff(`${name}: the broadcast output stopped`, `The ${name} output page (OBS or the streaming machine) has not reported for 30 seconds. Check that it is open and online.`); }
     }
     for (const [id, h] of Object.entries(this.health)) if (t - h.seen > 6 * 3600e3) delete this.health[id];
     this.ctx.storage.put("health", this.health);
@@ -258,7 +259,7 @@ export class TvControl {
     const dev = ["mobile", "tablet", "desktop"].includes(m.dev) ? m.dev : "desktop", page = ["home", "watch", "app"].includes(m.page) ? m.page : "home";
     if (m.first === true) { add("tvv", ch); add("tvvdev", `${ch}:${dev}`); add("tvvpage", `${ch}:${page}`); }
     if (sec) {
-      const hr = new Date(t + 5.5 * 3600e3).getUTCHours();
+      const hr = zoned(t).getUTCHours();
       add("tvs", ch, sec); add("tvsound", `${ch}:on`, soundS); add("tvsound", `${ch}:off`, sec - soundS);
       add("tvhour", `${ch}:${hr}`, sec); add("tvdevs", `${ch}:${dev}`, sec); add("tvpages", `${ch}:${page}`, sec);
       // the kinds of item, and the items themselves (videos, AVO stories, explainers, ads)
@@ -268,7 +269,7 @@ export class TvControl {
       for (const it of items.slice(0, 6)) { const k = String(it?.k || ""), v = Math.max(0, Math.min(90, Math.round(Number(it?.s) || 0))); if (/^(video|avo|xpl|ad):[\w:-]{3,64}$/.test(k) && v) add("tvitem", `${ch}:${k}`, v); }
     }
     // how many are watching: the most at once in each five minutes, and in the day
-    const live = this.audNow().now, d = new Date(t + 5.5 * 3600e3), slot = `${String(d.getUTCHours()).padStart(2, "0")}:${String(Math.floor(d.getUTCMinutes() / 5) * 5).padStart(2, "0")}`;
+    const live = this.audNow().now, d = zoned(t), slot = `${String(d.getUTCHours()).padStart(2, "0")}:${String(Math.floor(d.getUTCMinutes() / 5) * 5).padStart(2, "0")}`;
     top("tvconc", `${ch}:${slot}`, live); top("tvpeak", ch, live);
     if (t - A.flushed >= 60e3) this.ctx.waitUntil(this.audFlush());
   }

@@ -7,17 +7,21 @@
 //
 // The file's own order: the NEWS NOW opener (3 s); the story (its pictures and uploaded videos
 // moving slowly, the headline, then each line of the script as a caption while it is read); each
-// byte in full with its name super; the Rashtrix end card.
+// byte in full with its name super; the the site end card.
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from "mp4-muxer";
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget } from "webm-muxer";
 import { newsBed, stingerSound } from "./engine.js";
+import { BADGE_SRC, SITE_HOST, SHADES, REGION } from "./site/runtime.js";
+import { normRegion } from "./site/region.js";
+import { OA, oa } from "./site/onair.js";
 
 // (some browsers give the first chunk no colour space; the MP4 needs one: the usual HD one)
 const fixMeta = m => { if (m?.decoderConfig && !m.decoderConfig.colorSpace?.primaries) m = { ...m, decoderConfig: { ...m.decoderConfig, colorSpace: { primaries: "bt709", transfer: "bt709", matrix: "bt709", fullRange: false } } }; return m; };
 const FPS = 30, SR = 48000, INTRO = 3, WIPE = 0.8, OUTRO = 2.8;
 const BN = "'Hind Siliguri', 'Noto Serif Bengali', sans-serif", SERIF = "'Noto Serif Bengali', 'Hind Siliguri', serif", LAT = "Montserrat, 'Hind Siliguri', sans-serif";
-const RED = "#c8100f", GOLD = "#D4A017", HI = "#f2c14e";
-const REGION = { bengal: "পশ্চিমবঙ্গ", kolkata: "কলকাতা", india: "ভারত", world: "বিশ্ব", bangladesh: "বাংলাদেশ", sports: "খেলা", entertainment: "বিনোদন", lifestyle: "জীবনধারা", diaspora: "প্রবাসী বাঙালি" };
+const RED = SHADES.primary, GOLD = SHADES.accent, HI = SHADES.accentLight;
+// The kicker: the story's region in the on-air language, from the site's desks (src/site/region.js).
+const regionName = r => { const k = normRegion(r); return k === "home" ? REGION.homeName(OA) : REGION.keyName(k, OA); };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), pr = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
 const eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
@@ -87,7 +91,7 @@ function build(x, A, V) {
   const caps = lines.map(l => { const d = span * l.length / chars, o = { l, a: lt, b: lt + d }; lt += d; return o; });
   // The story's pictures and uploaded videos in turn, each at least four seconds.
   const media = A.media, slots = Math.max(1, Math.min(media.length, Math.floor((story.b - story.a) / 4))), each = (story.b - story.a) / slots;
-  const kick = REGION[x.region] || "";
+  const kick = regionName(x.region) || "";
 
   function strap(c, tt, a) {
     // NEWS UPDATE and the headline, on the white bar; the gold line under it shows the story's progress.
@@ -103,9 +107,9 @@ function build(x, A, V) {
   }
   function jacket(c, a) {
     logoAt(c, A.logo, W - pad - (V ? 110 : 118), V ? 60 : 44, V ? 158 : 170, a);
-    font(c, 800, V ? 34 : 32); const w1 = c.measureText("খবর").width, w2 = kick ? c.measureText(kick).width + 34 : 0, h = V ? 62 : 58, y = V ? 150 : 56;
+    font(c, 800, V ? 34 : 32); const w1 = c.measureText(oa("খবর")).width, w2 = kick ? c.measureText(kick).width + 34 : 0, h = V ? 62 : 58, y = V ? 150 : 56;
     c.save(); c.globalAlpha = a; c.fillStyle = RED; rr(c, pad, y, w1 + 48 + w2 + (kick ? 14 : 0), h, h / 2); c.fill();
-    c.fillStyle = "#fff"; c.textBaseline = "middle"; c.fillText("খবর", pad + 24, y + h / 2 + 2);
+    c.fillStyle = "#fff"; c.textBaseline = "middle"; c.fillText(oa("খবর"), pad + 24, y + h / 2 + 2);
     if (kick) { c.fillStyle = HI; rr(c, pad + w1 + 40, y + 9, w2, h - 18, (h - 18) / 2); c.fill(); c.fillStyle = "#1a0405"; font(c, 800, V ? 28 : 26); c.fillText(kick, pad + w1 + 57, y + h / 2 + 2); }
     c.restore();
   }
@@ -125,7 +129,7 @@ function build(x, A, V) {
       font(c, 900, V ? 120 : 150, LAT); const w1 = c.measureText("NEWS").width, w2 = c.measureText("NOW").width, gap = 40, bw = w2 + 70, tw = w1 + gap + bw, bx = cx - tw / 2 + w1 + gap, by = cy - (V ? 80 : 70), bh = V ? 160 : 190, k = eo(pr(lt2, .5, 1.1));
       c.globalAlpha = a; c.fillStyle = "#fff"; c.textBaseline = "middle"; c.fillText("NEWS", cx - tw / 2, by + bh / 2 + 6);
       c.globalAlpha = k; c.fillStyle = RED; rr(c, bx, by, bw * k, bh, 14); c.fill(); c.fillStyle = "#fff"; c.fillText("NOW", bx + 35, by + bh / 2 + 6);
-      c.globalAlpha = eo(pr(lt2, 1, 1.6)); font(c, 700, V ? 56 : 60, SERIF); c.fillStyle = HI; c.textAlign = "center"; c.fillText("এই মুহূর্তের খবর", cx, by + bh + (V ? 90 : 80));
+      c.globalAlpha = eo(pr(lt2, 1, 1.6)); font(c, 700, V ? 56 : 60, SERIF); c.fillStyle = HI; c.textAlign = "center"; c.fillText(oa("এই মুহূর্তের খবর"), cx, by + bh + (V ? 90 : 80));
       c.globalAlpha = 1; c.fillStyle = GOLD; const lw = W * .5 * eo(pr(lt2, .9, 2)); c.fillRect(cx - lw / 2, by + bh + (V ? 170 : 150), lw, 5);
     } else if (p.kind === "story") {
       const i = Math.min(slots - 1, Math.floor(lt2 / each)), m = media.length ? media[i % media.length] : null, k = (lt2 - i * each) / each;
@@ -159,7 +163,7 @@ function build(x, A, V) {
       if (b.name || b.title) {   // the name super
         font(c, 800, V ? 46 : 48); const nw = c.measureText(b.name || "").width; font(c, 600, V ? 30 : 30); const tw2 = c.measureText(b.title || "").width, bw = Math.max(nw, tw2) + 60, bh = b.title ? (V ? 128 : 126) : (V ? 84 : 84), y0 = sy - bh - (V ? 70 : 44);
         c.save(); c.globalAlpha = a; c.translate((1 - a) * -40, 0);
-        c.fillStyle = RED; rr(c, pad, y0 - 46, 150, 46, 6); c.fill(); c.fillStyle = "#fff"; c.textBaseline = "middle"; font(c, 700, 26); c.fillText("বক্তব্য", pad + 20, y0 - 22);
+        c.fillStyle = RED; rr(c, pad, y0 - 46, 150, 46, 6); c.fill(); c.fillStyle = "#fff"; c.textBaseline = "middle"; font(c, 700, 26); c.fillText(oa("বক্তব্য"), pad + 20, y0 - 22);
         c.fillStyle = "#fff"; rr(c, pad, y0, bw, bh, 6); c.fill(); c.fillStyle = GOLD; c.fillRect(pad, y0, 8, bh);
         c.fillStyle = "#111"; font(c, 800, V ? 46 : 48); c.fillText(b.name || "", pad + 30, y0 + (b.title ? bh * .34 : bh / 2) + 2);
         if (b.title) { c.fillStyle = "#555"; font(c, 600, 30); c.fillText(b.title, pad + 30, y0 + bh * .74); }
@@ -169,8 +173,8 @@ function build(x, A, V) {
       backdrop(c, W, H, tt, A.map);
       const a = eo(pr(lt2, .3, 1)), cx = W / 2, lh = V ? 430 : 380;
       logoAt(c, A.logo, cx - lh * (A.logo ? A.logo.naturalWidth / A.logo.naturalHeight : .7) / 2, H / 2 - lh * .72 + (1 - a) * 30, lh, a);
-      c.textAlign = "center"; c.globalAlpha = eo(pr(lt2, .7, 1.3)); font(c, 800, V ? 64 : 68, SERIF); c.fillStyle = "#fff"; c.fillText("খবর দেখুন, শুনুন, পড়ুন", cx, H / 2 + lh * .36);
-      c.globalAlpha = eo(pr(lt2, 1.1, 1.7)); font(c, 800, V ? 36 : 38, LAT); c.fillStyle = HI; c.fillText("rashtrix.live", cx, H / 2 + lh * .36 + (V ? 110 : 110));
+      c.textAlign = "center"; c.globalAlpha = eo(pr(lt2, .7, 1.3)); font(c, 800, V ? 64 : 68, SERIF); c.fillStyle = "#fff"; c.fillText(oa("খবর দেখুন, শুনুন, পড়ুন"), cx, H / 2 + lh * .36);
+      c.globalAlpha = eo(pr(lt2, 1.1, 1.7)); font(c, 800, V ? 36 : 38, LAT); c.fillStyle = HI; c.fillText(`${SITE_HOST}`, cx, H / 2 + lh * .36 + (V ? 110 : 110));
       c.globalAlpha = 1; c.fillStyle = GOLD; const lw = W * .4 * eo(pr(lt2, .8, 1.8)); c.fillRect(cx - lw / 2, H / 2 + lh * .36 + (V ? 86 : 88), lw, 4);
       if (tt > total - .4) { c.globalAlpha = pr(tt, total - .4, total); c.fillStyle = "#000"; c.fillRect(0, 0, W, H); }
     }
@@ -213,7 +217,7 @@ export async function makeAvoFile(x, { orient = "h", onProgress = () => {}, canc
   await Promise.all(['800 40px "Noto Serif Bengali"', '700 40px "Hind Siliguri"', '600 40px "Hind Siliguri"', '900 40px Montserrat'].map(f => document.fonts.load(f, "অআকখ RX").catch(() => {})));
   const dec = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR });
   const [logo, map, imgs, vids, voices, bytes] = await Promise.all([
-    loadImg("/brand/logo.webp"), loadImg("/brand/worldmap-dots.webp"),
+    loadImg(BADGE_SRC), loadImg("/tv/worldmap-dots.svg"),
     Promise.all((x.images || []).map(async i => { const im = await loadImg(i.src); if (im) im.credit = i.credit || ""; return im; })),
     Promise.all((x.videos || []).filter(v => v.kind !== "yt").map(v => loadVideo(v.url))),
     Promise.all((x.voice || []).map(u => decode(dec, u))),

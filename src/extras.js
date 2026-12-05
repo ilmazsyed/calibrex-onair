@@ -2,11 +2,14 @@
 // civic results boards (official figures only, locked during the exit-poll blackout), viewer
 // comments to curate for the screen (app; YouTube live chat and Facebook when their keys are set),
 // sponsors for the ad box (rotated by weight; proof of play from the as-run log), the বঙ্গাব্দ
-// date and Kolkata weather for the clock and ticker, the audit-log report, and stories imported
-// from the Rashtrix Command Centre (NRCS) into rundowns.
+// date and the home city's weather for the clock and ticker, the audit-log report, and stories imported
+// from the site's Command Centre (NRCS) into rundowns.
 import { ytCall, ytReady } from "./youtube.js";
 import { control } from "./controlroom.js";
 import { marketForScreens } from "./markets.js";
+import { TZ, SHADES, REGION, SITE_LANGS, on } from "./site/runtime.js";
+import { OA, oa3 } from "./site/onair.js";
+const BENGALI_SITE = SITE_LANGS.includes("bn");
 
 const now = () => new Date().toISOString();
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -15,7 +18,7 @@ const bn = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d
 async function getSetting(env, key) { const r = await env.DB.prepare("SELECT value FROM settings WHERE key=?").bind(key).first(); return r ? parse(r.value, null) : null; }
 async function putSetting(env, key, v) { await env.DB.prepare("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key, JSON.stringify(v)).run(); }
 
-/* ---------- বঙ্গাব্দ: the Bengali date as West Bengal keeps it ---------- */
+/* ---------- বঙ্গাব্দ: the Bengali date as it is kept in West Bengal (Bengali sites only) ---------- */
 // The month is the sidereal sign the Sun is in at the start of the day (00:00 IST): a month
 // begins on the first day that starts after the saṅkrānti. Sun longitude from Meeus (low
 // precision, ~0.01°) less the Lahiri ayanāṁśa.
@@ -29,6 +32,7 @@ function siderealSun(ms) {
   return ((apparent - ayanamsa) % 360 + 360) % 360;
 }
 export function bangabda(t = Date.now()) {
+  // (the Bengali calendar is reckoned in India's time wherever the site is)
   const IST = 5.5 * 3600e3, dayStart = d => Math.floor((d + IST) / 864e5) * 864e5 - IST;   // 00:00 IST
   const start = dayStart(t), sign = d => Math.floor(siderealSun(d) / 30);
   const m = sign(start);
@@ -39,40 +43,46 @@ export function bangabda(t = Date.now()) {
   return { day, month: m, year, text: `${bn(day)} ${MONTHS[m]} ${bn(year)}` };
 }
 
-/* ---------- Kolkata weather (Open-Meteo: free, no key), every 30 minutes ---------- */
-const WMO = c => c === 0 ? "পরিষ্কার আকাশ" : c <= 2 ? "আংশিক মেঘলা" : c === 3 ? "মেঘলা আকাশ" : c <= 48 ? "কুয়াশা" : c <= 57 ? "গুঁড়ি গুঁড়ি বৃষ্টি" : c <= 67 ? "বৃষ্টি" : c <= 77 ? "তুষারপাত" : c <= 82 ? "বৃষ্টি" : c <= 86 ? "তুষারপাত" : "বজ্রবিদ্যুৎ-সহ বৃষ্টি";
+/* ---------- The home city's weather (Open-Meteo: free, no key), every 30 minutes ---------- */
+// The site's own city: the first of site.region.weather.
+// The sky in words, in the on-air language (src/site/onair.js).
+const WMO_BN = c => c === 0 ? "পরিষ্কার আকাশ" : c <= 2 ? "আংশিক মেঘলা" : c === 3 ? "মেঘলা আকাশ" : c <= 48 ? "কুয়াশা" : c <= 57 ? "গুঁড়ি গুঁড়ি বৃষ্টি" : c <= 67 ? "বৃষ্টি" : c <= 77 ? "তুষারপাত" : c <= 82 ? "বৃষ্টি" : c <= 86 ? "তুষারপাত" : "বজ্রবিদ্যুৎ-সহ বৃষ্টি";
+const WMO_EN = c => c === 0 ? "Clear sky" : c <= 2 ? "Partly cloudy" : c === 3 ? "Overcast" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Rain showers" : c <= 86 ? "Snow showers" : "Thunderstorm";
+const WMO_HI = c => c === 0 ? "साफ़ आसमान" : c <= 2 ? "आंशिक बादल" : c === 3 ? "घने बादल" : c <= 48 ? "कोहरा" : c <= 57 ? "बूंदाबांदी" : c <= 67 ? "बारिश" : c <= 77 ? "बर्फ़बारी" : c <= 82 ? "बौछारें" : c <= 86 ? "बर्फ़ की बौछारें" : "गरज के साथ बारिश";
+const WMO = c => ({ bn: WMO_BN, en: WMO_EN, hi: WMO_HI })[OA](c);
 export async function weather(env) {
-  const w = await getSetting(env, "weather_kolkata");
+  const home = REGION.weather[0];
+  if (!home) return null;
+  const w = await getSetting(env, "weather_home");
   if (w && Date.now() - w.at < 30 * 60e3) return w;
   try {
-    const r = await fetch(env.WEATHER_ENDPOINT || "https://api.open-meteo.com/v1/forecast?latitude=22.5726&longitude=88.3639&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FKolkata", { signal: AbortSignal.timeout(6000) });
+    const r = await fetch(env.WEATHER_ENDPOINT || `https://api.open-meteo.com/v1/forecast?latitude=${home.lat}&longitude=${home.lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=${encodeURIComponent(TZ)}`, { signal: AbortSignal.timeout(6000) });
     const d = (await r.json()).current;
     const out = { at: Date.now(), temp: Math.round(d.temperature_2m), humidity: Math.round(d.relative_humidity_2m), text: WMO(d.weather_code) };
-    out.line = `কলকাতার আবহাওয়া: ${bn(out.temp)}° সেলসিয়াস, ${out.text}, আর্দ্রতা ${bn(out.humidity)}%`;
-    await putSetting(env, "weather_kolkata", out);
+    out.line = oa3(`${home.bn || home.en}, আবহাওয়া: ${bn(out.temp)}° সেলসিয়াস, ${out.text}, আর্দ্রতা ${bn(out.humidity)}%`,
+      `${home.en}, weather: ${out.temp}°C, ${out.text.toLowerCase()}, humidity ${out.humidity}%`,
+      `${home.hi || home.en}, मौसम: ${out.temp}° सेल्सियस, ${out.text}, नमी ${out.humidity}%`);
+    await putSetting(env, "weather_home", out);
     return out;
   } catch {   // try again in ten minutes, keeping the last reading meanwhile
-    await putSetting(env, "weather_kolkata", { ...(w || { line: "" }), at: Date.now() - 20 * 60e3 }).catch(() => {});
+    await putSetting(env, "weather_home", { ...(w || { line: "" }), at: Date.now() - 20 * 60e3 }).catch(() => {});
     return w || null;
   }
 }
 
-/* ---------- The weather briefing: West Bengal and India (Open-Meteo, one request), every 30 min ---------- */
+/* ---------- The weather briefing: home and the country (Open-Meteo, one request), every 30 min ---------- */
 // The channel's full-screen weather briefing after each bulletin, and the two-place weather row
 // under the clock, read this: each place's temperature (now, today's high and low), humidity,
 // wind and the kind of weather, which picks the animation (sun, cloud, rain, storm, wind, heat,
 // fog, clear night).
-export const WX_PLACES = [
-  ["wb", "Kolkata", "কলকাতা", 22.5726, 88.3639], ["wb", "Darjeeling", "দার্জিলিং", 27.041, 88.2663], ["wb", "Howrah", "হাওড়া", 22.5958, 88.2636],
-  ["wb", "Nadia", "নদিয়া", 23.4058, 88.4906], ["wb", "Bankura", "বাঁকুড়া", 23.2324, 87.0716], ["wb", "Birbhum", "বীরভূম", 23.9095, 87.5276],
-  ["wb", "Medinipur", "মেদিনীপুর", 22.4246, 87.3214], ["wb", "Murshidabad", "মুর্শিদাবাদ", 24.0983, 88.2675], ["wb", "South 24 Parganas", "দক্ষিণ ২৪ পরগনা", 22.3565, 88.432],
-  ["in", "Delhi", "দিল্লি", 28.6139, 77.209], ["in", "Mumbai", "মুম্বই", 19.076, 72.8777], ["in", "Bengaluru", "বেঙ্গালুরু", 12.9716, 77.5946],
-  ["in", "Hyderabad", "হায়দরাবাদ", 17.385, 78.4867], ["in", "Chennai", "চেন্নাই", 13.0827, 80.2707], ["in", "Guwahati", "গুয়াহাটি", 26.1445, 91.7362],
-  ["in", "Srinagar", "শ্রীনগর", 34.0837, 74.7973], ["in", "Ahmedabad", "আমদাবাদ", 23.0225, 72.5714]
-];
+// The places: site.region.weather (src/site/region.js); the first is the site's own city, the
+// `home` ones make the regional board and the rest the country's. A site without places has no
+// weather.
+export const WX_PLACES = REGION.weather.map(p => [p.zone, p.en, p.bn || p.en, p.lat, p.lon, p.hi || p.en]);
 const WX_KIND = { storm: ["Thunderstorm", "ঝড়বৃষ্টি"], rain: ["Rain", "বৃষ্টি"], heat: ["Heatwave", "তীব্র গরম"], wind: ["Windy", "ঝোড়ো হাওয়া"], fog: ["Fog", "কুয়াশা"], cloud: ["Cloudy", "মেঘলা"], sun: ["Sunny", "রোদ ঝলমলে"], clear: ["Clear sky", "পরিষ্কার আকাশ"] };
 const wxKind = (code, temp, wind, day) => code >= 95 ? "storm" : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) ? "rain" : temp >= 36 ? "heat" : wind >= 30 ? "wind" : code === 45 || code === 48 ? "fog" : code >= 2 ? "cloud" : day ? "sun" : "clear";
 export async function weatherBrief(env) {
+  if (!WX_PLACES.length) return null;
   const w = await getSetting(env, "weather_brief");
   if (w && Date.now() - w.at < 30 * 60e3) return w;
   try {
@@ -81,13 +91,13 @@ export async function weatherBrief(env) {
     u.searchParams.set("longitude", WX_PLACES.map(p => p[4]).join(","));
     u.searchParams.set("current", "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day");
     u.searchParams.set("daily", "temperature_2m_max,temperature_2m_min");
-    u.searchParams.set("timezone", "Asia/Kolkata"); u.searchParams.set("forecast_days", "1");
+    u.searchParams.set("timezone", TZ); u.searchParams.set("forecast_days", "1");
     const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
     const data = await r.json(), list = Array.isArray(data) ? data : [data];
-    const places = WX_PLACES.map(([zone, en, bnName], i) => {
+    const places = WX_PLACES.map(([zone, en, bnName, , , hiName], i) => {
       const c = list[i]?.current || {}, d = list[i]?.daily || {};
       const temp = Math.round(c.temperature_2m), wind = Math.round(c.wind_speed_10m), kind = wxKind(c.weather_code, temp, wind, c.is_day !== 0);
-      return { zone, en, bn: bnName, temp, hi: Math.round(d.temperature_2m_max?.[0]), lo: Math.round(d.temperature_2m_min?.[0]), hum: Math.round(c.relative_humidity_2m), wind, kind, kindEn: WX_KIND[kind][0], kindBn: WX_KIND[kind][1] };
+      return { zone, en, bn: bnName, hi: hiName, temp, hi: Math.round(d.temperature_2m_max?.[0]), lo: Math.round(d.temperature_2m_min?.[0]), hum: Math.round(c.relative_humidity_2m), wind, kind, kindEn: WX_KIND[kind][0], kindBn: WX_KIND[kind][1] };
     }).filter(p => Number.isFinite(p.temp));
     const out = { at: Date.now(), places };
     if (places.length) await putSetting(env, "weather_brief", out);
@@ -105,11 +115,12 @@ export async function tvExtras(env) {
   const [polls, boards, w, brief, market] = await Promise.all([
     env.DB.prepare("SELECT id,question,options,status FROM polls WHERE status IN ('open','closed') AND created_at > datetime('now','-7 days') ORDER BY created_at DESC LIMIT 10").all().then(r => r.results).catch(() => []),
     env.DB.prepare("SELECT * FROM results_boards ORDER BY updated_at DESC LIMIT 10").all().then(r => r.results).catch(() => []),
-    weather(env), weatherBrief(env).catch(() => null), marketForScreens(env).catch(() => null)
+    weather(env), weatherBrief(env).catch(() => null), on("markets") ? marketForScreens(env).catch(() => null) : null
   ]);
   const counts = polls.length ? (await env.DB.prepare(`SELECT poll_id, choice, COUNT(*) AS n FROM poll_votes WHERE poll_id IN (${polls.map(() => "?").join(",")}) GROUP BY poll_id, choice`).bind(...polls.map(p => p.id)).all()).results : [];
   const value = {
-    bangabda: bangabda().text,
+    // (the Bengali calendar: only on a site that publishes in Bengali)
+    bangabda: BENGALI_SITE ? bangabda().text : "",
     weather: w?.line || "",
     weatherPlaces: brief?.places || [],
     weatherAt: brief?.at || null,
@@ -150,7 +161,7 @@ async function fetchFacebook(env, liveId) {
   return n;
 }
 
-/* ---------- Rashtrix Command Centre (self-hosted NRCS): approved stories ---------- */
+/* ---------- the site Command Centre (self-hosted NRCS): approved stories ---------- */
 async function nrcsToken(env, fresh = false) {
   const t = await getSetting(env, "nrcs_token");
   if (t && !fresh && Date.now() - t.at < 20 * 864e5) return t.token;
@@ -167,7 +178,7 @@ async function nrcsStories(env) {
   const { stories = [] } = await r.json();
   // Only stories ready for a rundown (the Command Centre's own rule: Approved or On Air).
   return stories.filter(s => ["Approved", "On Air"].includes(s.stage)).slice(0, 100).map(s => ({
-    id: s.id, title: s.headlineBn || s.headline, slug: [s.section, s.priority !== "Normal" ? s.priority : ""].filter(Boolean).join(" · "),
+    id: s.id, title: (OA === "bn" && s.headlineBn) || s.headline || s.headlineBn, slug: [s.section, s.priority !== "Normal" ? s.priority : ""].filter(Boolean).join(" · "),
     script: s.script || "", duration: Number(s.durationSec) || 60, reporter: s.reporter || "", video: "", lowerThird: "", lowerTitle: ""
   }));
 }
@@ -190,7 +201,7 @@ export async function handleExtras(request, env, url, { json, err, currentUser, 
     cache.at = 0;
     return ok({ counted: !!r.meta.changes });
   }
-  if (p === "/api/polls" && m === "GET") { const x = await tvExtras(env); return json({ polls: x.polls.filter(q => q.status === "open"), note: "এটি বৈজ্ঞানিক সমীক্ষা নয়।" }, 200, { "cache-control": "no-cache" }); }
+  if (p === "/api/polls" && m === "GET") { const x = await tvExtras(env); return json({ polls: x.polls.filter(q => q.status === "open"), note: oa3("এটি বৈজ্ঞানিক সমীক্ষা নয়।", "This is not a scientific survey.", "यह वैज्ञानिक सर्वेक्षण नहीं है।") }, 200, { "cache-control": "no-cache" }); }
   // Signed-in readers can send a comment to the channel (the desk chooses what goes on screen).
   if (p === "/api/comments" && m === "POST") {
     const u = await currentUser(request, env); if (!u) return err("Sign in to send a comment.", 401);
@@ -223,14 +234,14 @@ export async function handleExtras(request, env, url, { json, err, currentUser, 
     if (id && m === "DELETE") { await env.DB.batch([env.DB.prepare("DELETE FROM poll_votes WHERE poll_id=?").bind(id), env.DB.prepare("DELETE FROM polls WHERE id=?").bind(id)]); await audit("poll.delete", "poll", id, {}); return done(); }
   }
   if (sect === "boards") {
-    const rows = r => (Array.isArray(r) ? r : []).slice(0, 12).map(x => ({ party: clean(x.party, 40), colour: /^#[0-9a-f]{3,6}$/i.test(x.colour || "") ? x.colour : "#AA0404", won: Math.max(0, Number(x.won) || 0), leading: Math.max(0, Number(x.leading) || 0), votes: Math.max(0, Number(x.votes) || 0) }));
+    const rows = r => (Array.isArray(r) ? r : []).slice(0, 12).map(x => ({ party: clean(x.party, 40), colour: /^#[0-9a-f]{3,6}$/i.test(x.colour || "") ? x.colour : SHADES.primary, won: Math.max(0, Number(x.won) || 0), leading: Math.max(0, Number(x.leading) || 0), votes: Math.max(0, Number(x.votes) || 0) }));
     const blackout = v => v && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
     if (!id && m === "GET") { const { results } = await env.DB.prepare("SELECT * FROM results_boards ORDER BY updated_at DESC").all(); return json({ boards: results.map(x => ({ ...x, rows: parse(x.rows, []), blackout: x.blackout_until && Date.parse(x.blackout_until) > Date.now() })) }, 200, { "cache-control": "no-store" }); }
     if (!id && m === "POST" || id && m === "PUT") {
       if (!clean(b.source, 120)) return err("Name the official source (e.g. Election Commission of India). Only official figures go on air.");
       const bid = id || crypto.randomUUID();
       await env.DB.prepare("INSERT INTO results_boards (id,title,kind,total,rows,source,blackout_until,updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title, kind=excluded.kind, total=excluded.total, rows=excluded.rows, source=excluded.source, blackout_until=excluded.blackout_until, updated_at=excluded.updated_at")
-        .bind(bid, clean(b.title, 100) || "ফলাফল", b.kind === "votes" ? "votes" : "seats", Math.max(0, Number(b.total) || 0), JSON.stringify(rows(b.rows)), clean(b.source, 120), blackout(b.blackoutUntil), now()).run();
+        .bind(bid, clean(b.title, 100) || oa3("ফলাফল", "Results", "नतीजे"), b.kind === "votes" ? "votes" : "seats", Math.max(0, Number(b.total) || 0), JSON.stringify(rows(b.rows)), clean(b.source, 120), blackout(b.blackoutUntil), now()).run();
       await audit("results.update", "board", bid, { source: b.source }); return done({ id: bid });
     }
     if (id && m === "DELETE") { await env.DB.prepare("DELETE FROM results_boards WHERE id=?").bind(id).run(); return done(); }

@@ -1,5 +1,6 @@
 // Stories as stored in D1, shared by the API (worker.js) and the HTML pages (seo.js).
 import { WRITERS, DEFAULT_WRITER, writer } from "./writers.js";
+import { DEFAULT_LANG } from "./site/runtime.js";
 
 export const ARTICLE_COLS = "id,slug,kind,title,dek,topic,category,status,image_url,hero_url,hero_caption,video_url,source_url,published_at,updated_at,writer,tags,alert_state,text_hash,lang,origin,corrected_at,correction_note,pulled_at,hidden_langs,length(body) AS body_length";
 // Every kind of story (the desk's articles, wire rewrites and briefs) lives at /article/<slug>.
@@ -19,7 +20,7 @@ export function toArticle(row, { body = false } = {}) {
     title: row.title, dek: row.dek || "", topic: row.topic || row.category, category: row.category,
     imageUrl: wire ? "" : row.image_url || "", heroUrl: wire ? "" : row.hero_url || "", heroCaption: wire ? "" : row.hero_caption || "", videoUrl: wire ? "" : row.video_url || "",
     image: wire ? "" : row.image_url || row.hero_url || "",
-    lang: row.lang || "bn", origin: row.origin || "desk", correctedAt: row.corrected_at || "", correctionNote: row.correction_note || "",
+    lang: row.lang || DEFAULT_LANG, origin: row.origin || "desk", correctedAt: row.corrected_at || "", correctionNote: row.correction_note || "",
     sourceUrl: row.source_url || "", publishedAt: row.published_at, updatedAt: row.updated_at,
     hiddenLangs: String(row.hidden_langs || "").split(",").filter(Boolean),
     writer: w.key, author: w.name, status: row.status, tags: splitTags(row.tags), alertState: row.alert_state || "", textHash: row.text_hash || "",

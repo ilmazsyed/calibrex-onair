@@ -5,6 +5,7 @@ import { handleRundowns } from "./rundown.js";
 import { handleClips, markClipUsed } from "./clips.js";
 import { handleProgs } from "./progs.js";
 import { handleAds } from "./ads.js";
+import { TZ, tzLabel } from "./site/runtime.js";
 
 const CH = ["h", "v"];
 // Commands that change what goes on air are written to the audit log (who did what, when).
@@ -106,7 +107,7 @@ export async function handleControlRoom(request, env, url, { json, err, currentU
     if (boardId) {
       const bd = await env.DB.prepare("SELECT blackout_until FROM results_boards WHERE id=?").bind(boardId).first();
       if (!bd) return err("Results board not found.", 404);
-      if (bd.blackout_until && Date.parse(bd.blackout_until) > Date.now()) return err(`Blackout until ${new Date(bd.blackout_until).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST: results cannot go on air yet.`);
+      if (bd.blackout_until && Date.parse(bd.blackout_until) > Date.now()) return err(`Blackout until ${new Date(bd.blackout_until).toLocaleString("en-IN", { timeZone: TZ })} ${tzLabel()}: results cannot go on air yet.`);
     }
     if (b.cmd === "macro" && b.args?.id) {
       const m = await env.DB.prepare("SELECT * FROM macros WHERE id=?").bind(b.args.id).first();

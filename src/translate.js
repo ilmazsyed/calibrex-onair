@@ -4,9 +4,10 @@
 // note. Site pages are written in English (src/legal.js) with Bengali and Hindi versions.
 import { ABOUT, LEGAL } from "./legal.js";
 import { textHash } from "./store.js";
+import { SITE_LANGS, DEFAULT_LANG } from "./site/runtime.js";
 
-export const LANGS = ["bn", "en", "hi"];
-export const PAGE_LANGS = ["bn", "hi"];   // site pages are written in English
+export const LANGS = SITE_LANGS;
+export const PAGE_LANGS = SITE_LANGS.filter(l => l !== "en");   // site pages are written in English
 export const isLang = l => LANGS.includes(l);
 
 /* ---------- Site pages: About and the legal pages ---------- */
@@ -21,8 +22,8 @@ export async function pageVer(key) {
 // src_ver records which English text a translation was written from, so the control room can
 // say when the English has changed since; the translation stays on the site until it is updated.
 export async function articleTranslations(env, lang, articles) {
-  if (!isLang(lang) || !articles.some(a => (a.lang || "bn") !== lang)) return new Map();
-  const ids = articles.filter(a => (a.lang || "bn") !== lang).map(a => a.id);
+  if (!isLang(lang) || !articles.some(a => (a.lang || DEFAULT_LANG) !== lang)) return new Map();
+  const ids = articles.filter(a => (a.lang || DEFAULT_LANG) !== lang).map(a => a.id);
   const results = [];
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
@@ -33,7 +34,7 @@ export async function articleTranslations(env, lang, articles) {
   return out;
 }
 export function overlay(a, t, lang) {
-  const own = a.lang || "bn";
+  const own = a.lang || DEFAULT_LANG;
   if (!t || own === lang) return { ...a, lang: own, original: own };
   let tagLabels = []; try { tagLabels = JSON.parse(t.tags || "[]"); } catch { /* keep English */ }
   const out = { ...a, title: t.title, dek: t.dek, topic: t.topic || a.topic, heroCaption: t.hero_caption || a.heroCaption, lang, original: own, machine: t.model === "gemini" || t.model === "indictrans2",

@@ -1,11 +1,12 @@
-// The e-paper: two editions a day, the morning one at 7:00 and the evening one at 17:00 (India
-// time), in Bengali (free for all), English and Hindi (for signed-in readers).
+// The e-paper: two editions a day, the morning one at 7:00 and the evening one at 17:00 (the
+// site's time), in the site's main language (free for all) and its other languages (for
+// signed-in readers): the paper is made in the main language and translated.
 //
 // Each edition is built on its own as a draft four hours before its deadline (45 minutes before
 // the edition) from the stories the desks sent to the newsprint (Breaking, AVO, Wire and article
 // desks: the pool) and the day's published stories, by weight and desk, page by page: the front
-// page (a lead with its pictures or video, and seven more), Kolkata, West Bengal, India, the
-// world, sports, entertainment and lifestyle, and the horoscope. Until the editor touches it the
+// page (a lead with its pictures or video, and seven more), the city, the region and the country
+// (named after the site's desks), the world, sports, entertainment and lifestyle, and the horoscope. Until the editor touches it the
 // draft is rebuilt every 20 minutes with what is new; the editor chooses the lead, moves and
 // orders stories and their pictures, and approves it. The owner and the people they choose are
 // reminded from four hours before the deadline (every 30 minutes, every 10 in the last hour)
@@ -16,16 +17,22 @@ import { translateTexts } from "./mt.js";
 import { geminiJSON, BENGALI_STYLE } from "./wiredesk.js";
 import { sendPush } from "./push.js";
 import { ownerPush, ownerTelegram } from "./ownerbrief.js";
-import { writer } from "./writers.js";
+import { writer, DEFAULT_WRITER } from "./writers.js";
 import { bangabda, weather } from "./extras.js";
+import { BRAND_EN, siteCity, zoned, fromZoned, SITE_HOST, REGION, DESK_LIST, SITE_LANGS, DEFAULT_LANG } from "./site/runtime.js";
+import { OA, oa3, oaDigits } from "./site/onair.js";
 
-const IST = 5.5 * 3600e3, DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
+// The paper's own language (the site's main one; src/site/onair.js) and the languages it is
+// translated into.
+const BASE = OA, OTHERS = ["bn", "en", "hi"].filter(l => l !== BASE && SITE_LANGS.includes(l));
+
+const DEADLINE = 45 * 60e3, REMIND = 4 * 3600e3, BUILD_EVERY = 20 * 60e3;
 export const SLOTS = { morning: 7, evening: 17 };
 export const SLOT_NAME = { morning: { bn: "প্রভাতী সংস্করণ", en: "Morning Edition", hi: "प्रभात संस्करण" }, evening: { bn: "সান্ধ্য সংস্করণ", en: "Evening Edition", hi: "सांध्य संस्करण" } };
-const istDay = ms => new Date(ms + IST).toISOString().slice(0, 10);
-export const editionAt = (day, slot) => Date.parse(`${day}T${String(SLOTS[slot]).padStart(2, "0")}:00:00Z`) - IST;
+const istDay = ms => zoned(ms).toISOString().slice(0, 10);
+export const editionAt = (day, slot) => fromZoned(Date.parse(`${day}T${String(SLOTS[slot]).padStart(2, "0")}:00:00Z`));
 const nowIso = (t = Date.now()) => new Date(t).toISOString();
-const bnNum = v => String(v).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const bnNum = oaDigits;
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 // (a story's text: paragraphs kept, separated by a blank line)
 const cleanBody = (v, n = 20000) => String(v ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, n);
@@ -33,17 +40,23 @@ const htmlText = h => cleanBody(String(h || "").replace(/<\/(p|h\d|li|blockquote
 const J = (t, d) => { try { return JSON.parse(t || ""); } catch { return d; } };
 
 // The pages, in order: each takes the desks named (the front page takes the best of all).
+// The city, region and country pages are named after the site's own desks (src/site/region.js);
+// a page whose level the site has no desk for is left out.
+const T = (k, fb) => ({ bn: REGION.keyName(k, "bn") || fb.bn, en: REGION.keyName(k, "en") || fb.en, hi: REGION.keyName(k, "hi") || fb.hi });
 export const PAGES = [
   { key: "front", title: { bn: "প্রথম পাতা", en: "Front Page", hi: "मुख्य पृष्ठ" } },
-  { key: "kolkata", keys: ["kolkata"], title: { bn: "কলকাতা", en: "Kolkata", hi: "कोलकाता" } },
-  { key: "bengal", keys: ["bengal"], title: { bn: "পশ্চিমবঙ্গ", en: "West Bengal", hi: "पश्चिम बंगाल" } },
-  { key: "india", keys: ["india", "other", "business"], title: { bn: "দেশ", en: "India", hi: "देश" } },
-  { key: "world", keys: ["world", "bangladesh"], title: { bn: "বিদেশ", en: "World", hi: "विदेश" } },
+  ...(REGION.city ? [{ key: "city", keys: ["city"], title: T("city", {}) }] : []),
+  ...(REGION.home ? [{ key: "region", keys: ["region"], title: T("region", {}) }] : []),
+  { key: "country", keys: ["country", "other", "business", ...(REGION.city ? [] : ["city"]), ...(REGION.home ? [] : ["region"])], title: REGION.country ? T("country", {}) : { bn: "দেশ", en: "The Country", hi: "देश" } },
+  { key: "world", keys: ["world", "near"], title: { bn: "বিদেশ", en: "World", hi: "विदेश" } },
   { key: "sports", keys: ["sports"], title: { bn: "খেলা", en: "Sports", hi: "खेल" } },
   { key: "life", keys: ["entertainment", "lifestyle"], title: { bn: "বিনোদন ও জীবনধারা", en: "Entertainment & Life", hi: "मनोरंजन और जीवन" } },
   { key: "stars", title: { bn: "রাশিফল", en: "Horoscope", hi: "राशिफल" } }
 ];
-const pageOf = (desk, text) => { const c = String(desk || "").toLowerCase(); if (c === "entertainment" || c === "lifestyle") return "life"; const k = deskKey(desk, text); return PAGES.find(p => (p.keys || []).includes(k))?.key || "india"; };
+// Page keys stored before the pages were named from the site.
+const OLD_PAGE = { kolkata: "city", bengal: "region", india: "country" };
+export const pageKey = k => OLD_PAGE[k] || k;
+const pageOf = (desk, text) => { const beat = DESK_LIST.find(d => d.category === desk)?.beat; if (beat === "entertainment" || beat === "lifestyle") return "life"; const k = deskKey(desk, text); return PAGES.find(p => (p.keys || []).includes(k))?.key || "country"; };
 export const SIGNS = ["মেষ", "বৃষ", "মিথুন", "কর্কট", "সিংহ", "কন্যা", "তুলা", "বৃশ্চিক", "ধনু", "মকর", "কুম্ভ", "মীন"];
 
 /* ---------- settings: who is reminded ---------- */
@@ -68,7 +81,7 @@ async function mediaOf(env, a) {
 }
 const firstLine = t => clean(String(t || "").replace(/<[^>]+>/g, " "), 600).split(/(?<=[।.!?])\s/)[0] || "";
 async function articleItem(env, a, from = "") {
-  return { ref: `a:${a.id}`, byline: a.kind === "article" && a.writer && a.writer !== "rashtrix-desk" ? clean(writer(a.writer)?.name, 120) : "", title: clean(a.title, 240), dek: clean(a.dek, 360) || firstLine(a.body), desk: a.category || "", slug: a.slug, kind: a.kind || "article", at: a.published_at, from, page: pageOf(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`), media: await mediaOf(env, a), pri: bulletinRank(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`) };
+  return { ref: `a:${a.id}`, byline: a.kind === "article" && a.writer && a.writer !== DEFAULT_WRITER ? clean(writer(a.writer)?.name, 120) : "", title: clean(a.title, 240), dek: clean(a.dek, 360) || firstLine(a.body), desk: a.category || "", slug: a.slug, kind: a.kind || "article", at: a.published_at, from, page: pageOf(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`), media: await mediaOf(env, a), pri: bulletinRank(a.category, `${a.title} ${String(a.body || "").slice(0, 300)}`) };
 }
 function poolCard(p) {
   const c = J(p.content, {});
@@ -90,7 +103,7 @@ async function candidates(env, day, slot) {
     }
     if (p.kind !== "article") { const c = poolCard(p); if (c.title && !seen.has(c.title)) { seen.add(c.title); out.push({ ...c, sent: true }); } }
   }
-  const pick = async since => (await env.DB.prepare(`SELECT * FROM articles WHERE status='published' AND lang='bn' AND pulled_at IS NULL AND published_at >= ? AND published_at <= ? ORDER BY published_at DESC LIMIT 140`).bind(since, new Date(at).toISOString()).all()).results;
+  const pick = async since => (await env.DB.prepare(`SELECT * FROM articles WHERE status='published' AND lang='${DEFAULT_LANG}' AND pulled_at IS NULL AND published_at >= ? AND published_at <= ? ORDER BY published_at DESC LIMIT 140`).bind(since, new Date(at).toISOString()).all()).results;
   let rows = await pick(from); if (rows.length < 24) rows = await pick(wide);
   for (const a of rows) if (!seen.has(a.id)) { seen.add(a.id); out.push(await articleItem(env, a)); }
   return out;
@@ -100,7 +113,7 @@ const rank = (a, b) => (b.sent ? 1 : 0) - (a.sent ? 1 : 0) || a.pri - b.pri || (
 function layout(items, lead = "") {
   const all = items.slice().sort(rank), used = new Set(), take = x => { used.add(x.ref); return x; };
   const first = all.find(x => x.ref === lead) || all.find(hasPic) || all[0];
-  const pages = PAGES.map(p => ({ key: p.key, title: p.title.bn, items: [] }));
+  const pages = PAGES.map(p => ({ key: p.key, title: p.title[BASE], items: [] }));
   if (first) pages[0].items.push(take(first));
   all.filter(x => !used.has(x.ref)).slice(0, 7).forEach(x => pages[0].items.push(take(x)));
   for (const x of all) { if (used.has(x.ref)) continue; const pg = pages.find(p => p.key === x.page); if (pg && pg.items.length < 9) pg.items.push(take(x)); }
@@ -108,7 +121,7 @@ function layout(items, lead = "") {
 }
 async function horoscope(env, day, slot) {
   const schema = { type: "OBJECT", properties: { signs: { type: "ARRAY", items: { type: "OBJECT", properties: { bn: { type: "STRING" }, en: { type: "STRING" }, hi: { type: "STRING" } }, required: ["bn", "en", "hi"] } } }, required: ["signs"] };
-  const system = `You write a newspaper's daily horoscope column for Rashtrix 24×7 News (Kolkata), in Bengali, English and Hindi; the three say the same thing. Twelve signs in order: Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces. For each, two short sentences (about 25 words) of gentle, warm, everyday guidance (work, money, family, health, a lucky colour or number); never frightening, never a medical or financial instruction.\n\n${BENGALI_STYLE}`;
+  const system = `You write a newspaper's daily horoscope column for ${BRAND_EN.name}${siteCity("en") ? ` (${siteCity("en")})` : ""}, in Bengali, English and Hindi; the three say the same thing. Twelve signs in order: Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces. For each, two short sentences (about 25 words) of gentle, warm, everyday guidance (work, money, family, health, a lucky colour or number); never frightening, never a medical or financial instruction.\n\n${BENGALI_STYLE}`;
   try { const r = await geminiJSON(env, system, `The ${slot === "morning" ? "morning" : "evening"} edition of ${day}. Write the twelve signs.`, schema); const s = (r?.signs || []).slice(0, 12); if (s.length === 12) return { bn: s.map(x => clean(x.bn, 400)), en: s.map(x => clean(x.en, 400)), hi: s.map(x => clean(x.hi, 400)) }; } catch { /* none today */ }
   return {};
 }
@@ -135,13 +148,13 @@ async function localise(env, pages, lang) {
   }
   const want = [];
   for (const p of out) {
-    p.title = PAGES.find(x => x.key === p.key)?.title[lang] || p.title;
+    p.key = pageKey(p.key); p.title = PAGES.find(x => x.key === p.key)?.title[lang] || p.title;
     for (const x of p.items) { const t = x.ref.startsWith("a:") && !x.edited ? tr.get(x.ref.slice(2)) : null; if (t?.title) { x.title = t.title; x.dek = t.dek || x.dek; } else want.push(x); }
   }
   // (what has no translation yet: machine-translated now, from Bengali)
   if (want.length) {
     const texts = want.flatMap(x => [x.title, x.dek || "", x.body || ""]);
-    const done = await translateTexts(env, lang, texts, { from: "bn" }).catch(() => texts);
+    const done = await translateTexts(env, lang, texts, { from: BASE }).catch(() => texts);
     want.forEach((x, i) => { x.title = done[i * 3] || x.title; x.dek = done[i * 3 + 1] || x.dek; if (x.body) x.body = done[i * 3 + 2] || x.body; });
   }
   return out;
@@ -161,9 +174,9 @@ async function addText(env, pages, lang) {
     if (x.body) { x.text = excerpt(x.body, TEXT_MAX * 2); continue; }
     if (!x.ref.startsWith("a:")) { x.text = x.dek || ""; continue; }
     const a = art.get(x.ref.slice(2)); if (!a) { x.text = x.dek || ""; continue; }
-    if ((a.lang || "bn") === lang) x.text = excerpt(a.body);
+    if ((a.lang || BASE) === lang) x.text = excerpt(a.body);
     else if (tr.get(a.id)) x.text = excerpt(tr.get(a.id));
-    else (want[a.lang || "bn"] ||= []).push([x, excerpt(a.body, 700)]);
+    else (want[a.lang || BASE] ||= []).push([x, excerpt(a.body, 700)]);
   }
   // (no translation of the story yet: its opening, machine-translated; else the translated summary,
   // never another language's text)
@@ -177,22 +190,24 @@ export async function printEdition(env, id, by = "auto", t = Date.now()) {
   const row = await env.DB.prepare("SELECT * FROM epaper_editions WHERE id=?").bind(id).first(); if (!row) return null;
   const pages = J(row.pages, []), own = J(row.lang_edits, {});
   const made = async l => addText(env, own[l]?.length ? structuredClone(own[l]) : await localise(env, pages, l), l);
-  const langs = { bn: await addText(env, structuredClone(pages), "bn"), en: await made("en"), hi: await made("hi") };
+  const langs = { [BASE]: await addText(env, structuredClone(pages), BASE) };
+  for (const l of OTHERS) langs[l] = await made(l);
   await env.DB.prepare("UPDATE epaper_editions SET status='published', langs=?, published_at=?, updated_at=?, approved_by=COALESCE(approved_by,?) WHERE id=?").bind(JSON.stringify(langs), nowIso(t), nowIso(t), by, id).run();
   return true;
 }
 
 /* ---------- reminders ---------- */
 async function remind(env, row, minsLeft, t) {
-  const s = await epaperSettings(env), name = SLOT_NAME[row.slot].bn, dl = new Date(editionAt(row.day, row.slot) - DEADLINE + IST).toISOString().slice(11, 16);
-  const title = `ই-পেপার: ${name} অনুমোদনের অপেক্ষায়`, body = `শেষ সময় ${bnNum(dl)}। আর ${bnNum(minsLeft)} মিনিট বাকি। খসড়া তৈরি আছে, দেখে অনুমোদন করুন।`, url = "/newsprint.html";
+  const s = await epaperSettings(env), name = SLOT_NAME[row.slot][BASE], dl = zoned(editionAt(row.day, row.slot) - DEADLINE).toISOString().slice(11, 16);
+  const title = oa3(`ই-পেপার: ${name} অনুমোদনের অপেক্ষায়`, `E-paper: the ${name} awaits approval`, `ई-पेपर: ${name} मंज़ूरी के इंतज़ार में`),
+    body = oa3(`শেষ সময় ${bnNum(dl)}। আর ${bnNum(minsLeft)} মিনিট বাকি। খসড়া তৈরি আছে, দেখে অনুমোদন করুন।`, `Deadline ${dl}. ${minsLeft} minutes left. The draft is ready: check it and approve.`, `आख़िरी समय ${dl}। ${minsLeft} मिनट बाक़ी। मसौदा तैयार है, देखकर मंज़ूरी दीजिए।`), url = "/newsprint.html";
   await env.DB.prepare("INSERT INTO settings (key,value) VALUES ('epaper_alert',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({ title, body, url, at: nowIso() })).run();
   await ownerPush(env, { title, body, url }).catch(() => {});
   await ownerTelegram(env, `<b>${title}</b>\n${body}\n${env.SITE_URL || ""}${url}`).catch(() => {});
   const ids = (s.recipients || []).filter(Boolean).slice(0, 20);
   if (ids.length) {
     const { results } = await env.DB.prepare(`SELECT endpoint FROM push_subscriptions WHERE user_id IN (${ids.map(() => "?").join(",")}) LIMIT 40`).bind(...ids).all().catch(() => ({ results: [] }));
-    const subject = env.SITE_URL || "mailto:alerts@rashtrix.invalid";
+    const subject = env.SITE_URL || (SITE_HOST ? `https://${SITE_HOST}` : "mailto:alerts@example.invalid");
     await Promise.all(results.map(x => sendPush(env, x.endpoint, subject)));
   }
   await env.DB.prepare("UPDATE epaper_editions SET reminded_at=? WHERE id=?").bind(nowIso(t), row.id).run();
@@ -221,13 +236,13 @@ export async function epaperStep(env, t = Date.now()) {
 }
 
 /* ---------- what readers read ---------- */
-export async function readerEdition(env, { day, slot, lang = "bn" } = {}) {
+export async function readerEdition(env, { day, slot, lang = BASE } = {}) {
   const row = day && slot
     ? await env.DB.prepare("SELECT * FROM epaper_editions WHERE id=? AND status='published'").bind(`${day}:${slot}`).first()
     : await env.DB.prepare("SELECT * FROM epaper_editions WHERE status='published' ORDER BY published_at DESC LIMIT 1").first();
   if (!row) return null;
   const langs = J(row.langs, {});
-  let pages = langs[lang] || (lang === "bn" ? J(row.pages, []) : langs.en || J(row.pages, []));
+  let pages = langs[lang] || (lang === BASE ? J(row.pages, []) : langs.en || J(row.pages, []));
   // (an edition printed before the paper carried its stories' text: the text added once, and kept)
   if (!pages.some(p => p.items.some(x => x.text))) {
     pages = await addText(env, structuredClone(pages), lang).catch(() => pages);
@@ -241,7 +256,7 @@ export async function readerEdition(env, { day, slot, lang = "bn" } = {}) {
   pages.forEach(p => p.items.forEach(x => { if (upd.has(x.ref)) x.updated = true; delete x.pri; }));
   const { results: list } = await env.DB.prepare("SELECT id, day, slot FROM epaper_editions WHERE status='published' ORDER BY published_at DESC LIMIT 30").all();
   const at = editionAt(row.day, row.slot), wx = await weather(env).catch(() => null);
-  return { id: row.id, day: row.day, slot: row.slot, lang, name: SLOT_NAME[row.slot][lang], publishedAt: row.published_at, at: new Date(at).toISOString(), bangabda: bangabda(at).text, weather: wx ? { temp: wx.temp, text: wx.text } : null, pages, horoscope: hz[lang] || hz.bn || [], editions: list };
+  return { id: row.id, day: row.day, slot: row.slot, lang, name: SLOT_NAME[row.slot][lang], publishedAt: row.published_at, at: new Date(at).toISOString(), bangabda: SITE_LANGS.includes("bn") ? bangabda(at).text : "", weather: wx ? { temp: wx.temp, text: wx.text } : null, pages, horoscope: hz[lang] || hz.bn || [], editions: list };
 }
 
 /* ---------- the control room (the Newsprint desk) ---------- */
@@ -274,8 +289,8 @@ export async function handleNewsprint(request, env, url, user, { json, err, audi
     const next = []; for (const d of [istDay(t), istDay(t + 864e5)]) for (const slot of Object.keys(SLOTS)) { const at = editionAt(d, slot); if (at > t - 30 * 60e3) next.push({ id: `${d}:${slot}`, day: d, slot, at: new Date(at).toISOString(), deadline: new Date(at - DEADLINE).toISOString(), draftFrom: new Date(at - DEADLINE - REMIND).toISOString() }); }
     return json({ editions: eds.results, next: next.slice(0, 2), pool: pool.results.map(p => ({ ...p, content: J(p.content, {}) })), settings: s, owner: !!isOwner, users: users.results.map(u => ({ id: u.id, name: u.name || u.email, role: u.role })) }, 200, { "cache-control": "no-store" });
   }
-  const LG = ["en", "hi"].includes(url.searchParams.get("lang") || b.lang) ? (url.searchParams.get("lang") || b.lang) : "bn";
-  if (parts[0] === "story" && m === "GET" && LG !== "bn") {
+  const LG = OTHERS.includes(url.searchParams.get("lang") || b.lang) ? (url.searchParams.get("lang") || b.lang) : BASE;
+  if (parts[0] === "story" && m === "GET" && LG !== BASE) {
     // (its translation when there is one, else the Bengali put into the language now)
     const ref = url.searchParams.get("ref") || "";
     let src = { title: "", dek: "", body: "", byline: "" };
@@ -283,15 +298,15 @@ export async function handleNewsprint(request, env, url, user, { json, err, audi
       const t = await env.DB.prepare("SELECT title, dek, body FROM translations WHERE kind='article' AND ref=? AND lang=? AND status IN ('ready','manual')").bind(ref.slice(2), LG).first().catch(() => null);
       if (t?.body) return json({ title: t.title || "", dek: t.dek || "", body: htmlText(t.body), byline: "" }, 200, { "cache-control": "no-store" });
       const a = await env.DB.prepare("SELECT title, dek, body, lang FROM articles WHERE id=?").bind(ref.slice(2)).first();
-      if (a) { if ((a.lang || "bn") === LG) return json({ title: a.title, dek: a.dek || "", body: htmlText(a.body), byline: "" }, 200, { "cache-control": "no-store" }); src = { title: a.title, dek: a.dek || "", body: htmlText(a.body).slice(0, 4000) }; }
+      if (a) { if ((a.lang || BASE) === LG) return json({ title: a.title, dek: a.dek || "", body: htmlText(a.body), byline: "" }, 200, { "cache-control": "no-store" }); src = { title: a.title, dek: a.dek || "", body: htmlText(a.body).slice(0, 4000) }; }
     } else if (ref.startsWith("p:")) { const q = await env.DB.prepare("SELECT content FROM epaper_pool WHERE id=?").bind(ref.slice(2)).first(); const c = J(q?.content, {}); src = { title: c.title || "", dek: c.dek || "", body: htmlText(cleanBody(c.body)).slice(0, 4000) }; }
     if (!src.body) return json({ title: "", dek: "", body: "", byline: "" }, 200, { "cache-control": "no-store" });
-    const done = await translateTexts(env, LG, [src.body], { from: "bn" }).catch(() => [""]);
+    const done = await translateTexts(env, LG, [src.body], { from: BASE }).catch(() => [""]);
     return json({ title: "", dek: "", body: done[0] && done[0] !== src.body ? done[0] : "", byline: "" }, 200, { "cache-control": "no-store" });
   }
   // stories added to the English or Hindi pages: their headlines put into the language
   if (parts[0] === "localise" && m === "POST") {
-    if (LG === "bn") return ok({ items: b.items || [] });
+    if (LG === BASE) return ok({ items: b.items || [] });
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 12).map(SAFE_ITEM).filter(x => x.ref && x.title);
     const [pg] = await localise(env, [{ key: "front", title: "", items }], LG);
     return ok({ items: pg.items });
@@ -319,23 +334,23 @@ export async function handleNewsprint(request, env, url, user, { json, err, audi
     const items = (await candidates(env, day, slot)).sort(rank);
     // English and Hindi: as edited by hand, else as printed, else made now from the Bengali draft
     let pages = J(row.pages, []), own = false, auto = false;
-    if (LG !== "bn") { const e = J(row.lang_edits, {})[LG], pr = J(row.langs, {})[LG]; if (e?.length) { pages = e; own = true; } else if (row.status === "published" && pr?.length) pages = pr; else { pages = await localise(env, pages, LG); auto = true; } }
-    else if (row.status === "published" && J(row.langs, {}).bn?.length) pages = J(row.langs, {}).bn;
+    if (LG !== BASE) { const e = J(row.lang_edits, {})[LG], pr = J(row.langs, {})[LG]; if (e?.length) { pages = e; own = true; } else if (row.status === "published" && pr?.length) pages = pr; else { pages = await localise(env, pages, LG); auto = true; } }
+    else if (row.status === "published" && J(row.langs, {})[BASE]?.length) pages = J(row.langs, {})[BASE];
     pages.forEach(p => p.items.forEach(x => { delete x.text; delete x.updated; delete x.pri; }));
     const langs = J(row.lang_edits, {});
-    return json({ edition: { ...row, pages, lang: LG, own, auto, edited: { en: !!langs.en?.length, hi: !!langs.hi?.length }, horoscope: J(row.horoscope, {}), langs: undefined, lang_edits: undefined }, candidates: items, deadline: new Date(editionAt(day, slot) - DEADLINE).toISOString(), at: new Date(editionAt(day, slot)).toISOString() }, 200, { "cache-control": "no-store" });
+    return json({ edition: { ...row, pages, lang: LG, own, auto, edited: Object.fromEntries(OTHERS.map(l => [l, !!langs[l]?.length])), base: BASE, others: OTHERS, horoscope: J(row.horoscope, {}), langs: undefined, lang_edits: undefined }, candidates: items, deadline: new Date(editionAt(day, slot) - DEADLINE).toISOString(), at: new Date(editionAt(day, slot)).toISOString() }, 200, { "cache-control": "no-store" });
   }
   const row = await env.DB.prepare("SELECT * FROM epaper_editions WHERE id=?").bind(id).first();
   if (parts[1] === "build" && m === "POST") { if (row?.status === "published") return err("This edition is already out."); await buildEdition(env, day, slot, { force: true }); await audit("epaper.build", "epaper", id, {}); return ok(); }
   if (!row) return err("Not found.", 404);
   if (!parts[1] && m === "PUT") {
     const out = row.status === "published";
-    const pages = (Array.isArray(b.pages) ? b.pages : []).filter(p => PAGES.some(x => x.key === p.key)).map(p => ({ key: p.key, title: PAGES.find(x => x.key === p.key).title[LG], items: (p.items || []).slice(0, 12).map(SAFE_ITEM).filter(x => x.ref && x.title) }));
+    const pages = (Array.isArray(b.pages) ? b.pages : []).map(p => ({ ...p, key: pageKey(p?.key) })).filter(p => PAGES.some(x => x.key === p.key)).map(p => ({ key: p.key, title: PAGES.find(x => x.key === p.key).title[LG], items: (p.items || []).slice(0, 12).map(SAFE_ITEM).filter(x => x.ref && x.title) }));
     if (!pages.length || !pages[0].items.length) return err("The front page needs at least its lead story.");
     const langs = J(row.langs, {}), own = J(row.lang_edits, {});
     // (a printed paper: the readers' pages are made again from these at once, with their text)
     if (out) langs[LG] = await addText(env, structuredClone(pages), LG);
-    if (LG === "bn") {
+    if (LG === BASE) {
       await env.DB.prepare("UPDATE epaper_editions SET pages=?, lead=?, langs=?, touched=1, status=CASE WHEN status='approved' THEN 'draft' ELSE status END, updated_at=? WHERE id=?").bind(JSON.stringify(pages), pages[0].items[0].ref, JSON.stringify(langs), nowIso(), id).run();
     } else {
       own[LG] = pages;
@@ -345,7 +360,7 @@ export async function handleNewsprint(request, env, url, user, { json, err, audi
   }
   // English or Hindi made again from the Bengali (the hand edits in that language are dropped)
   if (parts[1] === "relang" && m === "POST") {
-    if (LG === "bn") return err("Choose English or Hindi.");
+    if (LG === BASE) return err("Choose a translation language.");
     const own = J(row.lang_edits, {}); delete own[LG];
     const langs = J(row.langs, {});
     if (row.status === "published") langs[LG] = await addText(env, await localise(env, J(row.pages, []), LG), LG);

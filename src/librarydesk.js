@@ -6,6 +6,7 @@ import { shell, api, toast, fail, esc, $, $$, fmt } from "./crshell.js";
 import { digits } from "./i18n.js";
 import { mountTV } from "./engine.js";
 import "./library.css";
+import { BRAND_EN } from "./site/runtime.js";
 
 const S = { d: null, tab: "yt", ch: "all", age: "all", q: "", kind: "all", showDel: false, sel: new Set(), open: new Set() };
 const CH = { h: "TV", v: "Shorts" };
@@ -53,8 +54,8 @@ function draw() {
 function drawYT() {
   const d = S.d;
   const pls = d.playlists.filter(p => S.ch === "all" || p.ch === S.ch);
-  return `<form class="panel lb-add" id="addPl"><h2>Add a playlist</h2><p class="muted">Playlists are added here and only here. Paste a playlist (or a channel's) address from the Rashtrix YouTube channel; its videos come in within a minute.</p>
-      <div class="row"><select name="channel"><option value="h">Rashtrix TV (16:9)</option><option value="v">Rashtrix Shorts (9:16)</option></select><input name="ref" required placeholder="https://www.youtube.com/playlist?list=…" style="flex:2"><input name="title" placeholder="Name (optional)"><button class="btn red">Add playlist</button></div></form>
+  return `<form class="panel lb-add" id="addPl"><h2>Add a playlist</h2><p class="muted">Playlists are added here and only here. Paste a playlist (or a channel's) address from the ${BRAND_EN.short} YouTube channel; its videos come in within a minute.</p>
+      <div class="row"><select name="channel"><option value="h">${BRAND_EN.tv} (16:9)</option><option value="v">${BRAND_EN.shorts} (9:16)</option></select><input name="ref" required placeholder="https://www.youtube.com/playlist?list=…" style="flex:2"><input name="title" placeholder="Name (optional)"><button class="btn red">Add playlist</button></div></form>
     ${pls.length ? pls.map(p => {
       const list = p.videos.filter(v => (S.showDel || !v.deleted) && qOk(v.title) && ageOk(v.addedAt, !!v.keep || p.keepAll));
       const open = S.open.has(p.id) || S.q || pls.length <= 3;
@@ -130,7 +131,7 @@ function drawClips() {
 function drawLives() {
   const list = S.d.lives.filter(l => (S.ch === "all" || l.ch === S.ch) && qOk(l.title + l.ref));
   return `<form class="panel lb-add" id="addLive"><h2>Add a live</h2><p class="muted">A YouTube live (any channel) or a Facebook live video. Lives never clear; remove one when it is over.</p>
-      <div class="row"><select name="channel"><option value="h">Rashtrix TV</option><option value="v">Rashtrix Shorts</option></select><input name="ref" required placeholder="YouTube live or Facebook video address" style="flex:2"><input name="title" placeholder="Name (optional)"><button class="btn red">Add live</button></div></form>
+      <div class="row"><select name="channel"><option value="h">${BRAND_EN.tv}</option><option value="v">${BRAND_EN.shorts}</option></select><input name="ref" required placeholder="YouTube live or Facebook video address" style="flex:2"><input name="title" placeholder="Name (optional)"><button class="btn red">Add live</button></div></form>
     <div class="lb-lives">${list.map(l => `<div class="panel lb-live${l.onAir ? " air" : ""}"><span class="lb-badge ${l.ch}">${CH[l.ch]}</span><span class="lb-badge">${l.fb ? "Facebook" : "YouTube"}</span>
       <b data-no-tr>${esc(l.title || l.ref)}</b><small class="muted" data-no-tr>${esc(l.ref)}</small>
       <span>${l.onAir ? `<span class="lb-clear soon">ON AIR</span>` : l.liveNow ? `<span class="lb-kept">Broadcasting now</span>` : `<span class="lb-use">Not broadcasting</span>`}</span>

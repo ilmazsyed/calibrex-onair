@@ -11,6 +11,7 @@ import { STYLES, SHOT_TYPES, timeline, playExplainer, makeExplainerFile, xplHasY
 // (for the desk's own checks: ?rxdebug exposes the drawing engine)
 if (/[?&]rxdebug/.test(location.search)) window.__xpl = { loadAssets, film };
 import "./xpldesk.css";
+import { BRAND_EN, TZ, SITE } from "./site/runtime.js";
 
 const S = { grp: savedTab("xpl"),  list: [], cfg: {}, cur: null, dirty: false, media: [], orient: "h", pv: null, stories: null, form: { style: "politics", minutes: 2, sex: "f" } };
 const ago = t => { const h = (Date.now() - Date.parse(String(t).replace(" ", "T") + (/[zZ]$/.test(t) ? "" : "Z"))) / 3600e3; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
@@ -46,14 +47,14 @@ function drawList() {
       <label>Working headline (optional)<input id="nTitle" value="${esc(f.title || "")}" data-no-tr></label>
       <label>Paste the report's text<textarea id="nText" rows="6" placeholder="The full text of the report, notes, figures…" data-no-tr>${esc(f.text || "")}</textarea></label>
       <label>Or links to articles (one a line)<textarea id="nLinks" rows="2" placeholder="https://…" data-no-tr>${esc(f.links || "")}</textarea></label>
-      <label>Or a published Rashtrix story<div class="row"><input id="nStoryQ" placeholder="Search stories" value="${esc(f.storyQ || "")}"><button class="btn sm" type="button" id="nStoryFind">Find</button></div></label>
+      <label>Or a published ${BRAND_EN.short} story<div class="row"><input id="nStoryQ" placeholder="Search stories" value="${esc(f.storyQ || "")}"><button class="btn sm" type="button" id="nStoryFind">Find</button></div></label>
       <div id="nStories" class="xd-stories">${f.story ? `<div class="xd-pick on"><b data-no-tr>${esc(f.story.title)}</b><button class="btn sm" type="button" id="nStoryX">✕</button></div>` : ""}</div>
       <div class="xd-styles">${Object.entries(STYLES).map(([k, s]) => `<button type="button" class="xd-style${f.style === k ? " on" : ""}" data-style="${k}" style="--a:${s.acc};--b:${s.bg};--i:${s.ink}"><i></i><b>${esc(s.name)}</b></button>`).join("")}</div>
       <div class="row xd-opts"><label>Length<select id="nMin">${[1.5, 2, 2.5].map(m => `<option value="${m}" ${f.minutes == m ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
         <label>Voice<select id="nSex"><option value="f" ${f.sex === "f" ? "selected" : ""}>Newsreader (woman)</option><option value="m" ${f.sex === "m" ? "selected" : ""}>Newsreader (man)</option><option value="rec" ${f.sex === "rec" ? "selected" : ""}>Recorded here</option></select></label></div>
       <div class="xd-media"><b>Pictures, videos and bytes</b>
         <div class="xd-mlist">${S.media.map((m, i) => `<div class="xd-m"><span class="tag">${m.kind === "byte" ? "BYTE" : m.kind === "video" ? "VIDEO" : "PICTURE"}</span><small data-no-tr>${esc(m.kind === "byte" ? `${m.name || "—"}${m.role ? `, ${m.role}` : ""} · ${m.secs || "?"} s` : m.note || m.url.split("/").pop())}</small><button class="btn sm" type="button" data-mx="${i}">✕</button></div>`).join("") || `<p class="muted">None yet. The film is made from graphics alone without them.</p>`}</div>
-        <div class="row"><label class="btn sm">Upload picture<input type="file" id="nImg" accept="image/*" multiple hidden></label><button class="btn sm" type="button" id="nLib">Video from the library</button><button class="btn sm" type="button" id="nByte">Add a byte</button><button class="btn sm" type="button" id="nLink">Picture or video link</button></div></div>
+        <div class="row"><label class="btn sm">Upload picture<input type="file" id="nImg" accept="image/*" multiple hidden></label><button class="btn sm" type="button" id="nLib" data-feature="library">Video from the library</button><button class="btn sm" type="button" id="nByte">Add a byte</button><button class="btn sm" type="button" id="nLink">Picture or video link</button></div></div>
       <button class="btn red xd-go" type="button" id="nGo">Write the explainer</button>
       <p class="muted" style="font-size:12px;margin:0">The shot list is written from your source alone, in the house style. Nothing is voiced or aired before you have read it.</p></section>
     <section class="panel xd-list"><h2>Explainers</h2>${groupsBar(S.list, XGROUPS, xRecent, S.grp)}${grouped(S.list, XGROUPS, xRecent, S.grp).map(([k, name, g]) => groupHead(k, name, g.length) + g.map(x => `<button type="button" class="xd-item${S.cur?.id === x.id ? " on" : ""}" data-open="${esc(x.id)}" style="--a:${(STYLES[x.style] || STYLES.politics).acc}">
@@ -92,7 +93,7 @@ function drawList() {
 function byteDialog(use, cur = {}) {
   const d = document.createElement("dialog"); d.className = "xd-dlg";
   d.innerHTML = `<div class="stack"><h3>A byte (played in full)</h3>
-    <div class="row"><input id="bUrl" placeholder="Video link (an uploaded clip or YouTube)" value="${esc(cur.url || "")}" style="flex:1" data-no-tr><button class="btn sm" type="button" id="bLib">From the library</button></div>
+    <div class="row"><input id="bUrl" placeholder="Video link (an uploaded clip or YouTube)" value="${esc(cur.url || "")}" style="flex:1" data-no-tr><button class="btn sm" type="button" id="bLib" data-feature="library">From the library</button></div>
     <label>Name (Bengali)<input id="bName" value="${esc(cur.name || "")}" data-no-tr></label>
     <label>Designation (Bengali)<input id="bRole" value="${esc(cur.role || "")}" data-no-tr></label>
     <div class="row"><label>Length in seconds<input id="bSecs" type="number" min="3" max="600" value="${cur.secs || 20}"></label><label style="flex:1">What it is about (helps place it)<input id="bNote" value="${esc(cur.note || "")}" data-no-tr></label></div>
@@ -110,7 +111,7 @@ function fields(s, i) {
   const F = (k, label, v, w = "") => `<label class="${w}">${label}<input data-f="${k}" data-i="${i}" value="${esc(v ?? "")}" data-no-tr></label>`;
   switch (s.t) {
     case "kinetic": return F("text", "On screen (| breaks a line)", s.text, "wide") + F("hl", "Highlight (comma between)", (s.hl || []).join(", "));
-    case "number": return F("value", "Number", s.value) + F("prefix", "Before (₹)", s.prefix) + F("suffix", "After ( কোটি, %)", s.suffix) + F("label", "What it is", s.label, "wide");
+    case "number": return F("value", "Number", s.value) + F("prefix", "Before (₹)", s.prefix) + F("suffix", "After (a unit, %)", s.suffix) + F("label", "What it is", s.label, "wide");
     case "versus": return F("a.value", "A: number", s.a?.value) + F("a.label", "A: label", s.a?.label) + F("b.value", "B: number", s.b?.value) + F("b.label", "B: label", s.b?.label);
     case "bars": return F("text", "Title", s.text, "wide") + `<label class="wide">Bars, one a line: label | number<textarea data-f="items" data-i="${i}" rows="3" data-no-tr>${esc((s.items || []).map(x => `${x.label} | ${x.value}`).join("\n"))}</textarea></label>`;
     case "timeline": return `<label class="wide">Events, one a line: when | what<textarea data-f="items" data-i="${i}" rows="3" data-no-tr>${esc((s.items || []).map(x => `${x.when} | ${x.what}`).join("\n"))}</textarea></label>`;
@@ -134,7 +135,7 @@ function drawEditor() {
       <div class="row xd-acts"><button class="btn green" id="eSave">Save</button>${x.voiceMode === "tts" ? `<button class="btn" id="eVoiceAll"${S.cfg.voice === false ? " disabled title=\"The newsreader's voice is not set up\"" : ""}>Voice every line</button>` : ""}
         <span class="xd-sep"></span><button class="btn" id="eDlH">Download TV (16:9)</button><button class="btn" id="eDlV">Download Shorts (9:16)</button>
         <span class="xd-sep"></span><button class="btn red" id="ePlay">Play on air now</button>
-        <button class="btn ${x.inRotation ? "green" : ""}" id="eRot" title="In rotation, the channels play it on their own, about once every 45 minutes on each screen">${x.inRotation ? `In rotation until ${new Date(x.rotationUntil).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} · take out` : "Put in rotation (24 h)"}</button>
+        <button class="btn ${x.inRotation ? "green" : ""}" id="eRot" title="In rotation, the channels play it on their own, about once every 45 minutes on each screen">${x.inRotation ? `In rotation until ${new Date(x.rotationUntil).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })} · take out` : "Put in rotation (24 h)"}</button>
         <span class="spacer" style="flex:1"></span><label class="chk"><input type="checkbox" id="eKeep" ${x.keep ? "checked" : ""}> Keep</label><button class="btn" id="eDel">Delete</button></div>
       <div class="xd-prog" hidden><i></i><span></span></div></section>
     <section class="xd-body">
@@ -243,7 +244,7 @@ async function download(orient) {
   const bar = $(".xd-prog"); bar.hidden = false; let stop = false; stopPreview();
   try {
     const out = await makeExplainerFile(S.cur, { orient, onProgress: (k, label) => { $("i", bar).style.width = `${Math.round(k * 100)}%`; $("span", bar).textContent = `${label} · ${Math.round(k * 100)}%`; }, cancelled: () => stop });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(out.blob); a.download = `rashtrix-explainer-${orient === "v" ? "shorts" : "tv"}-${x.id.slice(0, 8)}.${out.ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(out.blob); a.download = `${String(SITE.id || "news").replace(/[^\w-]/g, "")}-explainer-${orient === "v" ? "shorts" : "tv"}-${x.id.slice(0, 8)}.${out.ext}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
     toast(`Downloaded (${mmss(out.seconds)}).`);
   } catch (e) { fail(e); }
   setTimeout(() => { bar.hidden = true; }, 1500);

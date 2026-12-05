@@ -1,31 +1,25 @@
 // The Ad library desk (adsdesk.html): every ad and brand film the channels play, uploaded to the
 // clip store or added as a YouTube link, and when each plays:
 //   - so many times in every 30 minutes (on rotation, optionally only between two times of day);
-//   - at set times of day (India time);
+//   - at set times of day (${tzLabel()});
 //   - between two dates;
 //   - forced: at the next break, once.
 // An ad never cuts what is on air: the channel's running order (src/engine.js localSeg) plays it
 // in the next break, when the item on air has ended. Ads the app made itself (origin "app", like
-// the Rashtrix brand film) cannot be deleted, only rescheduled or switched off; the channel's own
+// the the site brand film) cannot be deleted, only rescheduled or switched off; the channel's own
 // ads can be deleted.
 import { ytCall, isoSeconds } from "./youtube.js";
 import { markClipUsed } from "./clips.js";
+import { BRAND_EN, zoned } from "./site/runtime.js";
 
 const clean = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const int = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 const hhmm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "").trim()) ? String(v).trim() : "";
 const day = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
-const IST = 5.5 * 3600e3;
-const today = () => new Date(Date.now() + IST).toISOString().slice(0, 10);
+const today = () => zoned().toISOString().slice(0, 10);
 const nowIso = () => new Date().toISOString();
 const ytOf = u => (String(u || "").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/) || [])[1] || "";
 
-// The brand film the app made (seed/rashtrix-brand-film.mp4 in the repository), copied once into
-// the clip store by the cron, and put on rotation twice in every 30 minutes on the TV channel.
-// (720p at about 1.5 Mbit/s: it starts at once and plays without stalling on a phone's mobile data;
-//  the first copy, full HD at twice that, is replaced by it)
-export const BRAND_FILM = { id: "brand-film-1", title: "Rashtrix brand film", secs: 93, key: "clips/brand/rashtrix-brand-film-720.mp4", oldKey: "clips/brand/rashtrix-brand-film.mp4",
-  src: "https://raw.githubusercontent.com/ilmazsyed/Raisina-Wire/rashtrix/seed/rashtrix-brand-film-720.mp4" };
 
 const row = r => {
   let times = []; try { times = JSON.parse(r.times || "[]"); } catch { /* none */ }
@@ -75,29 +69,6 @@ export async function adClips(env) {
   return results.map(r => String(r.url).replace(/^\//, ""));
 }
 
-// Cron: the brand film, once, into the clip store and the ad library.
-export async function seedBrandFilm(env) {
-  if (!env.CLIPS) return null;
-  const row = await env.DB.prepare("SELECT url FROM tv_ads WHERE id=?").bind(BRAND_FILM.id).first();
-  if (row && row.url !== `/${BRAND_FILM.oldKey}`) return null;
-  const has = await env.CLIPS.head(BRAND_FILM.key);
-  let bytes = has?.size || 0;
-  if (!has) {
-    const r = await fetch(BRAND_FILM.src);
-    const len = Number(r.headers.get("content-length") || 0);
-    if (!r.ok || !len) return { error: `brand film: ${r.status}` };
-    const { readable, writable } = new FixedLengthStream(len);
-    const put = env.CLIPS.put(BRAND_FILM.key, readable, { httpMetadata: { contentType: "video/mp4" } });
-    await r.body.pipeTo(writable); await put; bytes = len;
-  }
-  await env.DB.prepare("INSERT OR IGNORE INTO clips (id,title,r2_key,mime,bytes,duration,source,status,keep) VALUES (?,?,?,?,?,?,?,?,1)")
-    .bind(`${BRAND_FILM.id}-720`, BRAND_FILM.title, BRAND_FILM.key, "video/mp4", bytes, BRAND_FILM.secs, "app", "ready").run().catch(() => {});
-  await env.DB.prepare("INSERT OR IGNORE INTO tv_ads (id,title,kind,url,secs,origin,category,channels,per30) VALUES (?,?,?,?,?,?,?,?,?)")
-    .bind(BRAND_FILM.id, BRAND_FILM.title, "clip", `/${BRAND_FILM.key}`, BRAND_FILM.secs, "app", "brand", "h", 2).run();
-  // (the ad already in the library moves to the lighter copy; its schedule stays as the desk set it)
-  if (row) { await env.DB.prepare("UPDATE tv_ads SET url=? WHERE id=?").bind(`/${BRAND_FILM.key}`, BRAND_FILM.id).run(); await env.CLIPS.delete(BRAND_FILM.oldKey).catch(() => {}); await env.DB.prepare("DELETE FROM clips WHERE r2_key=?").bind(BRAND_FILM.oldKey).run().catch(() => {}); }
-  return { seeded: bytes };
-}
 
 // The desk's API: /api/admin/ads[/:id[/force]]
 export async function handleAds(request, env, url, user, { json, err, audit }) {

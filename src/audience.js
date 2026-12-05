@@ -1,3 +1,4 @@
+import { zoned } from "./site/runtime.js";
 // Audience and retention for the control room: returning readers, app installs, notification
 // opt-ins, reading time and where readers arrive from (WhatsApp, social, search).
 // Browsers report small anonymous events; only daily totals are kept (migration 0012). No IP
@@ -11,7 +12,7 @@ const LANGS = ["en", "hi", "bn"];
 const KINDS = ["story", "live", "wire"];
 
 // Days in India time, so "today" matches the newsroom's day.
-export const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+export const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const pick = (v, list, dflt) => list.includes(v) ? v : dflt;
 
@@ -36,7 +37,7 @@ export async function recordEvent(env, b) {
     q.push(bump(env, day, "arrival", pick(b.src, SOURCES, "other")));
   } else if (b.t === "install") {
     q.push(bump(env, day, "install", pick(b.platform, PLATFORMS, "desktop")));
-  } else if (b.t === "tv") {         // Raisina TV: a viewer (once a day) and minutes watched
+  } else if (b.t === "tv") {         // TV: a viewer (once a day) and minutes watched
     const sec = Math.round(Number(b.s));
     if (b.first === true) q.push(bump(env, day, "tv", "viewers"));
     if (sec >= 1 && sec <= 600) q.push(bump(env, day, "tv", "seconds", sec));

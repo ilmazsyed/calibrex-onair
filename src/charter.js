@@ -2,13 +2,16 @@
 // never be wrong, the words to use and to avoid, and the editor's special notes. It is binding on
 // everything the system writes: every Gemini call (wire rewrites, briefs, AVO scripts, headlines,
 // segments, the e-paper) carries it in its instructions, and everything written, translations
-// included, passes through its corrections afterwards (so "Chief Minister Mamata Banerjee" can
-// never go out). Only the owner opens the desk, and gives access to whom they choose.
+// included, passes through its corrections afterwards (so an outdated title can never go out). Only the owner opens the desk, and gives access to whom they choose.
+import { BRAND_EN, REGION, SITE } from "./site/runtime.js";
 
 export const STANCES = { neutral: "Neutral and factual", critical: "Critical (scrutinise, with facts)", supportive: "Supportive (with facts)" };
+// The subjects, named after the site's own region (src/site/region.js).
+const REGION_NAME = REGION.keyName(REGION.home ? "region" : "country", "en"), CITY_NAME = REGION.city ? REGION.keyName("city", "en") : "";
 export const SUBJECTS = [
-  ["wb_politics", "West Bengal politics"], ["india_politics", "India's politics"], ["kolkata", "Kolkata civic affairs"],
-  ["geopolitics", "Geopolitics and foreign affairs"], ["bangladesh", "Bangladesh"], ["pakistan_china", "Pakistan and China"],
+  ["region_politics", `${REGION.home ? REGION_NAME : "Regional"} politics`], ["national_politics", `${REGION.country ? REGION.keyName("country", "en") + "'s" : "National"} politics`],
+  ...(CITY_NAME ? [["city", `${CITY_NAME} civic affairs`]] : []),
+  ["geopolitics", "Geopolitics and foreign affairs"], ...(REGION.near ? [["near", REGION.nearName("en")]] : []),
   ["religion", "Religion and communal issues"], ["crime_courts", "Crime and courts"], ["business", "Business and the economy"],
   ["sports", "Sports"], ["entertainment", "Entertainment"]
 ];
@@ -16,38 +19,24 @@ export const SUBJECTS = [
 export const DEFAULT_CHARTER = {
   tone: "Sober, factual hard news. Short, plain sentences. No sensational words, no exclamation marks, no judgement words, no speculation presented as fact. Every claim attributed to who made it. Never invent quotes, figures, names or details. When something is not confirmed, say so.",
   stances: {
-    wb_politics: { stance: "neutral", note: "Neutral and factual. Equal weight to the government and the opposition; report what each says, attributed; no party's slogans or labels in our own voice." },
-    india_politics: { stance: "neutral", note: "Neutral and factual. Equal weight to the government and the opposition; report what each says, attributed." },
-    kolkata: { stance: "neutral", note: "Practical: what changes for residents, where and when." },
-    geopolitics: { stance: "neutral", note: "India's official positions reported accurately; other countries' positions attributed; no propaganda language from any side." },
-    bangladesh: { stance: "neutral", note: "Factual; attribute claims; no communal framing." },
-    pakistan_china: { stance: "neutral", note: "Factual; India's official position stated where relevant; claims attributed." },
+    region_politics: { stance: "neutral", note: "Neutral and factual. Equal weight to the government and the opposition; report what each says, attributed; no party's slogans or labels in our own voice." },
+    national_politics: { stance: "neutral", note: "Neutral and factual. Equal weight to the government and the opposition; report what each says, attributed." },
+    city: { stance: "neutral", note: "Practical: what changes for residents, where and when." },
+    geopolitics: { stance: "neutral", note: "The country's official positions reported accurately; other countries' positions attributed; no propaganda language from any side." },
+    near: { stance: "neutral", note: "Factual; attribute claims; no communal framing." },
     religion: { stance: "neutral", note: "Calm language. Do not name communities in violence unless the police or the government do. Nothing that could inflame." },
     crime_courts: { stance: "neutral", note: "An accused is accused until convicted. Never name or identify victims of sexual offences or minors." },
     business: { stance: "neutral", note: "Figures exact, with their source; no investment advice." },
-    sports: { stance: "neutral", note: "Bengal and India's teams covered warmly but fairly." },
+    sports: { stance: "neutral", note: "Home teams covered warmly but fairly." },
     entertainment: { stance: "neutral", note: "No gossip presented as fact." }
   },
-  facts: [
-    "The Chief Minister of West Bengal is Suvendu Adhikari.",
-    "Mamata Banerjee is the former Chief Minister of West Bengal. She is not the Chief Minister.",
-    "Bengali: মুখ্যমন্ত্রী শুভেন্দু অধিকারী; প্রাক্তন মুখ্যমন্ত্রী মমতা বন্দ্যোপাধ্যায়। Hindi: मुख्यमंत्री शुभेंदु अधिकारी; पूर्व मुख्यमंत्री ममता बनर्जी।"
-  ],
+  // Facts and corrections a site seeds from its configuration (site.charter); the owner edits them
+  // in the desk.
+  facts: Array.isArray(SITE.charter?.facts) ? SITE.charter.facts : [],
   // Corrections applied to everything written: `find` becomes `replace`, unless `unless` already
   // stands within the twenty-five characters before it.
-  corrections: [
-    { find: "মুখ্যমন্ত্রী মমতা", replace: "প্রাক্তন মুখ্যমন্ত্রী মমতা", unless: "প্রাক্তন" },
-    { find: "বিরোধী দলনেতা শুভেন্দু", replace: "মুখ্যমন্ত্রী শুভেন্দু", unless: "" },
-    { find: "West Bengal Chief Minister Mamata", replace: "former West Bengal Chief Minister Mamata", unless: "former" },
-    { find: "Bengal Chief Minister Mamata", replace: "former Bengal Chief Minister Mamata", unless: "former" },
-    { find: "Bengal CM Mamata", replace: "former Bengal CM Mamata", unless: "former" },
-    { find: "Chief Minister Mamata", replace: "former Chief Minister Mamata", unless: "former" },
-    { find: "CM Mamata", replace: "former CM Mamata", unless: "former" },
-    { find: "Leader of Opposition Suvendu", replace: "Chief Minister Suvendu", unless: "" },
-    { find: "मुख्यमंत्री ममता", replace: "पूर्व मुख्यमंत्री ममता", unless: "पूर्व" },
-    { find: "नेता प्रतिपक्ष शुभेंदु", replace: "मुख्यमंत्री शुभेंदु", unless: "" }
-  ],
-  avoid: ["চাঞ্চল্যকর", "বিস্ফোরক", "ধুন্ধুমার", "shocking", "explosive", "slams", "sensational"],
+  corrections: Array.isArray(SITE.charter?.corrections) ? SITE.charter.corrections : [],
+  avoid: ["চাঞ্চল্যকর", "বিস্ফোরক", "ধুন্ধুমার", "shocking", "explosive", "slams", "sensational", "सनसनीखेज़", "सनसनीखेज", "विस्फोटक", "धमाकेदार"],
   prefer: [],
   notes: "",
   access: []
@@ -66,7 +55,7 @@ export async function getCharter(env) {
 // The charter, as the instructions every writing job carries.
 export function charterPrompt(c) {
   const st = SUBJECTS.map(([k, n]) => { const s = c.stances?.[k]; return s ? `- ${n}: ${STANCES[s.stance] || s.stance}.${s.note ? ` ${s.note}` : ""}` : ""; }).filter(Boolean).join("\n");
-  return `EDITORIAL CHARTER of Rashtrix 24×7 News. It is binding and overrides anything else in these instructions.
+  return `EDITORIAL CHARTER of ${BRAND_EN.name}. It is binding and overrides anything else in these instructions.
 Tone: ${c.tone}
 Stance by subject:
 ${st}

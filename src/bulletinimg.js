@@ -9,8 +9,10 @@
 // publishers that refuse other sites' pages still show.
 import { proxyImage } from "./imgproxy.js";
 import { imageTerms } from "./wiredesk.js";
+import { BRAND_EN, SITE, DESK_LIST, DEFAULT_LANG } from "./site/runtime.js";
+import { OA_PHOTO, OA_COURTESY, COURTESY_RE, oa3 } from "./site/onair.js";
 
-const UA = "RashtrixTV/1.0 (bulletin pictures; https://rashtrix.live)";
+const UA = `${BRAND_EN.short}TV/1.0 (bulletin pictures; ${SITE.url || ""})`;
 const FREE = /^(cc0|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i;
 const strip = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
@@ -33,7 +35,7 @@ async function commonsAll(query, max = 6) {
     if (words.length && !words.some(w => about.includes(w))) continue;
     const author = strip(md.Artist?.value).slice(0, 60) || "Unknown";
     const pd = /public domain|^pd|cc0/i.test(licence);
-    out.push({ url: ii.thumburl || ii.url, page: ii.descriptionurl || "", credit: `ছবি: ${author}${pd ? "" : `, ${licence}`} · Wikimedia Commons` });
+    out.push({ url: ii.thumburl || ii.url, page: ii.descriptionurl || "", credit: `${OA_PHOTO}: ${author}${pd ? "" : `, ${licence}`} · Wikimedia Commons` });
     if (out.length >= max) break;
   }
   return out;
@@ -54,22 +56,24 @@ async function openverseAll(query, max = 6) {
     if (words.length && !words.some(w => about.includes(w))) continue;
     const lic = /^(cc0|pdm)$/i.test(it.license) ? "" : `, CC ${String(it.license).toUpperCase()} ${it.license_version || ""}`.trimEnd();
     const where = it.source ? it.source[0].toUpperCase() + it.source.slice(1) : "Openverse";
-    out.push({ url: it.url, page: it.foreign_landing_url || "", credit: `ছবি: ${String(it.creator || "Unknown").slice(0, 60)}${lic} · ${where}` });
+    out.push({ url: it.url, page: it.foreign_landing_url || "", credit: `${OA_PHOTO}: ${String(it.creator || "Unknown").slice(0, 60)}${lic} · ${where}` });
     if (out.length >= max) break;
   }
   return out;
 }
 const openverse = async query => (await openverseAll(query, 1))[0] || null;
 
-// A publication's name for the credit, from the wire feed's internal label ("ABP ANANDA DIST" →
-// "ABP Ananda"): section words dropped, capitals eased (short acronyms kept).
-const SECTION = /\b(DIST(RICT)?S?|KOLKATA|STATE|BENGAL|NATIONAL|INDIA|WORLD|SPORTS?|ENTERTAINMENT|BUSINESS|LIFESTYLE|POLITICS|LATEST|TOP|FEED|RSS|NEWS FEED|HOME)\b/gi;
+// A publication's name for the credit, from the wire feed's internal label ("DAILY NEWS DIST" →
+// "Daily News"): section words (and the site's desk names) dropped, capitals eased (short
+// acronyms kept).
+const DESK_WORDS = [...new Set(DESK_LIST.flatMap(d => String(d.category).split(/\s+/)).filter(w => /^[A-Za-z]{3,}$/.test(w)))];
+const SECTION = new RegExp(`\\b(DIST(RICT)?S?|CITY|STATE|NATIONAL|WORLD|SPORTS?|ENTERTAINMENT|BUSINESS|LIFESTYLE|POLITICS|LATEST|TOP|FEED|RSS|NEWS FEED|HOME${DESK_WORDS.map(w => `|${w}`).join("")})\\b`, "gi");
 export function pubName(label) {
   let n = String(label || "").replace(SECTION, " ").replace(/[-–|·:]+\s*$/, "").replace(/\s+/g, " ").trim() || String(label || "").trim();
   if (n === n.toUpperCase() && /[A-Z]/.test(n)) n = n.split(" ").map(w => w.length <= 3 ? w : w[0] + w.slice(1).toLowerCase()).join(" ");
   return n;
 }
-export const cleanCredit = c => String(c || "").replace(/^(ছবি: সৌজন্যে )(.+)$/, (_, a, b) => a + pubName(b));
+export const cleanCredit = c => String(c || "").replace(new RegExp(`${COURTESY_RE.source}(.+)$`), (_, a, b) => a + pubName(b));
 
 // Television channels (and publishers that print text on their share pictures) are never used:
 // their pictures are video thumbnails carrying the channel's logo, captions and graphics. Their
@@ -80,7 +84,7 @@ const THUMB = /thumb|ytimg|video|youtube|watermark|share[-_]?card|og[-_]?image|s
 export const broadcaster = (name, url) => { try { if (BROADCAST_HOST.test(new URL(url).hostname + ".")) return true; } catch { /* name only */ } return BROADCAST.test(String(name || "")); };
 
 // The lead photo of a web page: og:image, else twitter:image.
-const BROWSER_UA = "Mozilla/5.0 (compatible; RashtrixTV/1.0; +https://rashtrix.live)";
+const BROWSER_UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short}TV/1.0; +${SITE.url || ""})`;
 // A publication's own logo or house card (the picture a site shares when a report has no photo of
 // its own) is never used: by its address, and by being the same picture the site's front page shares.
 const HOUSE = /logo|placeholder|default|fallback|og[-_]?image|share[-_]?(img|image)|social[-_]?(share|image|card)|masthead|brand|no[-_]?image|1x1|spacer|\/theme\/|\/static\/(img|images)\/|\/assets\/(img|images)\//i;
@@ -123,10 +127,10 @@ export async function bulletinImages(env, n = 3) {
   const { results: old } = await env.DB.prepare("SELECT article_id, credit, page, url FROM bulletin_images WHERE query='source' AND url<>''").all().catch(() => ({ results: [] }));
   // Pictures chosen before the guardrails (and any stock pictures) are judged again.
   await env.DB.prepare("UPDATE bulletin_images SET url='', credit='', query='', checked_at='2000-01-01T00:00:00Z' WHERE query NOT IN ('checked','')").run().catch(() => {});
-  const redo = old.filter(r => houseLike(r.url) || broadcaster(r.credit.replace(/^ছবি: সৌজন্যে /, ""), r.page) || THUMB.test(r.url) || BROADCAST_HOST.test((() => { try { return new URL(r.url).hostname + "."; } catch { return ""; } })()));
+  const redo = old.filter(r => houseLike(r.url) || broadcaster(r.credit.replace(COURTESY_RE, ""), r.page) || THUMB.test(r.url) || BROADCAST_HOST.test((() => { try { return new URL(r.url).hostname + "."; } catch { return ""; } })()));
   if (redo.length) await env.DB.batch(redo.map(r => env.DB.prepare("UPDATE bulletin_images SET url='', credit='', query='', checked_at='2000-01-01T00:00:00Z' WHERE article_id=?").bind(r.article_id)));
   const { results: stories } = await env.DB.prepare(`SELECT a.id, a.title, a.dek, a.published_at FROM articles a LEFT JOIN bulletin_images b ON b.article_id=a.id
-    WHERE a.status='published' AND a.lang='bn' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief') AND a.published_at>=?
+    WHERE a.status='published' AND a.lang='${DEFAULT_LANG}' AND a.pulled_at IS NULL AND a.kind IN ('rewrite','brief') AND a.published_at>=?
       AND (b.article_id IS NULL OR (b.url='' AND b.checked_at<?))
     ORDER BY a.published_at DESC LIMIT ?`).bind(new Date(Date.now() - 24 * 3600e3).toISOString(), new Date(Date.now() - 12 * 3600e3).toISOString(), n).all();
   if (!stories.length) return { done: 0 };
@@ -159,7 +163,7 @@ export async function storyPhotos(env, story, want = 6) {
   for (const it of results) {
     if (broadcaster(it.source_name, it.url)) continue;
     const url = await pagePhoto(it.url).catch(() => "");
-    if (url) add({ url, page: it.url, credit: `ছবি: সৌজন্যে ${pubName(it.source_name)}` });
+    if (url) add({ url, page: it.url, credit: `${OA_COURTESY}${pubName(it.source_name)}` });
   }
   let terms = [];
   try { terms = (await imageTerms(env, [story]))[story.id] || []; } catch { /* none today */ }
@@ -299,7 +303,7 @@ export async function checkedPhotos(env, story, want = 6) {
   const own = await ownReports(env, story.id);
   const about = (await englishTitle(env, story) || [story.title, ...own.map(r => r.title).filter(t => /[a-z]{3}/i.test(t)).slice(0, 2)].join(" / ")).slice(0, 400);
   const cands = [];
-  for (const it of own) if (!broadcaster(it.source_name, it.url)) cands.push({ page: it.url, expect: it.title, credit: `ছবি: সৌজন্যে ${pubName(it.source_name)}`, own: true });
+  for (const it of own) if (!broadcaster(it.source_name, it.url)) cands.push({ page: it.url, expect: it.title, credit: `${OA_COURTESY}${pubName(it.source_name)}`, own: true });
   // Other outlets' reports on the same story (only while the image model can check them).
   const aiOn = !!env.AI && visionDaily(env) > 0;
   if (aiOn && story.title) {
@@ -309,7 +313,7 @@ export async function checkedPhotos(env, story, want = 6) {
       if (tried.has(h.url) || broadcaster(h.source, h.url) || Math.max(sharedKeys(h.title, story.title), en ? sharedKeys(h.title, en) : 0) < 2) continue;
       const pub = Date.parse(h.date || ""); if (pub && Math.abs(pub - storyAt) > 36 * 3600e3) continue;
       const same = (en ? sharedKeys(h.title, en) : 0) >= 3 && (!pub || Math.abs(pub - storyAt) <= 24 * 3600e3);
-      tried.add(h.url); cands.push({ page: h.url, expect: h.title, credit: `ছবি: সৌজন্যে ${h.source || "সংবাদমাধ্যম"}`, own: false, same });
+      tried.add(h.url); cands.push({ page: h.url, expect: h.title, credit: `${OA_COURTESY}${h.source || oa3("সংবাদমাধ্যম", "the publisher", "प्रकाशक")}`, own: false, same });
       if (cands.length >= 10) break;
     }
   }

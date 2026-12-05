@@ -5,12 +5,14 @@
 // (src/i18n/bn.js, src/i18n/hi.js). Stories come in their own language from the server.
 
 export const LANGUAGES = {
-  bn: { name: "বাংলা", short: "বাং", locale: "bn-IN" },
-  en: { name: "English", short: "EN", locale: "en-IN" },
-  hi: { name: "हिन्दी", short: "हिं", locale: "hi-IN" }
+  bn: { name: "বাংলা", short: "বাং", locale: localeOf("bn") },
+  en: { name: "English", short: "EN", locale: localeOf("en") },
+  hi: { name: "हिन्दी", short: "हिं", locale: localeOf("hi") }
 };
-export const DEFAULT_LANG = "bn";
-const PREFIX = /^\/(en|hi)(?=\/|$)/;
+import { SITE, pick, DEFAULT_LANG, SITE_LANGS, DESK_LIST, brandWords, BRAND_EN, fillBrand, brandPattern, TZ, localeOf } from "./site/runtime.js";
+export { DEFAULT_LANG };
+// The default language lives at the bare addresses; every other enabled language under /<code>.
+const PREFIX = new RegExp(`^/(${SITE_LANGS.filter(l => l !== DEFAULT_LANG).join("|") || "none"})(?=/|$)`);
 export const langOf = path => path.match(PREFIX)?.[1] || DEFAULT_LANG;
 export let lang = langOf(location.pathname);
 export let LOCALE = LANGUAGES[lang].locale;
@@ -67,7 +69,7 @@ export function ago(iso) {
   if (m < 1) return T.now;
   if (m < 60) return T.min(digits(m));
   if (m < 1440) return T.hour(digits(Math.floor(m / 60)));
-  return new Date(iso).toLocaleDateString(LOCALE, { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString(LOCALE, { timeZone: TZ, day: "numeric", month: "short" });
 }
 const AGO = {
   en: { now: "just now", min: n => `${n} min ago`, hour: n => `${n} h ago` },
@@ -124,7 +126,7 @@ export function startTranslator(root = document.body) {
 
 // Load the dictionary and fonts for the language, and mark the page with it.
 export async function loadLanguage() {
-  document.documentElement.lang = lang === "en" ? "en-IN" : LOCALE;
+  document.documentElement.lang = lang === "en" ? localeOf("en") : LOCALE;
   document.documentElement.dataset.lang = lang;
   if (lang === "en") return;
   // Bengali fonts load with the page (index.html); Hindi adds its own.
@@ -134,12 +136,19 @@ export async function loadLanguage() {
     document.head.append(link);
   }
   const mod = await (lang === "hi" ? import("./i18n/hi.js") : import("./i18n/bn.js"));
-  dict = new Map(Object.entries(mod.default).map(([k, v]) => [norm(k), v]));
-  patterns = mod.patterns || [];
+  // Dictionaries name the site as {name}, {short}, {tv}, {shorts}: English names in the keys,
+  // this language's names in the values.
+  const words = brandWords(lang);
+  dict = new Map(Object.entries(mod.default).map(([k, v]) => [norm(fillBrand(k, BRAND_EN)), typeof v === "string" ? fillBrand(v, words) : v]));
+  // The site's desks (and its city) in this language.
+  for (const d of DESK_LIST) dict.set(norm(d.category), pick(d.name, lang));
+  if (SITE.region?.city) { const c = SITE.region.city; if (typeof c === "object") dict.set(norm(c.en || ""), pick(c, lang)); }
+  patterns = (mod.patterns || []).map(([re, fn]) => [brandPattern(re), (...a) => { const r = fn(...a); return typeof r === "string" ? fillBrand(r, words) : r; }]);
 }
 
 // The language menu: same page, other language.
 export function languageLinks(cls = "lang-link") {
   const here = stripLang(location.pathname) + location.search;
-  return Object.entries(LANGUAGES).map(([l, x]) => `<a class="${cls}" href="${withLang(here, l)}" data-lang="${l}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ""}>${x.name}</a>`).join("");
+  // (only the languages the site publishes in)
+  return Object.entries(LANGUAGES).filter(([l]) => SITE_LANGS.includes(l)).map(([l, x]) => `<a class="${cls}" href="${withLang(here, l)}" data-lang="${l}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ""}>${x.name}</a>`).join("");
 }

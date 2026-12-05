@@ -9,6 +9,7 @@ import "./tv.css";
 import { mountTV } from "./engine.js";
 import { digits } from "./i18n.js";
 import { hasYouTube, makeAvoFile } from "./avofile.js";
+import { BRAND_EN, SITE } from "./site/runtime.js";
 
 const id = new URLSearchParams(location.search).get("id") || "";
 const S = { story: null, ch: "h", rec: null, tv: null };
@@ -27,7 +28,7 @@ function panel() {
     <div class="stack" style="gap:12px">
       <b data-no-tr style="font-size:18px">${esc(x.title)}</b>
       <small class="muted"><span>${n ? `AVO + ${digits(n)} byte` : "AVO"}</span> · <span data-no-tr>${clock(baseSecs(x))}</span></small>
-      <label>Shape<select id="rCh"><option value="h">Rashtrix TV · horizontal 16:9</option><option value="v">Rashtrix Shorts · vertical 9:16</option></select></label>
+      <label>Shape<select id="rCh"><option value="h">${BRAND_EN.tv} · horizontal 16:9</option><option value="v">${BRAND_EN.shorts} · vertical 9:16</option></select></label>
       <ol class="muted" style="margin:0;padding-left:20px;line-height:1.7">
         <li>Maximise this window (the video is recorded at the window's size).</li>
         <li>Press Start recording. The browser asks what to share: choose “This tab” and keep “Also share tab audio” on.</li>
@@ -47,7 +48,7 @@ function filePanel() {
     <div class="stack" style="gap:12px">
       <b data-no-tr style="font-size:18px">${esc(x.title)}</b>
       <small class="muted"><span>${n ? `AVO + ${digits(n)} byte` : "AVO"}</span></small>
-      <label>Shape<select id="rCh"><option value="h">Rashtrix TV · horizontal 16:9</option><option value="v">Rashtrix Shorts · vertical 9:16</option></select></label>
+      <label>Shape<select id="rCh"><option value="h">${BRAND_EN.tv} · horizontal 16:9</option><option value="v">${BRAND_EN.shorts} · vertical 9:16</option></select></label>
       <p class="muted" style="margin:0">The video file is made in this browser: the NEWS NOW opener, the story with its pictures, videos, voice and music, each byte with its name, and the end card. Full HD. Keep this tab open until it is done.</p>
       <div class="row"><button class="btn green" type="button" id="rMake">⬇ Make the video file</button><a class="btn" href="/avodesk.html">Back to the AVO desk</a></div>
       <div class="oap-bar" id="rBar" hidden><i></i></div><small class="muted" id="rMsg"></small>
@@ -58,7 +59,7 @@ function filePanel() {
     const btn = $("#rMake"), bar = $("#rBar"); btn.disabled = true; bar.hidden = false; $("#rOut").innerHTML = "";
     try {
       const t0 = Date.now(), r = await makeAvoFile(x, { orient: S.ch, onProgress: (k, label) => { $("i", bar).style.width = `${Math.round(k * 100)}%`; $("#rMsg").textContent = `${label} · ${digits(Math.round(k * 100))}%`; } });
-      const url = URL.createObjectURL(r.blob), name = `rashtrix-avo-${S.ch === "v" ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${r.ext}`;
+      const url = URL.createObjectURL(r.blob), name = `${SITE.id || "onair"}-avo-${S.ch === "v" ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${r.ext}`;
       $("#rOut").innerHTML = `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn green" href="${url}" download="${name}">⬇ Download the video</a><small class="muted"><span data-no-tr>${esc(name)}</span> · <span data-no-tr>${clock(r.seconds)} · ${digits((r.blob.size / 1048576).toFixed(1))} MB</span></small></div>
         <video src="${url}" controls playsinline style="width:100%;max-height:420px;margin-top:8px;background:#000;border-radius:8px"></video>`;
       $("#rMsg").textContent = ""; toast("The video is ready."); void t0;
@@ -100,7 +101,7 @@ async function record() {
   await done;
   try { S.tv?.destroy(); } catch { /* gone */ } S.tv = null; stream.getTracks().forEach(t => t.stop()); stage.remove(); document.body.classList.remove("rec-on");
   const ext = type.startsWith("video/mp4") ? "mp4" : "webm", blob = new Blob(chunks, { type: type.split(";")[0] }), url = URL.createObjectURL(blob);
-  const name = `rashtrix-avo-${V ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
+  const name = `${SITE.id || "onair"}-avo-${V ? "vertical" : "horizontal"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
   panel();
   $("#rOut").innerHTML = `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><a class="btn green" href="${url}" download="${name}">⬇ Download the video</a><small class="muted"><span data-no-tr>${esc(name)}</span> · <span data-no-tr>${digits((blob.size / 1048576).toFixed(1))} MB</span></small></div>
     <video src="${url}" controls playsinline style="width:100%;max-height:420px;margin-top:8px;background:#000;border-radius:8px"></video>`;

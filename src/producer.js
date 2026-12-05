@@ -5,7 +5,11 @@
 import { shell, api, toast, fail, esc, $, $$, fmt, parseTime, istDay, istClock, printDoc } from "./crshell.js";
 import { ITEM_TYPES, LAYOUTS, timings, autopilotOn } from "./scenes.js";
 import { digits } from "./i18n.js";
+import { SEG_NAMES } from "./segments.js";
 import { libraryPicker } from "./libpick.js";
+import { BRAND_EN, TZ, tzLabel, REGION as REG } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
+import { AVO_REGIONS, normRegion } from "./site/region.js";
 
 const S = { ch: "h", day: istDay(), list: [], rd: null, sel: null, clips: [], templates: [], onair: null, archive: false };
 const main = $("main");
@@ -14,7 +18,7 @@ const TYPE_ADD = Object.entries(ITEM_TYPES);
 const SOURCE_KINDS = { continuity: "Running order", yt: "YouTube video", clip: "App clip", guest: "Studio guest", hls: "HLS stream", whep: "WebRTC (WHEP) stream", vdo: "VDO.Ninja view link", image: "Picture" };
 const DEFAULTS = { video: 120, clip: 60, live: 300, breaking: 20, headlines: 40, lband: 60, promo: 15, adbreak: 60, slate: 10, bulletin: 120, segment: 70 };
 const avoDur = x => Math.ceil((x.secs > 0 ? Math.max(8, x.secs + 2) : 20) + 4 + (x.bytes || []).reduce((n, b) => n + 1.2 + (Number(b.secs) || 30) + 4, 0));
-const SEGS = { city: "শহরের খবর", kolkata10: "কলকাতা ১০", bangladesh: "বাংলাদেশ ডেস্ক", world: "এক মিনিটে বিশ্ব", numbers: "সংখ্যায় আজ", sports: "খেলার খবর", entertainment: "বিনোদন", lifestyle: "জীবনধারা", onthisday: "আজকের দিনে", soth: "এই ঘণ্টার বড় খবর" };
+const SEGS = SEG_NAMES;
 
 async function loadList() {
   const q = S.archive ? `archived=1&from=${S.from || istDay(Date.now() - 30 * 864e5)}&to=${S.to || istDay()}` : `day=${S.day}`;
@@ -54,14 +58,15 @@ async function toggleAvo() {
   if (!confirm(on ? "Switch the AVO engine on? AVO stories play in blocks between every three videos." : "Switch the AVO engine off? Only videos play between the bulletins.")) return;
   try { await api(`/api/admin/tv/${S.ch}`, { method: "PUT", body: { avoOn: on } }); S.avoOn = on; drawAvoSwitch(); toast(on ? "AVO engine on." : "AVO engine off."); } catch (e) { fail(e); }
 }
-const REGION = { bengal: "Bengal & Kolkata", india: "India", neighbours: "Bangladesh, USA, China, Russia, South Asia", world: "World" };
+// The AVO regions, named from the site's desks (src/site/region.js).
+const REGION = Object.fromEntries(AVO_REGIONS.map(k => [k, k === "home" ? [REG.city, REG.home].filter(Boolean).map(d => d.name.en).join(" & ") || "Home" : REG.keyName(k, "en")]));
 async function avoDialog() {
   const d = dialog(`<h3>AVO stories</h3><div id="al" class="clips-list"><p class="muted">Loading…</p></div>`);
   try {
-    const L = await api("/api/admin/tv/avo"), t = s => new Date(s).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+    const L = await api("/api/admin/tv/avo"), t = s => new Date(s).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
     const head = `<p class="muted">Today: ${Object.entries(L.quota).map(([k, q]) => `${REGION[k]} ${L.today[k] || 0}/${q}`).join(" · ")} (of ${L.daily} a day). A story is in rotation for 6 hours or 4 airings.</p>`;
     $("#al", d).innerHTML = head + (L.stories.map(x => `<div class="clip"><img src="${x.images[0] ? esc(x.images[0].src) : "/partners/calibrex-mark.svg"}" alt="" style="width:120px;height:68px;object-fit:cover;border-radius:6px"><div style="flex:1">
-      <b data-no-tr>${esc(x.title)}</b><br><small>${esc(REGION[x.region] || x.region)} · ${x.status === "ready" ? (x.inRotation ? '<span class="tag green">IN ROTATION</span>' : '<span class="tag">DONE</span>') : x.status === "new" ? '<span class="tag amber">PREPARING</span>' : '<span class="tag red">FAILED</span>'} · voice ${x.voice.length ? (x.sex === "m" ? "male" : "female") + ` ${digits(Math.round(x.secs))} s` : "none"} · pictures ${digits(x.nImages)} · score ${digits(x.score)} · chosen ${t(x.createdAt + "Z")}</small><br>
+      <b data-no-tr>${esc(x.title)}</b><br><small>${esc(REGION[normRegion(x.region)] || x.region)} · ${x.status === "ready" ? (x.inRotation ? '<span class="tag green">IN ROTATION</span>' : '<span class="tag">DONE</span>') : x.status === "new" ? '<span class="tag amber">PREPARING</span>' : '<span class="tag red">FAILED</span>'} · voice ${x.voice.length ? (x.sex === "m" ? "male" : "female") + ` ${digits(Math.round(x.secs))} s` : "none"} · pictures ${digits(x.nImages)} · score ${digits(x.score)} · chosen ${t(x.createdAt + "Z")}</small><br>
       <small>On air ${digits(x.aired)}×${x.plays.length ? ": " + x.plays.slice(0, 8).map(p => `${t(p.at)} ${p.ch === "h" ? "TV" : "Shorts"}`).join(", ") : ""} · app views ${digits(x.views)}</small>
       <details><summary class="muted">Script</summary><p data-no-tr>${x.lines.map(esc).join(" ")}</p></details></div>
       ${x.status === "ready" ? `<button class="btn sm" data-avoadd="${esc(x.id)}">Add to rundown</button>` : ""}</div>`).join("") || `<p class="muted">No AVO stories yet. Major stories become AVO stories as they arrive.</p>`);
@@ -75,7 +80,7 @@ async function avoDialog() {
 // Stories: every video playing on the channel now, to pick into the open rundown.
 async function storiesDialog() {
   if (!S.rd) return toast("Open a rundown first.");
-  const d = dialog(`<h3>Channel videos: add as stories</h3><p class="muted">Every video now playing on ${S.ch === "h" ? "Rashtrix TV" : "Rashtrix Shorts"}. Add any to the rundown, then drag to arrange.</p><div id="sl" class="clips-list"><p class="muted">Loading…</p></div>`);
+  const d = dialog(`<h3>Channel videos: add as stories</h3><p class="muted">Every video now playing on ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`}. Add any to the rundown, then drag to arrange.</p><div id="sl" class="clips-list"><p class="muted">Loading…</p></div>`);
   try {
     const tv = await api(`/api/tv/${S.ch}`), vids = (tv.loop || []).filter(x => x.type === "video");
     $("#sl", d).innerHTML = vids.map(v => `<div class="clip"><img src="https://i.ytimg.com/vi/${esc(v.ytId)}/mqdefault.jpg" alt="" style="width:120px;border-radius:6px"><div style="flex:1"><b data-no-tr>${esc(v.line || v.title)}</b><br><small>${digits(fmt(v.dur || 0))}</small></div><button class="btn sm" data-add="${esc(v.ytId)}">Add</button></div>`).join("") || `<p class="muted">No videos on the channel right now.</p>`;
@@ -87,14 +92,14 @@ async function storiesDialog() {
 /* ---------- left: the day's rundowns ---------- */
 function drawList() {
   const L = $(".pr-list");
-  L.innerHTML = `<button class="ap-switch" id="apSwitch" type="button" style="margin-bottom:8px"><i></i><span><b>AUTOPILOT</b><small id="apState">…</small></span></button><button class="ap-switch" id="avoSwitch" type="button" style="margin-bottom:10px"><i></i><span><b>AVO ENGINE</b><small id="avoState">…</small></span></button><div class="chtabs"><button class="btn ${S.ch === "h" ? "on" : ""}" data-ch="h">Rashtrix TV</button><button class="btn ${S.ch === "v" ? "on" : ""}" data-ch="v">Rashtrix Shorts</button></div>
+  L.innerHTML = `<button class="ap-switch" id="apSwitch" type="button" style="margin-bottom:8px"><i></i><span><b>AUTOPILOT</b><small id="apState">…</small></span></button><button class="ap-switch" id="avoSwitch" type="button" style="margin-bottom:10px"><i></i><span><b>AVO ENGINE</b><small id="avoState">…</small></span></button><div class="chtabs"><button class="btn ${S.ch === "h" ? "on" : ""}" data-ch="h">${BRAND_EN.tv}</button><button class="btn ${S.ch === "v" ? "on" : ""}" data-ch="v">${BRAND_EN.shorts}</button></div>
     <div class="row" style="margin-bottom:8px">${S.archive
       ? `<label>From<input type="date" id="aFrom" value="${S.from || istDay(Date.now() - 30 * 864e5)}"></label><label>To<input type="date" id="aTo" value="${S.to || istDay()}"></label>`
       : `<label style="flex:1">Day<input type="date" id="day" value="${S.day}"></label>`}</div>
     <div class="row" style="margin-bottom:10px"><button class="btn" id="archToggle">${S.archive ? "← Working rundowns" : "Archive"}</button>${S.archive ? "" : `<button class="btn green" id="newRd">+ New rundown</button>`}</div>
     ${S.archive ? "" : `<div class="row" style="margin-bottom:10px"><select id="fromTpl" style="flex:1"><option value="">From a template…</option>${S.templates.filter(t => t.channel === S.ch).map(t => `<option value="${t.id}">${esc(t.title)} · ${esc(t.slot_start || "")}</option>`).join("")}</select></div>`}
     <div>${S.list.length ? S.list.map(r => `<button class="rd" data-id="${r.id}"${S.rd?.id === r.id ? ' aria-current="true"' : ""}><b data-no-tr>${esc(r.title)}</b>${r.pcr_sent_at ? ` <span class="tag ${r.pcr_aired_at ? "" : "red"}">${r.pcr_aired_at ? "AIRED" : "PCR"}</span>` : ""}<small>${S.archive ? `${digits(r.day)} · ` : ""}${r.slot_start ? digits(r.slot_start) + " · " : ""}${digits(fmt(r.seconds))} / ${digits(r.slot_minutes)} min · ${digits(r.items)} items</small></button>`).join("") : `<p class="muted">No rundowns${S.archive ? " in these dates" : " for this day yet"}.</p>`}</div>
-    <hr style="border-color:var(--line)"><div class="row"><button class="btn" id="avoBtn">AVO stories</button><button class="btn" id="storiesBtn">Channel videos</button><button class="btn" id="clipsBtn">Clips library</button><button class="btn" id="tplBtn">Templates</button><button class="btn" id="asrunBtn">As-run log</button></div>`;
+    <hr style="border-color:var(--line)"><div class="row"><button class="btn" id="avoBtn">AVO stories</button><button class="btn" id="storiesBtn">Channel videos</button><button class="btn" id="clipsBtn" data-feature="library">Clips library</button><button class="btn" id="tplBtn">Templates</button><button class="btn" id="asrunBtn">As-run log</button></div>`;
   $$("[data-ch]", L).forEach(b => b.onclick = () => { S.ch = b.dataset.ch; S.rd = null; loadList().then(() => drawRundown()); loadOnAir(); });
   $$(".rd", L).forEach(b => b.onclick = () => openRundown(b.dataset.id).catch(fail));
   $("#apSwitch", L).onclick = autopilot; drawAutopilot();
@@ -113,8 +118,8 @@ function drawList() {
 }
 async function newRundown() {
   const dlg = document.createElement("dialog");
-  dlg.innerHTML = `<form method="dialog" class="stack"><h3>New rundown</h3><label>Show<input name="title" required placeholder="e.g. সন্ধ্যার খবর"></label>
-    <div class="grid2"><label>Starts (India time)<input name="slotStart" type="time"></label><label>Slot (minutes)<input name="slotMinutes" type="number" min="1" max="720" value="30"></label></div>
+  dlg.innerHTML = `<form method="dialog" class="stack"><h3>New rundown</h3><label>Show<input name="title" required placeholder="e.g. ${oa3("সন্ধ্যার খবর", "The Evening News", "शाम की ख़बरें")}"></label>
+    <div class="grid2"><label>Starts (${tzLabel()})<input name="slotStart" type="time"></label><label>Slot (minutes)<input name="slotMinutes" type="number" min="1" max="720" value="30"></label></div>
     <div class="row"><button class="btn green" value="ok">Create</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div></form>`;
   document.body.append(dlg); dlg.showModal();
   dlg.addEventListener("close", async () => {
@@ -126,13 +131,13 @@ async function newRundown() {
 /* ---------- centre: the rundown ---------- */
 function drawRundown() {
   const C = $(".pr-rd");
-  if (!S.rd) { C.innerHTML = `<div class="pr-empty"><p>Choose a rundown, or make a new one.</p><p class="muted">Each channel has its own rundowns for each day. At midnight (India time) they are archived with the as-run log.</p></div>`; drawItem(); return; }
+  if (!S.rd) { C.innerHTML = `<div class="pr-empty"><p>Choose a rundown, or make a new one.</p><p class="muted">Each channel has its own rundowns for each day. At midnight (${tzLabel()}) they are archived with the as-run log.</p></div>`; drawItem(); return; }
   const r = S.rd, ro = r.status === "archived";
   C.innerHTML = `<div class="rd-head">${ro ? `<div class="title" data-no-tr>${esc(r.title)}</div>` : `<input class="title" id="rdTitle" value="${esc(r.title)}" data-no-tr>`}
       <label>Starts<input type="time" id="rdStart" value="${esc(r.slot_start)}" ${ro ? "disabled" : ""}></label>
       <label>Slot (min)<input type="number" id="rdSlot" min="1" max="720" value="${r.slot_minutes}" style="width:80px" ${ro ? "disabled" : ""}></label></div>
     <div class="row" style="margin-bottom:8px">${ro ? `<span class="tag amber">Archived</span><button class="btn" id="copyRd">Copy to today</button>` : `<button class="btn red" id="onAir">▶ On air from the top</button><button class="btn" id="onAirSel" ${S.sel ? "" : "disabled"}>▶ On air from selected</button><button class="btn" id="saveTpl">Save as template</button><button class="btn" id="copyRd">Copy</button><button class="btn" id="nrcs">Import from Command Centre</button>`}
-      <button class="btn" id="print">Print (PDF)</button>${ro ? "" : `<button class="btn" id="libBtn">Library</button><button class="btn" id="fixedBtn" title="The channel's bulletins and segments at their times in this slot">Place bulletins &amp; segments</button>`}${ro ? "" : `<button class="btn" id="delRd">Delete</button>`}</div>
+      <button class="btn" id="print">Print (PDF)</button>${ro ? "" : `<button class="btn" id="libBtn" data-feature="library">Library</button><button class="btn" id="fixedBtn" title="The channel's bulletins and segments at their times in this slot">Place bulletins &amp; segments</button>`}${ro ? "" : `<button class="btn" id="delRd">Delete</button>`}</div>
     ${ro ? "" : `<div class="rd-pcr ${r.pcr_sent_at ? "on" : ""}"><button class="btn ${r.pcr_sent_at ? "" : "red"}" id="pcrBtn">${r.pcr_sent_at ? "Take back from the PCR" : "Send to PCR"}</button><span>${r.pcr_sent_at ? (r.pcr_aired_at && r.pcr_aired_at !== "missed" && r.pcr_aired_at !== "empty" ? `<b>Went on air</b> at ${digits(istClock(Date.parse(r.pcr_aired_at), false))}` : r.pcr_aired_at === "missed" ? "Its start time passed" : `<b>Sent to the PCR.</b> It cuts to air at ${digits(r.slot_start || "—")} by itself, and the channel goes back to autopilot when it ends.`) : r.slot_start ? `Not sent. Send it and it goes on air at ${digits(r.slot_start)} by itself.` : "Give it a start time, then send it to the PCR."}</span></div>`}
     <div class="rd-time" id="rdTime"></div>
     <table class="items"><thead><tr><th></th><th>#</th><th>Type</th><th>Item</th><th>Length</th><th>From top</th><th>Back-time</th><th></th></tr></thead><tbody></tbody></table>
@@ -200,7 +205,7 @@ async function moveBy(id, d) {
 // The library: the Content Library's YouTube videos and AVO stories (its 36 hours, and what is kept).
 function libraryDialog() {
   if (!S.rd) return toast("Open a rundown first.");
-  libraryPicker({ title: "Add from the Content Library", note: `${S.ch === "h" ? "Rashtrix TV" : "Rashtrix Shorts"}: it goes in after the selected item.`, types: ["video", "avo", "xpl"], channel: S.ch, keepOpen: true,
+  libraryPicker({ title: "Add from the Content Library", note: `${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`}: it goes in after the selected item.`, types: ["video", "avo", "xpl"], channel: S.ch, keepOpen: true,
     onPick: (x, b) => x.type === "video"
       ? addFromLib(b, { type: "video", title: x.title.slice(0, 200), duration: x.dur || 60, data: { ytId: x.id } })
       : x.type === "xpl" ? addFromLib(b, { type: "explainer", title: x.title.slice(0, 200), duration: Math.ceil(x.dur || 120) + 1, data: { xplId: x.id } })
@@ -247,10 +252,10 @@ function drawItem() {
   if (it.type === "live") specific = `<label>Layout<select name="layout" ${dis}>${Object.entries(LAYOUTS).filter(([k]) => k !== "graphic").map(([k, l]) => `<option value="${k}" ${d.layout === k ? "selected" : ""}>${l.name}</option>`).join("")}</select></label><div class="stack" id="srcs"></div>`;
   if (it.type === "breaking") specific = `<label>Breaking headline (on screen)<input name="text" value="${esc(d.text || "")}" data-no-tr ${dis}></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="music" ${d.music !== false ? "checked" : ""} ${dis}> Breaking music</label>`;
   if (it.type === "headlines" && d.fixed) specific = `<p class="muted">The channel's HEADLINES from the Headlines desk, as they are at air time. Fixed at ${digits(d.at || "")} by the channel's clock, straight before the bulletin.</p>`;
-  else if (it.type === "headlines") specific = `<label>Title<input name="htitle" value="${esc(d.title || "")}" placeholder="শিরোনাম" ${dis}></label><label>Headlines (one a line, up to 5; empty = the latest from the site)<textarea name="lines" rows="5" ${dis}>${esc(d.lines || "")}</textarea></label>`;
+  else if (it.type === "headlines") specific = `<label>Title<input name="htitle" value="${esc(d.title || "")}" placeholder="${oa3("শিরোনাম", "Headlines", "सुर्ख़ियाँ")}" ${dis}></label><label>Headlines (one a line, up to 5; empty = the latest from the site)<textarea name="lines" rows="5" ${dis}>${esc(d.lines || "")}</textarea></label>`;
   if (it.type === "lband") specific = `<label>Band headline<input name="text" value="${esc(d.text || "")}" ${dis}></label><label>Band lines (one a line)<textarea name="lines" rows="4" ${dis}>${esc(d.lines || "")}</textarea></label><div class="src-row"><select name="lbKind" ${dis}>${["continuity", "yt", "clip", "hls", "whep", "image"].map(k => `<option value="${k}" ${(d.source?.kind || "continuity") === k ? "selected" : ""}>${SOURCE_KINDS[k]}</option>`).join("")}</select><input name="lbRef" value="${esc(d.source?.id || d.source?.url || "")}" placeholder="Link (not needed for the running order)" ${dis}></div>`;
   if (it.type === "promo" || it.type === "slate") specific = `<label>Picture (Google Drive link or https address; copied into the app)<input name="image" value="${esc(d.image || "")}" ${dis}></label>${it.type === "slate" ? `<label>Slate text<input name="text" value="${esc(d.text || "")}" ${dis}></label>` : ""}`;
-  if (it.type === "bulletin") specific = `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="short" ${d.short ? "checked" : ""} ${dis}> Quick bulletin (খবর সংক্ষেপে)</label><p class="muted">The channel's bulletin: its stories, pictures and the newsreader, as it is at air time.${d.fixed ? ` Fixed at ${digits(d.at || "")} by the channel's clock.` : ""}</p>`;
+  if (it.type === "bulletin") specific = `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="short" ${d.short ? "checked" : ""} ${dis}> Quick bulletin (${oa3("খবর সংক্ষেপে", "News in brief", "ख़बरें संक्षेप में")})</label><p class="muted">The channel's bulletin: its stories, pictures and the newsreader, as it is at air time.${d.fixed ? ` Fixed at ${digits(d.at || "")} by the channel's clock.` : ""}</p>`;
   if (it.type === "segment") specific = `<label>Segment<select name="seg" ${dis}>${Object.entries(SEGS).map(([k, n]) => `<option value="${k}" ${d.name === k ? "selected" : ""}>${n}</option>`).join("")}</select></label><p class="muted">Built from the channel's material at air time.${d.fixed ? ` Fixed at ${digits(d.at || "")} by the channel's clock.` : ""}</p>`;
   if (it.type === "adbreak") specific = `<label>Ads (one a line: picture link, seconds)<textarea name="ads" rows="5" ${dis}>${esc((d.items || []).map(x => `${x.image}, ${x.seconds}`).join("\n"))}</textarea></label>`;
   R.innerHTML = `<form class="stack" autocomplete="off"><h3><span class="type ${it.type}">${ITEM_TYPES[it.type]}</span></h3>
@@ -307,7 +312,7 @@ async function saveItem(it, F) {
 /* ---------- print (the browser's PDF) ---------- */
 function printRundown() {
   const r = S.rd, t = timings(r.items, r.slot_minutes * 60), start = r.startsAt ? Date.parse(r.startsAt) : null;
-  printDoc(`${r.title} · ${r.day}${r.slot_start ? ` · ${r.slot_start}` : ""} · ${r.channel === "h" ? "Rashtrix TV" : "Rashtrix Shorts"}`,
+  printDoc(`${r.title} · ${r.day}${r.slot_start ? ` · ${r.slot_start}` : ""} · ${r.channel === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`}`,
     `<p>Total ${fmt(t.total)} · Slot ${fmt(t.slot)} · ${t.over > 0 ? `Over ${fmt(t.over)}` : t.over < 0 ? `Under ${fmt(t.over)}` : "On time"}</p>
     <table><thead><tr><th>#</th><th>Type</th><th>Item</th><th>Length</th><th>From top</th><th>Starts</th></tr></thead><tbody>${r.items.map((it, i) => `<tr><td>${i + 1}</td><td>${ITEM_TYPES[it.type]}</td><td><b>${esc(it.title)}</b>${it.data.lowerThird ? `<br>${esc(it.data.lowerThird)} — ${esc(it.data.lowerTitle || "")}` : ""}${it.script ? `<div class="script">${esc(it.script)}</div>` : ""}</td><td>${fmt(t.rows[i].dur)}</td><td>${fmt(t.rows[i].start)}</td><td>${start ? istClock(start + t.rows[i].backStart * 1000) : ""}</td></tr>`).join("")}</tbody></table>`);
 }
@@ -349,8 +354,8 @@ async function uploadClip(file, bar) {
 async function templatesDialog() {
   S.templates = (await api("/api/admin/templates")).templates;
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const d = dialog(`<h3>Rundown templates</h3><p class="muted">At midnight (India time) each active template makes that day's rundown. Save a rundown as a template from its page.</p><div class="clips-list"></div>`);
-  const draw = () => { $(".clips-list", d).innerHTML = S.templates.map(t => `<div class="clip"><div><b data-no-tr>${esc(t.title)}</b><br><small>${t.channel === "h" ? "Rashtrix TV" : "Rashtrix Shorts"} · ${esc(t.slot_start || "any time")} · ${digits(t.items)} items · ${[...t.weekdays].map(x => DAYS[x]).join(" ")}</small></div><div class="row"><button class="btn sm" data-act="${t.id}">${t.active ? "Pause" : "Resume"}</button><button class="btn sm" data-del="${t.id}">Delete</button></div></div>`).join("") || `<p class="muted">No templates yet.</p>`;
+  const d = dialog(`<h3>Rundown templates</h3><p class="muted">At midnight (${tzLabel()}) each active template makes that day's rundown. Save a rundown as a template from its page.</p><div class="clips-list"></div>`);
+  const draw = () => { $(".clips-list", d).innerHTML = S.templates.map(t => `<div class="clip"><div><b data-no-tr>${esc(t.title)}</b><br><small>${t.channel === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${esc(t.slot_start || "any time")} · ${digits(t.items)} items · ${[...t.weekdays].map(x => DAYS[x]).join(" ")}</small></div><div class="row"><button class="btn sm" data-act="${t.id}">${t.active ? "Pause" : "Resume"}</button><button class="btn sm" data-del="${t.id}">Delete</button></div></div>`).join("") || `<p class="muted">No templates yet.</p>`;
     $$("[data-act]", d).forEach(b => b.onclick = async () => { const t = S.templates.find(x => x.id === b.dataset.act); await api(`/api/admin/templates/${t.id}`, { method: "PUT", body: { active: !t.active, weekdays: t.weekdays, title: t.title } }).catch(fail); S.templates = (await api("/api/admin/templates")).templates; draw(); drawList(); });
     $$("[data-del]", d).forEach(b => b.onclick = async () => { if (!confirm("Delete this template?")) return; await api(`/api/admin/templates/${b.dataset.del}`, { method: "DELETE" }).catch(fail); S.templates = (await api("/api/admin/templates")).templates; draw(); drawList(); }); };
   draw();
@@ -360,10 +365,10 @@ async function asrunDialog() {
   let rows = [];
   const load = async () => { rows = (await api(`/api/admin/asrun?day=${$("#ad", d).value}&channel=${S.ch}`)).asrun; $("#al", d).innerHTML = rows.map(r => `<div class="clip" data-no-tr><div><b data-no-tr>${esc(r.title || r.type)}</b><br><small>${digits(istClock(Date.parse(r.at)))} · ${esc(r.type)} · ${esc(r.how)}</small></div><small>${digits(fmt(r.actual || r.planned))}</small></div>`).join("") || `<p class="muted">Nothing logged.</p>`; };
   $("#ad", d).onchange = () => load().catch(fail); await load().catch(fail);
-  $("#aPrint", d).onclick = () => printDoc(`As-run log · ${S.ch === "h" ? "Rashtrix TV" : "Rashtrix Shorts"} · ${$("#ad", d).value}`, `<table><thead><tr><th>Time (IST)</th><th>What</th><th>Type</th><th>How</th><th>Planned</th><th>Actual</th></tr></thead><tbody>${rows.map(r => `<tr><td>${istClock(Date.parse(r.at))}</td><td>${esc(r.title)}</td><td>${esc(r.type)}</td><td>${esc(r.how)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.actual)}</td></tr>`).join("")}</tbody></table>`);
+  $("#aPrint", d).onclick = () => printDoc(`As-run log · ${S.ch === "h" ? `${BRAND_EN.tv}` : `${BRAND_EN.shorts}`} · ${$("#ad", d).value}`, `<table><thead><tr><th>Time (${tzLabel()})</th><th>What</th><th>Type</th><th>How</th><th>Planned</th><th>Actual</th></tr></thead><tbody>${rows.map(r => `<tr><td>${istClock(Date.parse(r.at))}</td><td>${esc(r.title)}</td><td>${esc(r.type)}</td><td>${esc(r.how)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.actual)}</td></tr>`).join("")}</tbody></table>`);
 }
 async function nrcsDialog() {
-  const d = dialog(`<h3>Import from Rashtrix Command Centre</h3><div id="nl" class="clips-list"><p class="muted">Loading stories…</p></div>`);
+  const d = dialog(`<h3>Import from ${BRAND_EN.short} Command Centre</h3><div id="nl" class="clips-list"><p class="muted">Loading stories…</p></div>`);
   try {
     const { stories, configured } = await api("/api/admin/nrcs/stories");
     if (!configured) { $("#nl", d).innerHTML = `<p class="muted">The Command Centre is not connected yet. Set its address (NRCS_URL), user name (NRCS_USERNAME) and password (NRCS_PASSWORD secret): see the README.</p>`; return; }

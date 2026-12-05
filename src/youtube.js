@@ -1,10 +1,11 @@
-// Rashtrix TV sources from the YouTube Data API v3 (key: YOUTUBE_API_KEY, free quota of 10,000
+// the TV channel sources from the YouTube Data API v3 (key: YOUTUBE_API_KEY, free quota of 10,000
 // units a day). Only cheap calls are used: playlistItems.list and videos.list cost 1 unit per 50
 // videos. search.list (100 units) is never used: lives are added by their address, and their
 // state is read with videos.list. Every source is refreshed at most every 10 minutes (or at once
 // with "Refresh now"), which keeps a dozen playlists well under 3,000 units a day.
 
 import { tvState } from "./tvchannel.js";
+import { BRAND_EN, SITE } from "./site/runtime.js";
 const now = () => new Date().toISOString();
 const pacificDay = (t = Date.now()) => new Date(t - 8 * 3600e3).toISOString().slice(0, 10);
 export const ytReady = env => Boolean(env.YOUTUBE_API_KEY);
@@ -91,7 +92,7 @@ export async function refreshSource(env, src) {
     ids = (d.items || []).map(i => i.contentDetails?.videoId).filter(Boolean);
   } else ids = [src.yt_id];
   let vids = await videoDetails(env, ids);
-  // Shorts and videos: only the Rashtrix channel's own (a playlist may hold others' videos).
+  // Shorts and videos: only the the site channel's own (a playlist may hold others' videos).
   let dropped = 0;
   if (src.kind !== "live") {
     const own = (await ownChannel(env)).id, all = vids.length;
@@ -163,9 +164,9 @@ export async function resolveChannel(env, ref) {
 export const channelPlaylist = (channelId, type) => `${type}${channelId.slice(2)}`;
 const isChannelId = id => /^UC[\w-]{22}$/.test(id);
 
-// Shorts and videos come only from the Rashtrix YouTube channel (YOUTUBE_CHANNEL, default
-// @rashtrixnews). Lives may come from any channel. The channel's id is looked up once and kept.
-const OWN_HANDLE = env => String(env.YOUTUBE_CHANNEL || "@rashtrixnews").trim();
+// Shorts and videos come only from the site's YouTube channel (YOUTUBE_CHANNEL, or the handle in
+// the site's YouTube link). Lives may come from any channel. The channel's id is looked up once and kept.
+const OWN_HANDLE = env => String(env.YOUTUBE_CHANNEL || String(SITE.social?.youtube || "").match(/@[\w.-]+|UC[\w-]{22}/)?.[0] || "").trim();
 export async function ownChannel(env) {
   const want = OWN_HANDLE(env);
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key='tv_own_channel'").first();
@@ -176,7 +177,7 @@ export async function ownChannel(env) {
   await env.DB.prepare("INSERT INTO settings (key,value) VALUES ('tv_own_channel',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(c)).run();
   return c;
 }
-export const NOT_OWN = "Only Shorts and videos from the Rashtrix YouTube channel can be added. Lives can come from any channel: tick Live.";
+export const NOT_OWN = `Only Shorts and videos from the ${BRAND_EN.short} YouTube channel can be added. Lives can come from any channel: tick Live.`;
 // Which channel a playlist or a video belongs to (1 unit).
 export async function ownerOf(env, ref) {
   if (ref.kind === "channel") return (await resolveChannel(env, ref)).id;
@@ -197,7 +198,7 @@ export async function addChannelSource(env, ch, ref, { title = "", live = false 
     .catch(e => { throw new Error(/UNIQUE/.test(e.message) ? "That source is already on this channel." : e.message); });
   return { id, kind, ytId };
 }
-// Once the key works: the Rashtrix channel's Shorts on the vertical channel and its long videos on
+// Once the key works: the the site channel's Shorts on the vertical channel and its long videos on
 // the horizontal one; sources from other channels' uploads (other than lives) are taken off.
 async function seedDefaults(env) {
   const own = await ownChannel(env);

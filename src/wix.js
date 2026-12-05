@@ -1,17 +1,18 @@
-// Rashtrix's own articles from www.rashtrix.live (a Wix blog). Wix publishes each post in
+// the site's own articles from its Wix blog (WIX_SITE). Wix publishes each post in
 // English, Bengali and Hindi as separate posts with the same publication time; they become one
 // story here, in Bengali where there is a Bengali version, with the others as its English and
-// Hindi versions. Photos are kept: these are Rashtrix's own articles.
+// Hindi versions. Photos are kept: these are the site's own articles.
 //   - New posts: the blog's RSS feed (blog-feed.xml), every ten minutes.
 //   - Everything older: the blog's post sitemap, a few posts a minute until all are in.
 // Posts already imported are matched by address and never imported twice; a post edited on Wix
 // updates its story unless an editor has changed the story here since.
 import { parseFeed, plain, extractReadable, categorize, scriptLang, decodeEntities } from "./feeds.js";
 import { textHash } from "./store.js";
+import { BRAND_EN, SITE_HOST } from "./site/runtime.js";
 
-const UA = "Mozilla/5.0 (compatible; RashtrixImport/1.0; +https://rashtrix.live)";
+const UA = `Mozilla/5.0 (compatible; ${BRAND_EN.short.replace(/[^\w.-]+/g, "")}Import/1.0${SITE_HOST ? `; +https://${SITE_HOST}` : ""})`;
 // The Wix site to read: WIX_SITE (the Wix site's own address). Empty, or an address that is this
-// app's own (rashtrix.live now serves this app), and the import is off: it never reads itself.
+// app's own (when the old blog's address now serves this app), and the import is off: it never reads itself.
 const base = env => {
   const b = String(env.WIX_SITE || "").trim().replace(/\/+$/, ""); if (!b) return "";
   try { const h = new URL(b).hostname.replace(/^www\./, ""), own = env.SITE_URL ? new URL(env.SITE_URL).hostname.replace(/^www\./, "") : ""; if (h === own || h.endsWith(".workers.dev")) return ""; } catch { return ""; }
@@ -81,7 +82,7 @@ async function savePost(env, versions) {
   const at = now();
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO articles (id,slug,kind,title,dek,topic,tags,body,category,status,writer,published_at,image_url,lang,origin,origin_ref,text_hash,created_at,updated_at,alert_state)
-      VALUES (?,?,'article',?,?,?,?,?,?,'published','rashtrix-desk',?,?,?,'wix',?,?,?,?,'sent')`).bind(aid, slug, row.title, row.dek, desk, tags, row.body, desk, new Date(publishedAt).toISOString(), image, main.lang, ref, ver, at, at),
+      VALUES (?,?,'article',?,?,?,?,?,?,'published','news-desk',?,?,?,'wix',?,?,?,?,'sent')`).bind(aid, slug, row.title, row.dek, desk, tags, row.body, desk, new Date(publishedAt).toISOString(), image, main.lang, ref, ver, at, at),
     ...Object.values(by).filter(v => v !== main).map(v => tr(aid, v)),
     env.DB.prepare("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)").bind(`wix_seen:${aid}`, at)
   ]);
@@ -97,7 +98,7 @@ export async function syncWixFeed(env, { force = false } = {}) {
   await put(env, "wix_feed_at", now());
   const r = await get(`${base(env)}/blog-feed.xml`, "application/rss+xml, application/xml, text/xml");
   if (!r.ok) { await put(env, "wix_error", `Feed: HTTP ${r.status}`); return { error: `HTTP ${r.status}` }; }
-  const items = parseFeed(await r.text(), "Rashtrix");
+  const items = parseFeed(await r.text(), `${BRAND_EN.short}`);
   const groups = new Map();
   for (const it of items) { const k = it.publishedAt || it.url; (groups.get(k) || groups.set(k, []).get(k)).push(it); }
   const out = { added: 0, updated: 0, kept: 0, failed: 0 };

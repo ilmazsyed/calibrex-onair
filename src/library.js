@@ -16,13 +16,14 @@ import { LIB_HOURS } from "./tvchannel.js";
 import { screenStory, avoManualDelete } from "./avo.js";
 import { adClips } from "./ads.js";
 import { explainerList } from "./explainer.js";
+import { zoned } from "./site/runtime.js";
 // Explainers take an editor's work: they stay seven days (not 36 hours) unless kept.
 const XPL_DAYS = 7;
 
 const iso = t => new Date(t).toISOString();
 const ms = v => { if (!v) return 0; const s = String(v); return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : `${s.replace(" ", "T")}Z`) || 0; };
 const j = (v, d) => { try { return JSON.parse(v || d); } catch { return JSON.parse(d); } };
-const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+const istDay = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 
 // What an AVO story is, by its parts.
 export function avoKind(x) {

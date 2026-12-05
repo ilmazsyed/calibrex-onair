@@ -9,9 +9,10 @@
 // The changes are kept in settings under `lrd:<channel>`; a change whose time has passed is dropped.
 import { clockOf, SEG_NAMES } from "./segments.js";
 import { headsSettings } from "./headlines.js";
+import { zoned, tzLabel, SITE } from "./site/runtime.js";
+import { oa, oa3, oaDigits, OA_BRAND } from "./site/onair.js";
 
-const IST = 5.5 * 3600e3;
-export const istDayOf = (t = Date.now()) => new Date(t + IST).toISOString().slice(0, 10);
+export const istDayOf = (t = Date.now()) => zoned(t).toISOString().slice(0, 10);
 const dayStart = day => Date.parse(`${day}T00:00:00+05:30`);
 const key = ch => `lrd:${ch}`;
 
@@ -28,7 +29,7 @@ function expandDaily(adds) {
   const out = [];
   for (const a of adds) {
     if (!a.daily) { out.push(a); continue; }
-    const tod = ((a.at + IST) % DAY + DAY) % DAY, d0 = dayStart(istDayOf());
+    const tod = (zoned(a.at).getTime() % DAY + DAY) % DAY, d0 = dayStart(istDayOf());
     for (const at of [d0 + tod - DAY, d0 + tod, d0 + tod + DAY]) out.push({ ...a, at, id: `${a.id}@${istDayOf(at)}` });
   }
   return out;
@@ -47,7 +48,7 @@ function plan(day, clock, headMins) {
     const at0 = t0 + half * 1800e3, h = Math.floor(half / 2), dp = dpOf(h) || {};
     for (const q of [0, 15]) {
       const at = at0 + q * 60e3, full = q === 0;
-      out.push({ at, kind: "bulletin", key: `b:${at}`, title: full ? "সংবাদ বুলেটিন" : "খবর সংক্ষেপে", dur: full ? 120 : 65 });
+      out.push({ at, kind: "bulletin", key: `b:${at}`, title: full ? oa("সংবাদ বুলেটিন") : oa("খবর সংক্ষেপে"), dur: full ? 120 : 65 });
       // (slot c: a fixed turn through the daypart's list, one for each half-hour of the day)
       if (!full) { const list = dp.c || [], name = list[half % Math.max(1, list.length)]; if (name) out.push({ at: at + 65e3, kind: "segment", key: `c:${at}`, title: SEG_NAMES[name] || name, name, dur: 70, after: true }); }
     }
@@ -67,7 +68,7 @@ export async function upNext(env, ch, settings, n = 2) {
   const now = Date.now(), e = await lrdEdits(env, ch), skip = new Set(e.skip), sh = k => (Number(e.shift?.[k]) || 0) * 60e3;
   const items = [...plan(istDayOf(now), clockOf(settings), mins), ...plan(istDayOf(now + DAY), clockOf(settings), mins)]
     .filter(x => !skip.has(x.key)).map(x => ({ ...x, at: x.at + sh(x.key) })).sort((a, b) => a.at - b.at);
-  const one = x => ({ title: x.kind === "heads" ? "শিরোনাম" : x.title, kind: x.kind, at: x.at, dur: x.dur });
+  const one = x => ({ title: x.kind === "heads" ? oa("শিরোনাম") : x.title, kind: x.kind, at: x.at, dur: x.dur });
   const on = items.filter(x => x.at <= now && now < x.at + x.dur * 1000).pop();
   return { now: on ? one(on) : null, next: items.filter(x => x.at > now).slice(0, n).map(one) };
 }
@@ -81,9 +82,9 @@ export async function handleLrd(request, env, url, user, { json, err, audit, set
     const { results } = await env.DB.prepare("SELECT at, ended_at, type, title, planned, actual, how FROM asrun WHERE channel=? AND day=? ORDER BY at LIMIT 5000").bind(ch, day).all().catch(() => ({ results: [] }));
     if (url.searchParams.get("format") === "csv") {
       const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const t = v => v ? new Date(Date.parse(v) + IST).toISOString().slice(11, 19) : "";
-      const rows = [["Time (IST)", "Ended", "Type", "Title", "Planned (s)", "Actual (s)", "How"], ...results.map(r => [t(r.at), t(r.ended_at), r.type, r.title, r.planned, r.actual, r.how])];
-      return new Response("﻿" + rows.map(r => r.map(q).join(",")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="rashtrix-asrun-${ch}-${day}.csv"`, "cache-control": "no-store" } });
+      const t = v => v ? zoned(Date.parse(v)).toISOString().slice(11, 19) : "";
+      const rows = [[`Time (${tzLabel()})`, "Ended", "Type", "Title", "Planned (s)", "Actual (s)", "How"], ...results.map(r => [t(r.at), t(r.ended_at), r.type, r.title, r.planned, r.actual, r.how])];
+      return new Response("﻿" + rows.map(r => r.map(q).join(",")).join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${String(SITE.id || "news").replace(/[^\w-]/g, "")}-asrun-${ch}-${day}.csv"`, "cache-control": "no-store" } });
     }
     return json({ day, ch, rows: results }, 200, { "cache-control": "no-store" });
   }
