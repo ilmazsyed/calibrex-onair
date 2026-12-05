@@ -9,7 +9,7 @@ export default defineConfig({
   build: {
     outDir: resolve(import.meta.dirname, "dist-console"),
     emptyOutDir: true,
-    rollupOptions: { input: { index: resolve(import.meta.dirname, "console/index.html"), preview: resolve(import.meta.dirname, "console/preview.html") } }
+    rollupOptions: { input: { index: resolve(import.meta.dirname, "console/index.html"), console: resolve(import.meta.dirname, "console/console/index.html"), preview: resolve(import.meta.dirname, "console/preview.html") } }
   },
   server: { fs: { allow: [import.meta.dirname] } }
 });

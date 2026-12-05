@@ -19,6 +19,7 @@ import { connectionChecks, checksPass, tokenPermissions } from "./lib/cf.js";
 import { checklist, KEYS, SETTINGS, settingsErrors, keysFor } from "./lib/checklist.js";
 import { handleDeploys, healthStep, releaseApi, releasesForStaff } from "./lib/manage.js";
 import { startingSite } from "./lib/sites.js";
+import { handleLead } from "./lib/lead.js";
 
 const MIGRATIONS = [["0001_init.sql", m0001], ["0002_deploys.sql", m0002]];
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
@@ -253,6 +254,7 @@ async function api(request, env, url, staff, ctx) {
 
 async function guestApi(request, env, url) {
   const p = url.pathname, m = request.method;
+  if (p === "/api/lead" && m === "POST") { const [status, out] = await handleLead(request, env.CDB); return json(out, status); }
   if (p === "/api/status" && m === "GET") {
     const n = await env.CDB.prepare("SELECT COUNT(*) AS n FROM staff").first();
     return json({ setup: !n.n, vault: !!env.VAULT_KEY });
