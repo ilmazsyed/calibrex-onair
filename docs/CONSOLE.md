@@ -95,7 +95,21 @@ A test newsroom, "Lagos Live", was built this way in a fresh free Cloudflare acc
 
 ## Running it
 
-Once, in Calibrex's account:
+In Calibrex's own Cloudflare account, on a subdomain of Calibrex's domain (the domain must be in
+that account), one command does everything: the database, the release storage, the pages, the
+Worker, its secrets the first time, the health schedule and the domain:
+
+```
+CLOUDFLARE_API_TOKEN=… node scripts/deploy-console.mjs --account <account id> --domain onair.<calibrex domain>
+```
+
+The token needs Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit and Account Settings Read on
+the account, and Zone Read, DNS Edit and Workers Routes Edit on the domain. The first run writes
+the console's secrets to `~/onair-console-secrets.json` (or `--secrets-out`): keep that file safe.
+Open the address, create the owner account with its SETUP_TOKEN, and upload a release with its
+RELEASE_TOKEN. Run the same command again to update the console; its secrets are kept.
+
+Or by hand with wrangler:
 
 ```
 npx wrangler d1 create onair-console          # put the id into console/wrangler.toml
