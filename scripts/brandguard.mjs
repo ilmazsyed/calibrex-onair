@@ -27,8 +27,10 @@ export const MARKS = [
 const SKIP_DIRS = new Set(["node_modules", "dist", "dist-console", ".git", ".wrangler"]);
 // This file, the baseline and the tests (which check the marks are absent) name the marks on purpose;
 // the OnAir docs describe where the core came from.
-const SKIP_DIR_PREFIXES = ["tests/"];
-const SKIP_FILES = new Set(["scripts/brandguard.mjs", "scripts/brandguard-baseline.json", ".github/workflows/build-check.yml", "README.md", "CLAUDE.md", "docs/ONAIR.md", "docs/PHASE1.md"]);
+// The OnAir product page shows the two newsrooms that run on OnAir as case studies; it is
+// Calibrex's own page and never part of a customer's app.
+const SKIP_DIR_PREFIXES = ["tests/", "console/landing/"];
+const SKIP_FILES = new Set(["scripts/brandguard.mjs", "scripts/brandguard-baseline.json", ".github/workflows/build-check.yml", "README.md", "CLAUDE.md", "docs/ONAIR.md", "docs/PHASE1.md", "console/index.html"]);
 const TEXT = /\.(m?js|css|html|json|webmanifest|toml|sql|md|txt|sh|yml|yaml|svg|_headers)$|(^|\/)(Caddyfile|Dockerfile|_headers)$/;
 
 function walk(dir) {

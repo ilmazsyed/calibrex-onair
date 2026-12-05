@@ -93,6 +93,22 @@ A test newsroom, "Lagos Live", was built this way in a fresh free Cloudflare acc
 - **The live pages** carried its own name, colours, region and desks, with no other
   newsroom's name or mark.
 
+## The product page
+
+The console's address shows the public OnAir product page (`console/index.html`, with
+`console/landing/`); the console itself is at `/console/`. Old bookmarks such as `/#/c/…` are sent
+there. Pictures for the page are in `console/public/landing/` (case studies, captured from the two
+live newsrooms) and `console/public/brand/onair/` (the OnAir logo in horizontal and stacked forms,
+dark and light, and the share picture).
+
+"Talk to us" posts to `/api/lead` (`console/lib/lead.js`). The console sends the note on, server to
+server, to Calibrex's enquiries service at `calibrex.org/api/leads`, marked `product: "Calibrex
+OnAir"`. A hidden field catches robots, and one address may send five notes an hour. Those notes land
+in the enquiries database only: no e-mail is sent for them.
+
+The page never names the hosting provider; it says "your newsroom's own hosting account" and
+"global edge hosting". The brand guard lets the page name the two case-study newsrooms.
+
 ## Running it
 
 In Calibrex's own Cloudflare account, on a subdomain of Calibrex's domain (the domain must be in

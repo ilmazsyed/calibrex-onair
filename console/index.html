@@ -3,17 +3,465 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0f1320">
-  <title>Calibrex OnAir console</title>
+  <meta name="theme-color" content="#0a0f1c">
+  <title>Calibrex OnAir: your newsroom's website, app and 24×7 TV channel · A product of Calibrex</title>
+  <meta name="description" content="Calibrex OnAir builds and runs your newsroom's own website, installable app and 24×7 TV channel, in your brand and your languages. Stream live everywhere, publish an e-paper and a daily magazine, and own everything. A product of Calibrex.">
+  <link rel="canonical" href="https://onair.calibrex.org/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Calibrex OnAir">
+  <meta property="og:title" content="Calibrex OnAir: your newsroom, on air everywhere">
+  <meta property="og:description" content="Your own website, app and 24×7 TV channel, in your brand. A product of Calibrex.">
+  <meta property="og:url" content="https://onair.calibrex.org/">
+  <meta property="og:image" content="https://onair.calibrex.org/brand/onair/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Michroma&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap">
+  <link rel="stylesheet" href="./landing/landing.css">
 </head>
 <body>
-  <header class="top"><a class="brand" href="#/" aria-label="Calibrex OnAir: customers"><img src="/brand/calibrex-mark.svg" alt="" width="34" height="34"><span class="wordmark">CALIBRE<span>X</span></span><span class="product">OnAir</span></a><nav id="topNav"></nav></header>
-  <main id="main"><p class="muted pad">Loading…</p></main>
-  <div id="toast" role="status" aria-live="polite" hidden></div>
-  <script type="module" src="./app.js"></script>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="lockup" href="/" aria-label="Calibrex OnAir, a product of Calibrex">
+      <img src="/brand/calibrex-mark.svg" alt="" width="36" height="36">
+      <span class="lockup-text">
+        <span class="lockup-row"><span class="wordmark">CALIBRE<span>X</span></span><span class="onair"><i class="dot" aria-hidden="true"></i>OnAir</span></span>
+        <span class="byline">A product of Calibrex</span>
+      </span>
+    </a>
+    <nav class="links" id="links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#print">E-paper &amp; magazine</a>
+      <a href="#cases">Case studies</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a class="m-only" href="/console/">Calibrex staff sign in</a>
+      <p class="m-only m-note">Newsrooms: sign in at your own site's address, <code>/admin</code>.</p>
+    </nav>
+    <div class="nav-actions">
+      <details class="signin">
+        <summary>Sign in</summary>
+        <div class="signin-box">
+          <a class="btn btn-small" href="/console/">Calibrex staff: console</a>
+          <p><strong>Newsrooms:</strong> sign in at your own site's address, <code>/admin</code>.</p>
+        </div>
+      </details>
+      <a class="btn btn-small btn-hot" href="#talk">Talk to us</a>
+      <button class="menu" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- 1. Hero -->
+<section class="hero">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow">A product of Calibrex</p>
+      <h1>Your newsroom. Your brand. <em>On air everywhere.</em></h1>
+      <p class="lead">Calibrex OnAir builds and runs your own news website, installable app and 24×7 TV channel, in your colours and your languages. You keep the keys. We keep it running.</p>
+      <div class="cta">
+        <a class="btn btn-hot" href="#features">See what it does</a>
+        <a class="btn btn-ghost" href="#talk">Talk to us</a>
+      </div>
+      <ul class="hero-points">
+        <li>Website, app and TV from one desk</li>
+        <li>English, বাংলা and हिन्दी</li>
+        <li>Hosted in your own account</li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="mock" id="mock" data-palette="red" data-layout="classic" data-tv="studio">
+        <div class="browser">
+          <div class="bar"><i></i><i></i><i></i><span class="url">yournewsroom.com</span></div>
+          <div class="site">
+            <div class="mast"><span class="mast-name">The Morning Post</span><span class="mast-live"><i class="dot"></i>LIVE TV</span></div>
+            <div class="mnav"><b>Home</b><span>India</span><span>World</span><span>Business</span><span>Sport</span><span>E-paper</span></div>
+            <div class="mgrid">
+              <div class="lead-story"><div class="ph"></div><div class="kick">Top story</div><div class="hl">City council passes the new flood plan</div><div class="ln"></div><div class="ln short"></div></div>
+              <div class="side"><div class="item"><div class="kick">Markets</div><div class="ln"></div><div class="ln short"></div></div><div class="item"><div class="kick">Sport</div><div class="ln"></div><div class="ln short"></div></div><div class="item"><div class="kick">Opinion</div><div class="ln"></div><div class="ln short"></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="tv">
+          <div class="screen">
+            <div class="studio-bg"></div>
+            <div class="bug"><i class="dot"></i>LIVE</div>
+            <div class="clock" data-clock>00:00</div>
+            <div class="third"><span class="tag">Breaking</span><span class="third-hl" data-headline>City council passes the new flood plan</span></div>
+            <div class="ticker"><div class="ticker-in"><span>Markets open higher · Rain alert for the coast tonight · Cup final moves to Sunday · Metro line opens next month · </span><span>Markets open higher · Rain alert for the coast tonight · Cup final moves to Sunday · Metro line opens next month · </span></div></div>
+          </div>
+          <div class="stand"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Stream -->
+<section class="band" id="stream">
+  <div class="wrap two">
+    <div class="reveal">
+      <p class="eyebrow">Stream 24×7</p>
+      <h2>One channel. Live everywhere at once.</h2>
+      <p>Your TV channel plays round the clock: bulletins, headlines, markets, weather and your own segments, put together by the newsroom's rundown. The same picture goes out live to your website, your app, YouTube, Facebook and any platform that takes a live stream, all at the same time.</p>
+      <p>Wide 16:9 for screens and televisions. Upright 9:16 for phones, reels and shorts.</p>
+      <ul class="ticks">
+        <li>Live on your own site and app, with no third-party player</li>
+        <li>Push to YouTube, Facebook and any RTMP destination</li>
+        <li>Headlines, lower thirds, ticker and clock drawn live in your brand</li>
+      </ul>
+    </div>
+    <div class="fanout reveal" aria-hidden="true">
+      <div class="hub"><i class="dot"></i><b>Your channel</b><small>24×7</small></div>
+      <ul class="dest">
+        <li><span class="ic ic-web"></span>Your website</li>
+        <li><span class="ic ic-app"></span>Your app</li>
+        <li><span class="ic ic-yt"></span>YouTube</li>
+        <li><span class="ic ic-fb"></span>Facebook</li>
+        <li><span class="ic ic-rtmp"></span>Any live platform</li>
+      </ul>
+      <div class="ratios"><span class="r169">16:9</span><span class="r916">9:16</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Cost -->
+<section class="band band-alt" id="cost">
+  <div class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">Broadcast, without the bill</p>
+      <h2>A broadcast channel without the broadcast bill.</h2>
+      <p class="lead narrow">A traditional channel needs a satellite uplink, playout servers and a master control room full of hardware. OnAir needs a browser and a computer. The channel is drawn, mixed and played out in software, and it goes out over the internet.</p>
+    </div>
+    <div class="compare reveal">
+      <div class="col old">
+        <h3>The traditional way</h3>
+        <ul>
+          <li>Satellite uplink and its yearly fees</li>
+          <li>Playout servers and graphics machines</li>
+          <li>A master control room, staffed round the clock</li>
+          <li>Separate teams for the website and the channel</li>
+        </ul>
+      </div>
+      <div class="col new">
+        <h3>With OnAir</h3>
+        <ul>
+          <li>Streams over the internet to every platform</li>
+          <li>Playout and graphics run in software</li>
+          <li>A browser and a computer run the channel</li>
+          <li>One newsroom feeds the site, the app and the TV</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Try a look -->
+<section class="band" id="try">
+  <div class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">Try a look</p>
+      <h2>Your colours, your layout, your on-air style.</h2>
+      <p class="lead narrow">Every app is themed for its newsroom. Pick a few choices below and watch the site and the TV change.</p>
+    </div>
+    <div class="try reveal">
+      <div class="controls">
+        <fieldset><legend>Colours</legend>
+          <div class="chips" data-set="palette">
+            <button class="sw on" data-v="red" style="--c:#c8102e" aria-pressed="true">Newsprint red</button>
+            <button class="sw" data-v="blue" style="--c:#1f5fbf" aria-pressed="false">Ocean blue</button>
+            <button class="sw" data-v="green" style="--c:#13795b" aria-pressed="false">Forest</button>
+            <button class="sw" data-v="saffron" style="--c:#ff9933" aria-pressed="false">Saffron</button>
+            <button class="sw" data-v="night" style="--c:#0b1220" aria-pressed="false">Night</button>
+          </div>
+        </fieldset>
+        <fieldset><legend>Layout</legend>
+          <div class="chips" data-set="layout">
+            <button class="on" data-v="classic" aria-pressed="true">Classic</button>
+            <button data-v="magazine" aria-pressed="false">Magazine</button>
+            <button data-v="bold" aria-pressed="false">Bold</button>
+          </div>
+        </fieldset>
+        <fieldset><legend>On-air style</legend>
+          <div class="chips" data-set="tv">
+            <button class="on" data-v="studio" aria-pressed="true">Studio</button>
+            <button data-v="minimal" aria-pressed="false">Minimal</button>
+            <button data-v="breaking" aria-pressed="false">Breaking</button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="try-stage" id="tryStage" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Features -->
+<section class="band band-alt" id="features">
+  <div class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">Features</p>
+      <h2>Everything a modern newsroom runs on.</h2>
+      <p class="lead narrow">Every feature can be switched on or off for your newsroom, so the app does what you need and nothing more.</p>
+    </div>
+    <div class="feat-grid">
+      <article class="feat reveal">
+        <span class="fi fi-pub"></span>
+        <h3>Publishing</h3>
+        <ul><li>Fast home page, sections and story pages</li><li>Live updates and breaking banners</li><li>Explainers, polls and community notes</li><li>Search, share cards and good search results</li></ul>
+      </article>
+      <article class="feat reveal">
+        <span class="fi fi-tv"></span>
+        <h3>Television</h3>
+        <ul><li>24×7 channel planned by the rundown</li><li>Studio, prompter and producer desks</li><li>Headlines, ticker, markets and weather on air</li><li>Clips and shorts for social</li></ul>
+      </article>
+      <article class="feat reveal">
+        <span class="fi fi-ai"></span>
+        <h3>AI wire desk</h3>
+        <ul><li>Wire stories rewritten in your house style</li><li>Short briefs, ready for the reader in a minute</li><li>In each of your languages</li><li>Editors check, change and publish</li></ul>
+      </article>
+      <article class="feat reveal">
+        <span class="fi fi-lang"></span>
+        <h3>Languages</h3>
+        <ul><li>English, বাংলা (Bengali) and हिन्दी (Hindi)</li><li>Choose the main language and the others</li><li>Native numerals and dates</li><li>Interface, stories and TV in each</li></ul>
+      </article>
+      <article class="feat reveal">
+        <span class="fi fi-brand"></span>
+        <h3>Your brand</h3>
+        <ul><li>Your logo, colours and type</li><li>Layouts for a paper, a magazine or a channel</li><li>On-air graphics in your look</li><li>Your own web address</li></ul>
+      </article>
+      <article class="feat reveal">
+        <span class="fi fi-app"></span>
+        <h3>Installable app</h3>
+        <ul><li>Installs on phones and computers from the site</li><li>Works on slow networks and offline reading</li><li>Breaking news alerts</li><li>No app store fees or reviews</li></ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 6. E-paper & magazine -->
+<section class="band" id="print">
+  <div class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">E-paper &amp; daily magazine</p>
+      <h2>The front page, every morning. Without a press.</h2>
+    </div>
+    <div class="show reveal">
+      <div class="show-copy">
+        <h3>E-paper</h3>
+        <p>A full broadsheet laid out each day from your newsroom's stories: masthead, lead, columns and pictures, page after page. Readers turn the pages, zoom in and share any page. Past editions stay a tap away.</p>
+        <ul class="ticks"><li>Built from the day's stories automatically</li><li>Page turning and zoom on phones</li><li>An archive of every edition</li></ul>
+      </div>
+      <figure class="shot shot-wide"><img src="/landing/rx-epaper.webp" alt="The e-paper of a newsroom running on OnAir, a Bengali broadsheet front page" width="1200" height="750" loading="lazy" decoding="async"></figure>
+    </div>
+    <div class="show show-flip reveal">
+      <div class="show-copy">
+        <h3>Daily magazine</h3>
+        <p>A magazine issue each day, with a cover story, contents and long reads, designed to be swiped through like a print title. It brings readers back every morning, and it carries your brand on every page.</p>
+        <ul class="ticks"><li>A cover and contents made each day</li><li>Swipe-through pages on any screen</li><li>Past issues on the shelf</li></ul>
+      </div>
+      <div class="pair">
+        <figure class="shot shot-wide"><img src="/landing/rw-magazine.webp" alt="The daily magazine of a newsroom running on OnAir, cover story page" width="1200" height="750" loading="lazy" decoding="async"></figure>
+        <figure class="shot shot-phone"><img src="/landing/rw-magazine-phone.webp" alt="The daily magazine on a phone" width="390" height="844" loading="lazy" decoding="async"></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Case studies -->
+<section class="band band-alt" id="cases">
+  <div class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">Case studies</p>
+      <h2>Two channels on air today.</h2>
+      <p class="lead narrow">The products below are live now. These are real pages from the two newsrooms, captured from their sites.</p>
+    </div>
+
+    <article class="case reveal" data-case>
+      <header class="case-head">
+        <div>
+          <h3>Rashtrix 24×7</h3>
+          <p>A Bengali-first news channel, with English and Hindi. Website, 24×7 TV, e-paper and an AI wire desk writing in Bengali house style.</p>
+        </div>
+        <a class="btn btn-ghost btn-small" href="https://rashtrix.live/" target="_blank" rel="noopener">Visit the live site ↗</a>
+      </header>
+      <div class="case-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-img="/landing/rx-home.webp" data-alt="Rashtrix 24×7 home page">Website</button>
+        <button role="tab" aria-selected="false" data-img="/landing/rx-watch.webp" data-alt="Rashtrix 24×7 live TV page">24×7 TV</button>
+        <button role="tab" aria-selected="false" data-img="/landing/rx-epaper.webp" data-alt="Rashtrix 24×7 e-paper">E-paper</button>
+        <button role="tab" aria-selected="false" data-img="/landing/rx-live.webp" data-alt="Rashtrix 24×7 latest news from the wire desk">Wire desk</button>
+      </div>
+      <div class="case-stage">
+        <figure class="shot shot-wide"><img data-case-img src="/landing/rx-home.webp" alt="Rashtrix 24×7 home page" width="1200" height="750" loading="lazy" decoding="async"></figure>
+        <figure class="shot shot-phone"><img src="/landing/rx-briefs-phone.webp" alt="Rashtrix 24×7 news in 100 words, on a phone" width="390" height="844" loading="lazy" decoding="async"><figcaption>Briefs: news in 100 words</figcaption></figure>
+      </div>
+      <ul class="case-products"><li>Website</li><li>24×7 TV</li><li>E-paper</li><li>Wire desk</li><li>Briefs</li><li>Installable app</li><li>বাংলা · English · हिन्दी</li></ul>
+    </article>
+
+    <article class="case reveal" data-case>
+      <header class="case-head">
+        <div>
+          <h3>Raisina Wire</h3>
+          <p>An English news and analysis site on India and the world, with a live TV channel, a daily magazine, editions and markets.</p>
+        </div>
+        <a class="btn btn-ghost btn-small" href="https://raisinawire.calibrex.org/" target="_blank" rel="noopener">Visit the live site ↗</a>
+      </header>
+      <div class="case-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-img="/landing/rw-home.webp" data-alt="Raisina Wire home page">Website</button>
+        <button role="tab" aria-selected="false" data-img="/landing/rw-watch.webp" data-alt="Raisina Wire live TV page">24×7 TV</button>
+        <button role="tab" aria-selected="false" data-img="/landing/rw-magazine.webp" data-alt="Raisina Wire daily magazine">Magazine</button>
+        <button role="tab" aria-selected="false" data-img="/landing/rw-editions.webp" data-alt="Raisina Wire editions">Editions</button>
+      </div>
+      <div class="case-stage">
+        <figure class="shot shot-wide"><img data-case-img src="/landing/rw-home.webp" alt="Raisina Wire home page" width="1200" height="750" loading="lazy" decoding="async"></figure>
+        <figure class="shot shot-phone"><img src="/landing/rw-home-phone.webp" alt="Raisina Wire on a phone" width="390" height="844" loading="lazy" decoding="async"><figcaption>The same site on a phone</figcaption></figure>
+      </div>
+      <ul class="case-products"><li>Website</li><li>24×7 TV</li><li>Daily magazine</li><li>Editions</li><li>Markets</li><li>Installable app</li></ul>
+    </article>
+  </div>
+</section>
+
+<!-- 8. How it works -->
+<section class="band" id="how">
+  <div class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">How it works</p>
+      <h2>From first call to on air.</h2>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span class="n">1</span><h3>We design it</h3><p>Together we set your name, logo, colours, layout, languages and the features you want, with a live preview as we go.</p></li>
+      <li class="reveal"><span class="n">2</span><h3>You own the hosting account</h3><p>You open a free account with a global edge hosting provider, in your newsroom's name. We show you every step.</p></li>
+      <li class="reveal"><span class="n">3</span><h3>We build it</h3><p>OnAir builds your website, app and channel into your account and puts it on your own web address.</p></li>
+      <li class="reveal"><span class="n">4</span><h3>We run it</h3><p>We watch its health, ship updates and look after it, while your newsroom does the news.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 9. You own it -->
+<section class="band band-alt" id="own">
+  <div class="wrap two">
+    <div class="reveal">
+      <p class="eyebrow">You own it</p>
+      <h2>Your app. Your data. Your account.</h2>
+      <p>Your app and everything in it, stories, pictures, readers and settings, live in your newsroom's own hosting account, not ours. You hold the account and its keys. If you ever leave, the app stays where it is and keeps working.</p>
+      <ul class="ticks"><li>No lock-in: nothing is held back</li><li>Runs on global edge hosting, close to every reader</li><li>Your web address, your audience, your revenue</li></ul>
+    </div>
+    <div class="own-art reveal" aria-hidden="true">
+      <div class="vault">
+        <div class="vault-top"><i class="dot"></i>Your newsroom's account</div>
+        <div class="vault-row"><span>Website &amp; app</span><b>yours</b></div>
+        <div class="vault-row"><span>Stories &amp; pictures</span><b>yours</b></div>
+        <div class="vault-row"><span>Readers &amp; settings</span><b>yours</b></div>
+        <div class="vault-row"><span>Web address</span><b>yours</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Security & reliability -->
+<section class="band" id="trust">
+  <div class="wrap">
+    <div class="center reveal">
+      <p class="eyebrow">Security &amp; reliability</p>
+      <h2>Built to stay up, and to stay yours.</h2>
+    </div>
+    <div class="trust-grid">
+      <div class="trust reveal"><span class="ti ti-lock"></span><h3>Encrypted keys</h3><p>Every access key is encrypted before it is stored, and never shown again.</p></div>
+      <div class="trust reveal"><span class="ti ti-pulse"></span><h3>Health check every 15 minutes</h3><p>Each live app is checked round the clock, so problems are seen before readers see them.</p></div>
+      <div class="trust reveal"><span class="ti ti-undo"></span><h3>Updates you can undo</h3><p>New versions go out in steps, and any update can be rolled back to the one before.</p></div>
+      <div class="trust reveal"><span class="ti ti-power"></span><h3>Suspend or resume</h3><p>An app can be taken off air and brought back without losing a thing.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. FAQ -->
+<section class="band band-alt" id="faq">
+  <div class="wrap narrow-wrap">
+    <div class="center reveal">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions newsrooms ask.</h2>
+    </div>
+    <div class="faq reveal">
+      <details><summary>Do we need any broadcast equipment?</summary><p>No. The channel is made and played out in software. A browser and a computer run it, and it streams over the internet to your site, your app and other platforms.</p></details>
+      <details><summary>Where does our app live?</summary><p>In a hosting account that belongs to your newsroom, on global edge hosting. We build and run it there for you, but you own the account, the app and the data.</p></details>
+      <details><summary>Can we stream to YouTube and Facebook?</summary><p>Yes. The same channel can go out live to your own site and app, YouTube, Facebook and any platform that takes a live (RTMP) stream, in 16:9 and 9:16.</p></details>
+      <details><summary>Which languages are supported?</summary><p>English, Bengali and Hindi today, for the interface, stories and on-air graphics. You choose the main language and which others to offer.</p></details>
+      <details><summary>Does the AI write our news?</summary><p>The wire desk drafts rewrites and short briefs from news wires in your house style. Your editors decide what is published.</p></details>
+      <details><summary>How do newsroom staff sign in?</summary><p>At your own site's address, <code>/admin</code>. The sign in at the top of this page is for Calibrex staff only.</p></details>
+      <details><summary>What happens if we stop working with you?</summary><p>The app stays in your account and keeps running. There is no lock-in.</p></details>
+      <details><summary>How much does it cost?</summary><p>It depends on what your newsroom needs. Tell us about it below and we will come back with a plan.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- 12. Talk to us -->
+<section class="band" id="talk">
+  <div class="wrap two">
+    <div class="reveal">
+      <p class="eyebrow">Talk to us</p>
+      <h2>Put your newsroom on air.</h2>
+      <p>Tell us about your newsroom and what you want to run: a website, an app, a 24×7 channel, an e-paper, or all of it. We will reply by e-mail.</p>
+      <p class="muted small">Already a customer? Sign in at your own site's address, <code>/admin</code>.</p>
+    </div>
+    <form class="form reveal" id="leadForm" novalidate>
+      <label>Your name<input name="name" autocomplete="name" required maxlength="120"></label>
+      <label>Newsroom<input name="newsroom" autocomplete="organization" maxlength="160"></label>
+      <label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+      <label>Message<textarea name="message" rows="5" maxlength="4000" placeholder="What would you like to run?"></textarea></label>
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="btn btn-hot" type="submit">Send</button>
+      <p class="form-msg" id="leadMsg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!-- 13. Footer -->
+<footer class="foot">
+  <div class="products" aria-label="More from Calibrex">
+    <p class="products-label wrap">More from Calibrex</p>
+    <div class="marquee">
+      <div class="marquee-in">
+        <ul>
+          <li><a href="https://calibrex.org/atlas/"><span class="pi pi-atlas"></span><span><b>Calibrex Atlas</b><small>Global situational awareness</small></span></a></li>
+          <li><a href="https://calibrex.org/osint-studio/"><span class="pi pi-osint"></span><span><b>OSINT Studio</b><small>Investigate, verify, brief</small></span></a></li>
+          <li><a href="https://calibrex.org/nrcs/"><span class="pi pi-nrcs"></span><span><b>Calibrex NRCS</b><small>Plan, produce, publish</small></span></a></li>
+          <li><a href="https://calibrex.org/academy/"><span class="pi pi-academy"></span><span><b>Calibrex Academy</b><small>Build skills</small></span></a></li>
+          <li><a href="https://calibrex.org/worlds/"><span class="pi pi-worlds"></span><span><b>Calibrex Worlds</b><small>Explore by profession</small></span></a></li>
+          <li><a href="https://calibrex.org/films/"><span class="pi pi-films"></span><span><b>Calibrex Films</b><small>Short stories</small></span></a></li>
+        </ul>
+        <ul aria-hidden="true">
+          <li><a href="https://calibrex.org/atlas/" tabindex="-1"><span class="pi pi-atlas"></span><span><b>Calibrex Atlas</b><small>Global situational awareness</small></span></a></li>
+          <li><a href="https://calibrex.org/osint-studio/" tabindex="-1"><span class="pi pi-osint"></span><span><b>OSINT Studio</b><small>Investigate, verify, brief</small></span></a></li>
+          <li><a href="https://calibrex.org/nrcs/" tabindex="-1"><span class="pi pi-nrcs"></span><span><b>Calibrex NRCS</b><small>Plan, produce, publish</small></span></a></li>
+          <li><a href="https://calibrex.org/academy/" tabindex="-1"><span class="pi pi-academy"></span><span><b>Calibrex Academy</b><small>Build skills</small></span></a></li>
+          <li><a href="https://calibrex.org/worlds/" tabindex="-1"><span class="pi pi-worlds"></span><span><b>Calibrex Worlds</b><small>Explore by profession</small></span></a></li>
+          <li><a href="https://calibrex.org/films/" tabindex="-1"><span class="pi pi-films"></span><span><b>Calibrex Films</b><small>Short stories</small></span></a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="wrap foot-in">
+    <a class="lockup" href="/" aria-label="Calibrex OnAir">
+      <img src="/brand/calibrex-mark.svg" alt="" width="32" height="32">
+      <span class="lockup-text"><span class="lockup-row"><span class="wordmark">CALIBRE<span>X</span></span><span class="onair"><i class="dot" aria-hidden="true"></i>OnAir</span></span></span>
+    </a>
+    <p class="foot-by">Calibrex OnAir is a product of <a href="https://calibrex.org/">Calibrex</a>.</p>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="#features">Features</a><a href="#cases">Case studies</a><a href="#faq">FAQ</a><a href="#talk">Talk to us</a><a href="/console/">Staff sign in</a>
+    </nav>
+    <p class="foot-copy">© <span data-year>2026</span> Calibrex. Rashtrix 24×7 and Raisina Wire are the marks of their owners and are shown as case studies.</p>
+  </div>
+</footer>
+
+<script type="module" src="./landing/landing.js"></script>
 </body>
 </html>
