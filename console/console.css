@@ -45,6 +45,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 .swatch{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:99px;background:#fff;cursor:pointer;font-size:12px}
 .swatch i{width:18px;height:18px;border-radius:50%;display:inline-block}
 .choices{display:flex;flex-wrap:wrap;gap:6px}
+.desk-colour{display:flex;gap:4px;align-items:center}.desk-colour input{width:46px;height:34px;padding:2px}
 .desk-row{display:grid;grid-template-columns:110px 1fr 1fr 1fr 36px;gap:6px;margin-bottom:6px}
 .uploads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .upload{border:1px dashed var(--line);border-radius:var(--radius);padding:12px}

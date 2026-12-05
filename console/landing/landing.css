@@ -98,6 +98,9 @@ p { margin: 0 0 14px; color: var(--ink-2); }
 .mock[data-palette="blue"] { --m-accent: #1f5fbf; }
 .mock[data-palette="green"] { --m-accent: #13795b; }
 .mock[data-palette="saffron"] { --m-accent: #e8741a; }
+.mock[data-palette="royal"] { --m-accent: #3b2db3; --m-second: #e8b10e; }
+.mock[data-palette="sunset"] { --m-accent: #db2777; --m-second: #f59e0b; }
+.mock[data-palette="teal"] { --m-accent: #007c89; --m-second: #ff8a3d; }
 .mock[data-palette="night"] { --m-accent: #ff9933; --m-paper: #111827; --m-ink: #f2f4f8; --m-soft: #1f2937; --m-band: #ff9933; }
 .browser { position: relative; border-radius: 14px; overflow: hidden; background: var(--m-paper); box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, .12); width: 88%; transition: background .4s; }
 .bar { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; background: #e6e8ee; }
@@ -155,6 +158,33 @@ p { margin: 0 0 14px; color: var(--ink-2); }
 .mock[data-tv="breaking"] .third-hl { background: #ffd400; }
 .mock[data-tv="breaking"] .ticker { background: var(--onair); }
 @keyframes flash { 50% { filter: brightness(1.35); } }
+
+/* Try a look: the extra choices */
+.mock { --m-second: #22283a; }
+.mock[data-fill="gradient"] .mast-live, .mock[data-fill="gradient"] .third .tag, .mock[data-fill="gradient"] .ph { background: linear-gradient(120deg, var(--m-accent), var(--m-second)); }
+.mock[data-fill="gradient"] .mast { border-image: linear-gradient(90deg, var(--m-accent), var(--m-second)) 1; }
+.mock[data-fill="multi"] .side .item:nth-child(1) .kick { color: #1f7a4d; }
+.mock[data-fill="multi"] .side .item:nth-child(2) .kick { color: #1f5fbf; }
+.mock[data-fill="multi"] .side .item:nth-child(3) .kick { color: #c2410c; }
+.mock[data-fill="multi"] .side .item:nth-child(1) { box-shadow: inset 3px 0 0 #1f7a4d; padding-left: 8px; }
+.mock[data-fill="multi"] .side .item:nth-child(2) { box-shadow: inset 3px 0 0 #1f5fbf; padding-left: 8px; }
+.mock[data-fill="multi"] .side .item:nth-child(3) { box-shadow: inset 3px 0 0 #c2410c; padding-left: 8px; }
+.mock[data-layout="broadsheet"] .mast { justify-content: center; border-bottom: 0; border-top: 3px double var(--m-ink); padding-top: 8px; }
+.mock[data-layout="broadsheet"] .mast-live { display: none; }
+.mock[data-layout="broadsheet"] .mnav { justify-content: center; border-top: 1px solid var(--m-ink); border-bottom: 3px double var(--m-ink); }
+.mock[data-layout="broadsheet"] .mgrid { grid-template-columns: 1fr 1fr 1fr; gap: 0; }
+.mock[data-layout="broadsheet"] .lead-story { grid-column: span 2; padding-right: 12px; border-right: 1px solid var(--m-soft); }
+.mock[data-layout="broadsheet"] .side { padding-left: 12px; }
+.mock[data-layout="list"] .ph { display: none; }
+.mock[data-layout="list"] .mgrid { grid-template-columns: 1fr 1fr; }
+.mock[data-layout="list"] .hl { font-family: var(--sans); font-size: clamp(13px, 1.5vw, 17px); }
+.mock[data-layout="list"] .lead-story { border-left: 3px solid var(--m-accent); padding-left: 10px; }
+.mock[data-tv="pill"] .third { gap: 6px; }
+.mock[data-tv="pill"] .third .tag, .mock[data-tv="pill"] .third-hl { border-radius: 999px; }
+.mock[data-tv="pill"] .bug, .mock[data-tv="pill"] .clock { border-radius: 999px; }
+.mock[data-tv="slant"] .third .tag { clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); padding-right: 14px; }
+.mock[data-tv="slant"] .third-hl { clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); margin-left: -6px; padding-left: 16px; }
+.mock[data-tv="slant"] .bug, .mock[data-tv="slant"] .clock { transform: skewX(-12deg); border-radius: 0; }
 
 /* Sections */
 .band { padding: 120px 0; position: relative; }
