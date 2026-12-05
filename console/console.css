@@ -5,7 +5,10 @@
 body{margin:0;background:var(--bg);color:var(--ink)}
 a{color:var(--accent)}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:12px 24px;background:#0f1320;color:#fff}
-.top .brand{color:#fff;text-decoration:none;font-size:17px}.top .brand b{font-weight:800}
+.top .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;flex:none}
+.top .brand img{width:34px;height:34px;display:block}
+.wordmark{font-family:Michroma,system-ui,sans-serif;font-size:16px;letter-spacing:3px;color:#f2f4f8}.wordmark span{color:#ff9933}
+.top .product{font-weight:700;font-size:15px;color:#cfd6e4;padding-left:10px;border-left:1px solid #39415a}
 .top nav{margin-left:auto;display:flex;gap:16px;align-items:center}.top nav a,.top nav button{color:#cfd6e4;background:none;border:0;font:inherit;cursor:pointer;text-decoration:none}
 main{max-width:1400px;margin:0 auto;padding:24px}
 .pad{padding:24px}
@@ -54,3 +57,24 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px
 .steps-run li{counter-increment:s;padding:4px 10px;border-radius:99px;background:#eef1f6;color:var(--muted);font-size:12px;font-weight:600}
 .steps-run li::before{content:counter(s) ". "}
 .steps-run li.done{background:#e3f4ea;color:var(--ok)}.steps-run li.now{background:#fdf0dc;color:var(--warn)}.steps-run li.bad{background:#fbe4e5;color:var(--bad)}
+/* Phones and small tablets. */
+@media (max-width:720px){
+  .top{flex-wrap:wrap;gap:8px 16px;padding:10px 14px}
+  .top nav{margin-left:0;width:100%;overflow-x:auto;white-space:nowrap;gap:18px;padding-bottom:2px;scrollbar-width:none}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav .muted{display:none}
+  .wordmark{font-size:14px;letter-spacing:2.4px}
+  main{padding:16px 12px}
+  h1{font-size:22px}
+  .panel{padding:14px;overflow-x:auto}
+  table{min-width:560px}
+  .tabs{overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  .tabs a{padding:9px 10px}
+  .row{gap:8px}
+  .desk-row{grid-template-columns:1fr 1fr}
+  .uploads{grid-template-columns:1fr}
+  .check-row{grid-template-columns:24px 1fr}
+  .check-row>:last-child{grid-column:2}
+  .wizard .preview{height:560px}
+  input,select,textarea,button{font-size:16px}
+}
