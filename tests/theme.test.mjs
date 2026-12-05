@@ -3,8 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LAYOUTS, ONAIR_LOOK, PALETTES, FONT_CHOICES, DEFAULT_SITE, mergeSite, validateSite } from "../src/site/config.js";
-import { paletteWarnings, siteCss, siteJs } from "../src/site/render.js";
+import { LAYOUTS, ONAIR_LOOK, PALETTES, STYLES, THEMES, FONT_CHOICES, DEFAULT_SITE, mergeSite, validateSite } from "../src/site/config.js";
+import { paletteWarnings, siteCss, siteJs, deskCss } from "../src/site/render.js";
 
 const css = f => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const site = over => mergeSite(DEFAULT_SITE, over);
@@ -27,7 +27,7 @@ test("the player and the pages carry the site's look", () => {
   assert.match(css("engine.js"), /data-jacket="\$\{LOOK\.jacket\}" data-ticker="\$\{LOOK\.ticker\}" data-bg="\$\{LOOK\.background\}"/);
   assert.match(css("tv.css"), /^@import "\.\/tvlook\.css";/);
   assert.match(css("main.js"), /import "\.\/layouts\.css";/);
-  assert.match(siteJs(site({ layout: { home: "river", header: "centered", cards: "outline", density: "airy" } })), /dataset\.layout="river centered outline airy"/);
+  assert.match(siteJs(site({ layout: { home: "river", header: "centered", cards: "outline", density: "airy" } })), /dataset\.layout="river centered outline airy solid"/);
 });
 
 test("the starting palettes all read well", () => {
@@ -54,4 +54,30 @@ test("no fixed brand reds, maroons or golds are left in the core's CSS", async (
   for (const f of FILES) { let s; try { s = css(f.replace(/^src\//, "")); } catch { continue; } assert.deepEqual(leftovers(s), [], f); }
   const v = siteCss(site({}));
   for (const k of ["--red-d5", "--red-l9-rgb", "--maroon-d9", "--gold-l6"]) assert.ok(v.includes(k + ":"), k);
+});
+
+test("more looks: sixteen palettes, gradient fill, starting styles and a dark start", () => {
+  assert.ok(Object.keys(PALETTES).length >= 16);
+  for (const [k, st] of Object.entries(STYLES)) {
+    assert.deepEqual(validateSite(site({ layout: st.layout })), [], k);
+    assert.match(siteJs(site({ layout: st.layout })), new RegExp(`dataset\\.layout="${st.layout.home} `), k);
+  }
+  assert.match(siteJs(site({ layout: { fill: "gradient" } })), / gradient"/);
+  assert.ok(validateSite(site({ layout: { fill: "rainbow" } })).some(e => e.startsWith("fill")));
+  assert.deepEqual(THEMES, ["light", "dark"]);
+  assert.match(siteJs(site({ layout: { theme: "dark" } })), /localStorage\.getItem\("rw-theme"\)\)document\.documentElement\.dataset\.theme="dark"/);
+  assert.doesNotMatch(siteJs(site({})), /dataset\.theme/);
+  assert.ok(validateSite(site({ layout: { theme: "sepia" } })).some(e => e.startsWith("theme")));
+});
+
+test("a desk's own colour reaches its sections, and nothing else gets in", () => {
+  const s = site({ desks: [{ slug: "sport", name: { en: "Sport" }, color: "#13795B" }, { slug: "world", name: { en: "World" } }] });
+  assert.deepEqual(validateSite(s), []);
+  const c = deskCss(s);
+  assert.match(c, /\[data-desk-slug="sport"\]\{--desk:#13795B;--desk-rgb:19 121 91;/);
+  assert.doesNotMatch(c, /world/);
+  assert.ok(siteCss(s).includes(c));
+  assert.ok(validateSite(site({ desks: [{ slug: "sport", name: { en: "Sport" }, color: "red;}x{" }] })).some(e => /color/.test(e)));
+  assert.match(css("main.js"), /data-desk-slug="\$\{esc\(DESK_SLUG\[d\]/);
+  assert.match(css("layouts.css"), /:where\(\[data-desk-slug\]\)\{--desk:var\(--red\)/);
 });

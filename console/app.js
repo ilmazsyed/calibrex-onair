@@ -142,7 +142,7 @@ function changed() { S.dirty = true; preview(); }
 const langs = () => S.config.languages?.enabled || ["en"];
 const field = (path, label, attrs = "") => `<label>${esc(label)}<input data-path="${path}" value="${esc(getAt(S.config, path) ?? "")}" ${attrs}></label>`;
 const perLang = (key, label) => `<h3>${esc(label)}</h3><div class="grid2">${langs().map(l => field(`${key}.${l}`, S.opts.languages[l]?.name || l, `lang="${l}"`)).join("")}</div>`;
-const choice = (path, list) => `<div class="choices">${list.map(v => `<button type="button" data-choice="${path}" data-v="${v}" class="${getAt(S.config, path) === v ? "on" : ""}">${v}</button>`).join("")}</div>`;
+const choice = (path, list) => `<div class="choices">${list.map(v => `<button type="button" data-choice="${path}" data-v="${v}" class="${(getAt(S.config, path) ?? list[0]) === v ? "on" : ""}">${v}</button>`).join("")}</div>`;
 
 function drawStep() {
   const C = S.config, O = S.opts, st = S.step;
@@ -156,10 +156,12 @@ function drawStep() {
     <h3>Fonts</h3><div class="grid3">${["headline", "body", "display"].map(k => `<label>${k[0].toUpperCase() + k.slice(1)}<input list="f-${k}" data-path="fonts.${k}" value="${esc(C.fonts?.[k] || "")}"><datalist id="f-${k}">${O.fonts[k].map(f => `<option value="${esc(f)}">`).join("")}</datalist></label>`).join("")}</div>
     ${langs().filter(l => O.fonts[l]).map(l => `<div class="grid2">${["headline", "body"].map(k => `<label>${esc(O.languages[l].name)} ${k}<input list="f-${l}-${k}" data-path="fonts.scripts.${l}.${k}" value="${esc(C.fonts?.scripts?.[l]?.[k] || "")}"><datalist id="f-${l}-${k}">${O.fonts[l][k].map(f => `<option value="${esc(f)}">`).join("")}</datalist></label>`).join("")}</div>`).join("")}
     <h3>Home page</h3>${choice("layout.home", O.layouts.home)}<h3>Header</h3>${choice("layout.header", O.layouts.header)}<h3>Cards</h3>${choice("layout.cards", O.layouts.cards)}<h3>Spacing</h3>${choice("layout.density", O.layouts.density)}
+    <h3>Colour fill</h3><p class="muted">Solid brand colour, or a gradient from the brand colour into the second colour (bands, buttons, on-air tags).</p>${choice("layout.fill", O.layouts.fill)}
+    <h3>Readers first see</h3><p class="muted">The site's starting theme. Readers can still switch between light and dark.</p>${choice("layout.theme", O.themes)}
     <h3>Corners</h3><label>Radius: <b id="rv">${Number(C.layout?.radius ?? 16)}</b> px<input type="range" min="0" max="32" data-path="layout.radius" data-num value="${Number(C.layout?.radius ?? 16)}"></label>`;
   if (st === "onair") h = `<p class="muted">How the TV channel's graphics look over the picture.</p><h3>Jacket (logo, LIVE, clock, straps)</h3>${choice("onair.jacket", O.layouts.jacket)}<h3>Ticker</h3>${choice("onair.ticker", O.layouts.ticker)}<h3>Studio background</h3>${choice("onair.background", O.layouts.background)}`;
-  if (st === "desks") h = `<p class="muted">The newsroom's sections. The slug is the address (/desk/slug); names per language.</p><div class="desk-row muted"><b>Slug</b>${langs().map(l => `<b>${esc(O.languages[l].name)}</b>`).join("")}</div>
-    ${(C.desks || []).map((d, i) => `<div class="desk-row" style="grid-template-columns:110px repeat(${langs().length},1fr) 36px">${field(`desks.${i}.slug`, "")}${langs().map(l => field(`desks.${i}.name.${l}`, "")).join("")}<button type="button" data-deldesk="${i}" title="Remove">✕</button></div>`).join("")}
+  if (st === "desks") h = `<p class="muted">The newsroom's sections. The slug is the address (/desk/slug); names per language. A desk may have its own colour for its section on the site (multi-colour); "Brand" uses the brand colour.</p><div class="desk-row muted" style="grid-template-columns:110px repeat(${langs().length},1fr) 96px 36px"><b>Slug</b>${langs().map(l => `<b>${esc(O.languages[l].name)}</b>`).join("")}<b>Colour</b></div>
+    ${(C.desks || []).map((d, i) => `<div class="desk-row" style="grid-template-columns:110px repeat(${langs().length},1fr) 96px 36px">${field(`desks.${i}.slug`, "")}${langs().map(l => field(`desks.${i}.name.${l}`, "")).join("")}<span class="desk-colour">${d.color ? `<input type="color" data-path="desks.${i}.color" value="${esc(d.color)}" title="The desk's colour"><button type="button" data-deskbrand="${i}" title="Use the brand colour">↺</button>` : `<button type="button" data-deskcolour="${i}">Brand</button>`}</span><button type="button" data-deldesk="${i}" title="Remove">✕</button></div>`).join("")}
     <button type="button" id="adddesk">Add a desk</button>`;
   if (st === "region") h = `<div class="grid2">${field("region.country", "Country (two letters, e.g. NG)", 'maxlength="2"')}${field("region.timezone", "Time zone (e.g. Africa/Lagos)")}${field("region.city", "Home city")}</div><p class="muted">The region decides the story map, the weather places, the market board and how wire stories are filed. More (places, politics words, the exchange) in Advanced.</p>`;
   if (st === "features") h = ["publishing", "tv"].map(g => `<h3>${g === "tv" ? "Television" : "Publishing"}</h3>${Object.entries(O.features).filter(([, f]) => f.group === g).map(([k, f]) => `<label class="check"><input type="checkbox" data-feature="${k}" ${C.features?.[k] || f.always ? "checked" : ""} ${f.always ? "disabled" : ""}> ${esc(f.label)}${f.needs ? ` <small class="muted">(needs ${f.needs.join(", ")})</small>` : ""}</label>`).join("")}`).join("");
@@ -187,6 +189,8 @@ function bindStep() {
   });
   $$("#step [data-feature]").forEach(b => b.onchange = () => { S.config.features = { ...S.config.features, [b.dataset.feature]: b.checked }; changed(); });
   $$("#step [data-deldesk]").forEach(b => b.onclick = () => { S.config.desks.splice(Number(b.dataset.deldesk), 1); drawStep(); changed(); });
+  $$("#step [data-deskcolour]").forEach(b => b.onclick = () => { S.config.desks[+b.dataset.deskcolour].color = S.config.palette?.accent || "#1F4FD1"; drawStep(); changed(); });
+  $$("#step [data-deskbrand]").forEach(b => b.onclick = () => { delete S.config.desks[+b.dataset.deskbrand].color; drawStep(); changed(); });
   $("#adddesk") && ($("#adddesk").onclick = () => { (S.config.desks ||= []).push({ slug: "new-desk", name: Object.fromEntries(langs().map(l => [l, ""])) }); drawStep(); changed(); });
   $("#applyjson") && ($("#applyjson").onclick = () => { try { S.config = JSON.parse($("#json").value); changed(); toast("Applied. Save to keep it."); } catch (e) { toast(`Not valid JSON: ${e.message}`, true); } });
   $$("#step [data-up]").forEach(inp => inp.onchange = () => upload(inp.dataset.up, inp.files[0]));

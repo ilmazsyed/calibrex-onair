@@ -62,3 +62,33 @@
 .tvp[data-bg=lines] .tvp-bg .arc{display:none}
 .tvp[data-bg=gradient] .tvp-bg{background:linear-gradient(135deg,rgb(var(--red-rgb) / .14),#fff 46%,rgb(var(--maroon-rgb) / .16))}
 .tvp[data-bg=gradient] .tvp-bg .dots,.tvp[data-bg=gradient] .tvp-bg .arc{display:none}
+
+/* ---------- More jackets: bold, pill ---------- */
+/* bold: heavy blocks: the tag in the accent colour, the headline on the brand colour. */
+.tvp[data-jacket=bold] .tv-l3{border-radius:0;box-shadow:0 22px 50px rgb(0 0 0 / .45)}
+.tvp[data-jacket=bold] .lt-tag,.tvp-h[data-jacket=bold] .tv-l3 .lt-tag{background:var(--gold);color:var(--ink);font-size:38px;letter-spacing:.06em;text-transform:uppercase}
+.tvp[data-jacket=bold] .lt-text{background:var(--red);color:var(--on-red);border-bottom:0;font-size:50px}
+.tvp-h[data-jacket=bold] .tv-l3{background:var(--red);border-bottom:0}
+.tvp[data-jacket=bold] .tv-live,.tvp[data-jacket=bold] .tv-clock,.tvp[data-jacket=bold] .tv-dt{border-radius:0}
+.tvp[data-jacket=bold] .tv-bug{animation:none}
+/* pill: soft rounded pills, the tag and headline apart. */
+.tvp[data-jacket=pill] .tv-l3{background:none;border-radius:0;box-shadow:none;gap:14px;align-items:center;overflow:visible;border-bottom:0}
+.tvp-h[data-jacket=pill] .tv-l3{background:none;border-bottom:0}
+.tvp[data-jacket=pill] .lt-tag,.tvp-h[data-jacket=pill] .tv-l3 .lt-tag{border-radius:999px;padding:14px 30px;min-width:0;box-shadow:0 12px 30px rgb(0 0 0 / .3)}
+.tvp[data-jacket=pill] .lt-text{border-radius:999px;padding:18px 40px;border-bottom:0;box-shadow:0 12px 30px rgb(0 0 0 / .3)}
+.tvp[data-jacket=pill] .tv-live,.tvp[data-jacket=pill] .tv-clock,.tvp[data-jacket=pill] .tv-dt{border-radius:999px}
+
+/* ---------- More tickers: bold ---------- */
+/* bold: a tall band in the brand colour, the label in the accent colour. */
+.tvp[data-ticker=bold] .tv-ticker{height:84px;background:var(--red);color:var(--on-red);border-top:6px solid var(--gold)}
+.tvp[data-ticker=bold] .tk-label{background:var(--gold);color:var(--ink);clip-path:none;padding-right:30px;font-size:34px;text-transform:uppercase}
+.tvp[data-ticker=bold] .tk-move>div{font-size:36px;font-weight:700}
+.tvp[data-ticker=bold] .tk-move i{color:var(--gold)}
+
+/* ---------- More backgrounds: grid, studio ---------- */
+.tvp[data-bg=grid] .tvp-bg .dots{background-image:linear-gradient(rgb(var(--ink-rgb) / .12) 1px,transparent 1px),linear-gradient(90deg,rgb(var(--ink-rgb) / .12) 1px,transparent 1px);background-size:64px 64px}
+.tvp[data-bg=grid] .tvp-bg .arc{display:none}
+/* studio: a deep set in the second colour with a glow of the brand colour. */
+.tvp[data-bg=studio] .tvp-bg{background:radial-gradient(70% 80% at 72% 18%,rgb(var(--red-rgb) / .55),transparent 70%),linear-gradient(160deg,var(--maroon),var(--maroon-d6))}
+.tvp[data-bg=studio] .tvp-bg .dots{opacity:.35}
+.tvp[data-bg=studio] .tvp-bg .arc{border-color:rgb(255 255 255 / .12)}

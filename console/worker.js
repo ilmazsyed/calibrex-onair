@@ -11,7 +11,7 @@
 
 import m0001 from "./migrations/0001_init.sql";
 import m0002 from "./migrations/0002_deploys.sql";
-import { DEFAULT_SITE, mergeSite, validateSite, FEATURES, LAYOUTS, PALETTES, FONT_CHOICES, LANGUAGES, STYLES } from "../src/site/config.js";
+import { DEFAULT_SITE, mergeSite, validateSite, FEATURES, LAYOUTS, THEMES, PALETTES, FONT_CHOICES, LANGUAGES, STYLES } from "../src/site/config.js";
 import { paletteWarnings, siteCss } from "../src/site/render.js";
 import { hashPassword, checkPassword, passwordProblem, randomId, startSession, currentStaff, endSession, sessionCookie, same } from "./lib/auth.js";
 import { seal, open, hintOf } from "./lib/vault.js";
@@ -77,7 +77,7 @@ async function api(request, env, url, staff, ctx) {
 
   // What the wizard offers: every choice comes from the core, so the console never drifts from it.
   if (p === "/api/options" && m === "GET") return json({
-    features: FEATURES, layouts: LAYOUTS, palettes: PALETTES, fonts: FONT_CHOICES, languages: LANGUAGES, styles: STYLES, defaultSite: DEFAULT_SITE,
+    features: FEATURES, layouts: LAYOUTS, themes: THEMES, palettes: PALETTES, fonts: FONT_CHOICES, languages: LANGUAGES, styles: STYLES, defaultSite: DEFAULT_SITE,
     keys: Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [k, { label: v.label, who: v.who, how: v.how }])), settings: SETTINGS, uploads: UPLOAD_SLOTS
   });
   // A site's CSS variables and palette warnings, for the live preview.

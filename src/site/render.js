@@ -74,7 +74,13 @@ export function siteCss(site) {
   };
   Object.assign(vars, shadeVars(p));
   const body = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
-  return `@import url("${googleFontsUrl(site)}");\n:root{${body}}\n`;
+  return `@import url("${googleFontsUrl(site)}");\n:root{${body}}\n${deskCss(site)}`;
+}
+
+// Desks with their own colour: their sections on the site take it (layouts.css reads --desk).
+export function deskCss(site) {
+  return (site.desks || []).filter(d => /^#[0-9a-f]{6}$/i.test(d.color || "") && /^[a-z0-9-]{2,32}$/.test(d.slug || ""))
+    .map(d => `[data-desk-slug="${d.slug}"]{--desk:${d.color};--desk-rgb:${triplet(d.color)};--desk-ink:${readable(d.color, site.palette.bg)};--on-desk:${onColour(d.color, site.palette.ink)}}\n`).join("");
 }
 
 // Each palette colour's scale: nine steps darker (--red-d1 … --red-d9, towards black) and nine
@@ -97,7 +103,10 @@ export function sitePublic(site) {
 }
 export function siteJs(site) {
   // (globalThis, and the page part only where there is a page: the service worker loads it too)
-  return `globalThis.SITE=${JSON.stringify(sitePublic(site))};if(typeof document!=="undefined")document.documentElement.dataset.layout=${JSON.stringify(`${site.layout.home} ${site.layout.header} ${site.layout.cards} ${site.layout.density}`)};\n`;
+  const L = site.layout;
+  // The reader's own light or dark choice wins; until they make one, the site's theme.
+  const theme = L.theme === "dark" ? `try{if(!localStorage.getItem("rw-theme"))document.documentElement.dataset.theme="dark"}catch(e){}` : "";
+  return `globalThis.SITE=${JSON.stringify(sitePublic(site))};if(typeof document!=="undefined"){document.documentElement.dataset.layout=${JSON.stringify(`${L.home} ${L.header} ${L.cards} ${L.density} ${L.fill || "solid"}`)};${theme}}\n`;
 }
 
 export function logoInfo(site) {
