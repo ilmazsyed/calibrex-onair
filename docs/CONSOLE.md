@@ -66,6 +66,33 @@ anything else stops the build with Cloudflare's reason. A second build uploads o
 - **Resume** builds the last live build again.
 - **Health**: every 15 minutes the console calls each live app's `/api/health` and shows up or down.
 
+### From the command line
+
+`scripts/build-customer.mjs` runs the same steps without the console, from a release folder and the
+customer's files (site configuration, settings, keys), with the customer's token in
+`CLOUDFLARE_API_TOKEN`:
+
+```
+node scripts/release.mjs        # makes release/<version>/
+CLOUDFLARE_API_TOKEN=… node scripts/build-customer.mjs --release release/<version> \
+  --site site.json --settings settings.json --secrets secrets.json --account <account id> [--suspend]
+```
+
+The file upload carries Cloudflare's own short-lived upload pass, so the script sends it straight
+to Cloudflare, never through a proxy that adds the account token to every request.
+
+### The first customer (Phase 5)
+
+A test newsroom, "Lagos Live", was built this way in a fresh free Cloudflare account on
+5 December 2026. Every step was checked:
+- **First build:** 335 files and a new database.
+- **Update:** only the 3 or 4 changed files were sent.
+- **Suspend:** the address answered 404.
+- **Resume:** no files were sent and the database was kept.
+- **Admin sign-in** worked with the password set at build time.
+- **The live pages** carried its own name, colours, region and desks, with no other
+  newsroom's name or mark.
+
 ## Running it
 
 Once, in Calibrex's account:

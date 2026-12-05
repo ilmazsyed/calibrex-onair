@@ -87,5 +87,6 @@ variants are built in Phase 2.
 3. **OnAir console** (done): customers, the site wizard, the checklist, the Connect page and its checks.
 4. **Build and manage** (done): releases, the Cloudflare API build in steps, updates, rollback,
    suspension, health (`docs/CONSOLE.md`).
-5. **First customer**: a test customer on a fresh Cloudflare account, built end to end.
+5. **First customer** (done): a test customer on a fresh Cloudflare account, built end to end
+   (`docs/CONSOLE.md`, "The first customer").
    (Rashtrix and Raisina Wire stay as they are and do not move onto OnAir.)
