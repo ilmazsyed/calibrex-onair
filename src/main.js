@@ -133,7 +133,7 @@ document.documentElement.style.setProperty("--text-scale", store.get("rw-text", 
 // Light or dark: light unless the reader picks dark (index.html applies it before paint).
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
-  const dark = store.get("rw-theme", "light") === "dark";
+  const dark = store.get("rw-theme", SITE.layout?.theme === "dark" ? "dark" : "light") === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   // The phone's status bar follows the chosen look, not the phone's own setting.
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", dark ? SITE.palette.ink : SITE.palette.primary));
@@ -457,7 +457,7 @@ function viewHome() {
 
     <section id="briefBand" class="band briefs-band" aria-labelledby="briefTitle"></section>
 
-    ${DESKS.map(d => `<section class="band desk-band" data-desk="${esc(d)}"><div class="section-head"><h2><a href="${deskHref(d)}">${esc(d)}</a></h2><a class="link-gold" href="${deskHref(d)}">More →</a></div><div class="card-grid" id="desk-${DESK_SLUG[d]}"></div></section>`).join("")}
+    ${DESKS.map(d => `<section class="band desk-band" data-desk="${esc(d)}" data-desk-slug="${esc(DESK_SLUG[d] || "")}"><div class="section-head"><h2><a href="${deskHref(d)}">${esc(d)}</a></h2><a class="link-gold" href="${deskHref(d)}">More →</a></div><div class="card-grid" id="desk-${DESK_SLUG[d]}"></div></section>`).join("")}
 
     <section id="videoBand" class="band band-explainers" aria-labelledby="videoBandTitle" hidden></section>
     ${joinBand()}
@@ -877,7 +877,7 @@ function viewDesk(r) {
   const list = stories().filter(a => onDesk(a, d));
   document.title = `${tr(d)} · ${tr(`${BRAND_EN.name}`)}`;
   const own = list.filter(a => !isWire(a)), wire = list.filter(isWire);
-  $("#view").innerHTML = `<div class="wrap"><div class="page-head"><div><div class="kicker">Desk</div><h1>${esc(d)}</h1></div>${followBtn(d)}</div>
+  $("#view").innerHTML = `<div class="wrap" data-desk-slug="${esc(DESK_SLUG[d] || "")}"><div class="page-head"><div><div class="kicker">Desk</div><h1>${esc(d)}</h1></div>${followBtn(d)}</div>
     ${list.length ? `<div class="desk-layout"><div class="archive-grid">${own.map(e => edCard(e, { dek: true })).join("") || wire.slice(0, 6).map(e => edCard(e, { dek: true })).join("")}</div>
       <aside class="aside-card glass"><div class="kicker"><span class="dot-live"></span> Latest from the desk</div><div class="stream">${wire.slice(own.length ? 0 : 6, 40).map(streamItem).join("") || `<p class="muted">Nothing new right now.</p>`}</div></aside></div>`
     : articlesSettled ? `<div class="empty">No stories on this desk yet.</div>` : `<div class="skeleton" style="height:300px"></div>`}</div>`;

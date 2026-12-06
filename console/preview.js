@@ -28,7 +28,9 @@ function draw(site, uploads) {
   const logo = site.logo ? uploads.logo || svgUrl(wordmarkSvg(site)) : svgUrl(wordmarkSvg(site));
   const badge = site.badge ? uploads.badge || svgUrl(badgeSvg(site)) : svgUrl(badgeSvg(site));
   const L = site.layout || {}, O = site.onair || {};
-  document.documentElement.dataset.layout = `${L.home || "stage"} ${L.header || "dock"} ${L.cards || "glass"} ${L.density || "compact"}`;
+  document.documentElement.dataset.layout = `${L.home || "stage"} ${L.header || "dock"} ${L.cards || "glass"} ${L.density || "compact"} ${L.fill || "solid"}`;
+  document.documentElement.dataset.theme = L.theme === "dark" ? "dark" : "light";
+  const slug = i => esc(site.desks?.[i]?.slug || "");
   document.documentElement.lang = lang;
   const side = STORIES.slice(1, 6).map(([t], i) => `<a class="side-item side-text" href="#"><span class="kicker">${esc(desks[i % desks.length] || "News")}</span><h3>${esc(t)}</h3><span class="meta">${i + 1} h ago</span></a>`).join("");
   const cards = STORIES.slice(2, 6).map(([t, d], i) => `<a class="ed-card glass" href="#">${thumb(i)}<span class="body"><span class="kicker">${esc(desks[i % desks.length] || "News")}</span><h3>${esc(t)}</h3><p>${esc(d)}</p><span class="meta">${i + 2} h ago</span></span></a>`).join("");
@@ -44,15 +46,15 @@ function draw(site, uploads) {
   </header>
   <div class="nav-dock"><div class="wrap"><nav class="site-nav glass">${nav}</nav></div></div>
   <main id="view"><div class="wrap home">
-    <a class="home-hero" href="#"><span class="hh-pic">${thumb(0).replace('class="thumb"', 'class="thumb" style="height:100%"')}</span><span class="hh-text"><span class="kicker">${esc(desks[0] || "News")}</span><b>${esc(STORIES[0][0])}</b><span>${esc(STORIES[0][1])}</span></span></a>
+    <a class="home-hero" href="#"><span class="hh-pic">${thumb(0).replace('style="', 'style="height:100%;')}</span><span class="hh-text"><span class="kicker">${esc(desks[0] || "News")}</span><b>${esc(STORIES[0][0])}</b><span>${esc(STORIES[0][1])}</span></span></a>
     <div class="lead-grid">
       <section class="side-stack"><div class="kicker">Top stories</div>${side}</section>
       <div class="lead-mid"><section class="home-live"><div class="hl-head"><b><span class="dot-live"></span>LIVE TV</b><a class="link-gold" href="#">Watch full screen →</a></div><div class="hl-player" id="tv"></div></section></div>
       <div class="latest-col"><aside class="live-rail glass"><div class="live-title"><b><span class="dot-live"></span>Latest</b></div>
         <div class="timeline compact">${STORIES.map(([t], i) => `<a class="stream-item" href="#"><time>${20 - i}:0${i}</time><span><b>${esc(t)}</b></span></a>`).join("")}</div></aside></div>
     </div>
-    <section class="band desk-band"><div class="section-head"><h2><a href="#">${esc(desks[0] || "News")}</a></h2><a class="link-gold" href="#">More →</a></div><div class="card-grid">${cards}</div></section>
-    <section class="band desk-band"><div class="section-head"><h2><a href="#">${esc(desks[1] || "World")}</a></h2></div><div class="card-grid">${cards}</div></section>
+    <section class="band desk-band" data-desk-slug="${slug(0)}"><div class="section-head"><h2><a href="#">${esc(desks[0] || "News")}</a></h2><a class="link-gold" href="#">More →</a></div><div class="card-grid">${cards}</div></section>
+    <section class="band desk-band" data-desk-slug="${slug(1)}"><div class="section-head"><h2><a href="#">${esc(desks[1] || "World")}</a></h2></div><div class="card-grid">${cards}</div></section>
   </div></main>`;
 
   // The TV: the channel's jacket over a studio background, drawn at 1920×1080 and scaled.

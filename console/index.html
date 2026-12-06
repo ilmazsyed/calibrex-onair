@@ -78,7 +78,7 @@
       </ul>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <div class="mock" id="mock" data-palette="red" data-layout="classic" data-tv="studio">
+      <div class="mock" id="mock" data-palette="red" data-layout="classic" data-tv="studio" data-fill="solid">
         <div class="browser">
           <div class="bar"><i></i><i></i><i></i><span class="url">yournewsroom.com</span></div>
           <div class="site">
@@ -170,7 +170,7 @@
     <div class="center reveal">
       <p class="eyebrow">Try a look</p>
       <h2>Your colours, your layout, your on-air style.</h2>
-      <p class="lead narrow">Every app is themed for its newsroom. Pick a few choices below and watch the site and the TV change.</p>
+      <p class="lead narrow">Every app is themed for its newsroom: sixteen ready palettes or any colours of your own, a colour for each section, six home pages, five headers, six card styles, light or dark, and six on-air looks. Try a few below and watch the site and the TV change.</p>
     </div>
     <div class="try reveal">
       <div class="controls">
@@ -180,7 +180,17 @@
             <button class="sw" data-v="blue" style="--c:#1f5fbf" aria-pressed="false">Ocean blue</button>
             <button class="sw" data-v="green" style="--c:#13795b" aria-pressed="false">Forest</button>
             <button class="sw" data-v="saffron" style="--c:#ff9933" aria-pressed="false">Saffron</button>
+            <button class="sw" data-v="royal" style="--c:#3b2db3" aria-pressed="false">Royal</button>
+            <button class="sw" data-v="sunset" style="--c:#db2777" aria-pressed="false">Sunset</button>
+            <button class="sw" data-v="teal" style="--c:#007c89" aria-pressed="false">Teal</button>
             <button class="sw" data-v="night" style="--c:#0b1220" aria-pressed="false">Night</button>
+          </div>
+        </fieldset>
+        <fieldset><legend>Colour fill</legend>
+          <div class="chips" data-set="fill">
+            <button class="on" data-v="solid" aria-pressed="true">Solid</button>
+            <button data-v="gradient" aria-pressed="false">Gradient</button>
+            <button data-v="multi" aria-pressed="false">Section colours</button>
           </div>
         </fieldset>
         <fieldset><legend>Layout</legend>
@@ -188,6 +198,8 @@
             <button class="on" data-v="classic" aria-pressed="true">Classic</button>
             <button data-v="magazine" aria-pressed="false">Magazine</button>
             <button data-v="bold" aria-pressed="false">Bold</button>
+            <button data-v="broadsheet" aria-pressed="false">Broadsheet</button>
+            <button data-v="list" aria-pressed="false">List</button>
           </div>
         </fieldset>
         <fieldset><legend>On-air style</legend>
@@ -195,6 +207,8 @@
             <button class="on" data-v="studio" aria-pressed="true">Studio</button>
             <button data-v="minimal" aria-pressed="false">Minimal</button>
             <button data-v="breaking" aria-pressed="false">Breaking</button>
+            <button data-v="pill" aria-pressed="false">Pill</button>
+            <button data-v="slant" aria-pressed="false">Slant</button>
           </div>
         </fieldset>
       </div>
@@ -235,7 +249,7 @@
       <article class="feat reveal">
         <span class="fi fi-brand"></span>
         <h3>Your brand</h3>
-        <ul><li>Your logo, colours and type</li><li>Layouts for a paper, a magazine or a channel</li><li>On-air graphics in your look</li><li>Your own web address</li></ul>
+        <ul><li>Your logo, your own colours and type</li><li>A colour for each section, solid or gradient</li><li>Layouts for a paper, a magazine or a channel</li><li>On-air graphics in your look</li><li>Your own web address</li></ul>
       </article>
       <article class="feat reveal">
         <span class="fi fi-app"></span>
