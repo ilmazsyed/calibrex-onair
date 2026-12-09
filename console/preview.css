@@ -1,0 +1,19 @@
+/* The console preview's own pieces (not shipped in any app): the "Live TV" view and the picture
+   stand-ins under the TV graphics. */
+.pv-tv{min-height:100vh;padding:22px 24px 30px;background:#101014;color:#f3f3f5;font-family:var(--sans)}
+.pv-tvhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:6px}
+.pv-tvhead>b{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font:800 15px var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.pv-chip{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);font-size:12px;color:#c9c9d1}
+.pv-chip b{color:#fff}
+.pv-cap{margin:16px 0 8px;font-size:13px;color:#a6a6b0}
+.pv-tv .tvp-fit{position:relative;overflow:hidden;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.pv-tv .tvp{position:absolute;left:0;top:0;transform-origin:0 0}
+/* A story's picture: a soft scene in the site's colours (the preview carries no photographs). */
+.pv-shot{position:absolute;inset:0;background:
+  radial-gradient(ellipse 40% 50% at 62% 45%,rgba(255,255,255,.2),transparent 70%),
+  linear-gradient(160deg,rgb(var(--maroon-rgb) / .95),rgb(var(--red-rgb) / .75) 55%,#1a1a22)}
+/* The studio between stories: a headline card on the studio background. */
+.pv-studio{position:absolute;left:240px;right:240px;top:250px;display:flex;flex-direction:column;gap:20px;padding:56px 64px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 30px 70px rgba(0,0,0,.18);color:#151515}
+.pv-studio .kicker{font:800 26px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
+.pv-studio b{font:800 64px/1.1 var(--display)}
+.pv-studio>span:last-child{font:500 32px var(--sans);color:#555}
