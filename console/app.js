@@ -114,8 +114,9 @@ function siteTab(id) {
   $("#tab").innerHTML = `<div class="wizard"><div><div class="panel"><div class="steps">${STEPS.map(([k, n]) => `<button type="button" data-step="${k}" class="${S.step === k ? "on" : ""}">${n}</button>`).join("")}</div><div id="step"></div></div>
       <div class="panel"><div class="row"><input id="note" placeholder="What changed (for the history)" style="flex:1"><button class="primary" id="save" type="button">Save the site</button></div><ul class="errors" id="errs"></ul><p class="muted" id="warns"></p>
       <details><summary>History (${S.rec.versions.length})</summary>${S.rec.versions.map(v => `<div class="row" style="justify-content:space-between;padding:4px 0"><span><b>v${v.id}</b> ${esc(v.note || "")}</span><span class="muted">${when(v.created_at)} <button type="button" data-load="${v.id}">Load</button></span></div>`).join("")}</details></div></div>
-    <div class="preview"><iframe id="pv" src="/preview.html" title="Live preview"></iframe></div></div>`;
-  $$("[data-step]").forEach(b => b.onclick = () => { S.step = b.dataset.step; $$("[data-step]").forEach(x => x.classList.toggle("on", x === b)); drawStep(); });
+    <div class="preview"><div class="pv-tabs"><button type="button" data-pview="site">Website</button><button type="button" data-pview="tv">Live TV</button></div><iframe id="pv" src="/preview.html" title="Live preview"></iframe></div></div>`;
+  $$("[data-step]").forEach(b => b.onclick = () => { S.step = b.dataset.step; S.pview = null; $$("[data-step]").forEach(x => x.classList.toggle("on", x === b)); drawStep(); preview(); });
+  $$("[data-pview]").forEach(b => b.onclick = () => { S.pview = b.dataset.pview; preview(); });
   $("#save").onclick = () => saveSite(id);
   $$("[data-load]").forEach(b => b.onclick = async () => { const { version } = await api(`/api/customers/${id}/site/${b.dataset.load}`); S.config = version.config; S.dirty = true; drawStep(); preview(); toast(`Loaded v${version.id}. Save to make it current.`); });
   drawStep();
@@ -133,7 +134,10 @@ function preview() {
       $("#warns").textContent = r.warnings.join(" ");
       if (r.errors.length) return;
       const uploads = Object.fromEntries((S.rec.uploads || []).map(u => [u.slot, `/api/customers/${S.rec.customer.id}/uploads/${u.slot}?h=${u.sha256.slice(0, 8)}`]));
-      $("#pv").contentWindow.postMessage({ type: "site", config: S.config, css: r.css, uploads }, location.origin);
+      // The "On air" step shows the TV channel; the tabs above the preview choose either view.
+      const view = S.pview || (S.step === "onair" ? "tv" : "site");
+      $$("[data-pview]").forEach(b => b.classList.toggle("on", b.dataset.pview === view));
+      $("#pv").contentWindow.postMessage({ type: "site", view, config: S.config, css: r.css, uploads }, location.origin);
     } catch (e) { fail(e); }
   }, 250);
 }

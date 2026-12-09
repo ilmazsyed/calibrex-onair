@@ -11,7 +11,9 @@ The console is Calibrex's own control room for its customers' apps (`console/`).
   look (jacket, ticker, studio background), desks, region, features, contact and social links,
   pictures (the customer's own logo, icon, badge and promo, uploaded whole) and the whole
   configuration as JSON. A **live preview** beside it draws the site with the core's own CSS as
-  each choice changes. Every save is a new version; any earlier one can be loaded again.
+  each choice changes. Its tabs switch between the **Website** and **Live TV**: the TV view shows
+  the channel large, on a story and in the studio, with the chosen jacket, ticker and background
+  (the On air step opens it). Every save is a new version; any earlier one can be loaded again.
 - **Checklist** (Overview): what the app still needs and who supplies it: the site, the deployment
   settings (Worker name, admin e-mail, domain), the customer's Cloudflare account and token, and
   each key their features use, with step-by-step instructions to give the customer.

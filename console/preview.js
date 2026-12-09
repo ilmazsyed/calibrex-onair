@@ -4,6 +4,7 @@
 import "../src/style.css";
 import "../src/layouts.css";
 import "../src/tv.css";
+import "./preview.css";
 import { pick } from "../src/site/config.js";
 import { wordmarkSvg, badgeSvg } from "../src/site/render.js";
 
@@ -57,23 +58,54 @@ function draw(site, uploads) {
     <section class="band desk-band" data-desk-slug="${slug(1)}"><div class="section-head"><h2><a href="#">${esc(desks[1] || "World")}</a></h2></div><div class="card-grid">${cards}</div></section>
   </div></main>`;
 
-  // The TV: the channel's jacket over a studio background, drawn at 1920×1080 and scaled.
-  const host = document.getElementById("tv");
-  host.innerHTML = `<div class="tvp-fit" style="aspect-ratio:16/9"><div class="tvp tvp-h" data-jacket="${esc(O.jacket || "glass")}" data-ticker="${esc(O.ticker || "band")}" data-bg="${esc(O.background || "dots")}" style="width:1920px;height:1080px">
+  document.getElementById("tv").innerHTML = tvFrame(site, lang, badge, true);
+  fitTv();
+}
+
+// One frame of the horizontal TV channel, with the markup the player draws (src/engine.js), so
+// the jacket, ticker and background choices (src/tvlook.css) look here as they do on air.
+// picture: a story on air (a picture stand-in under the graphics); otherwise the studio between stories.
+function tvFrame(site, lang, badge, picture) {
+  const O = site.onair || {}, desks = (site.desks || []).map(d => pick(d.name, lang) || d.slug);
+  const short = pick(site.short, lang) || pick(site.name, lang) || "News";
+  const items = STORIES.slice(1, 6).map(([t]) => `<span>${esc(t)}</span>`).join("<i>◆</i>");
+  return `<div class="tvp-fit" style="aspect-ratio:16/9"><div class="tvp tvp-h" data-jacket="${esc(O.jacket || "glass")}" data-ticker="${esc(O.ticker || "band")}" data-bg="${esc(O.background || "dots")}" style="width:1920px;height:1080px">
     <div class="tvp-bg"><i class="dots"></i><i class="arc a1"></i><i class="arc a2"></i><i class="sheen"></i></div>
-    <div class="tv-dt"><div class="dt-top"><span class="dt-live"><i></i>LIVE</span><span class="dt-time">20:15</span></div><div class="dt-sub"><span class="dt-date">SAT 5 DEC</span></div></div>
-    <div class="tv-bug tv-bug-fixed"><img src="${esc(badge)}" alt="" style="height:150px"></div>
-    <div class="tv-l3"><span class="lt-tag">${esc(desks[0] || "News")}</span><span class="lt-text">${esc(STORIES[0][0])}</span></div>
-    <div class="tv-ticker"><span class="tk-label">${esc(short)}</span><div class="tk-track"><div class="tk-move" style="animation:none"><div>${STORIES.slice(1, 5).map(([t]) => `<span>${esc(t)}</span><i>◆</i>`).join("")}</div></div></div></div>
+    <div class="tvp-stage">${picture ? `<div class="pv-shot"></div>` : `<div class="pv-studio"><span class="kicker">${esc(desks[0] || "News")}</span><b>${esc(STORIES[0][0])}</b><span>${esc(STORIES[0][1])}</span></div>`}</div>
+    <div class="tvp-gfx">
+      <div class="tv-dt"><div class="dt-top"><span class="dt-live"><i></i>LIVE</span><b class="dt-time">20:15</b></div><div class="dt-sub"><span class="dt-date">SAT 5 DEC</span></div></div>
+      ${picture ? `<div class="tv-l3"><span class="lt-tag"><i class="lt-pulse"></i><b>NEWS<br>UPDATE</b><small>${esc(desks[0] || "News")}</small></span><span class="lt-text">${esc(STORIES[0][0])}</span></div>` : ""}
+      <div class="tv-ticker"><span class="tk-label">${esc(short)}</span><div class="tk-track"><div class="tk-move" style="--dur:60s"><div>${items}<i>◆</i></div><div aria-hidden="true">${items}<i>◆</i></div></div></div></div>
+    </div>
+    <div class="tv-bug tv-bug-fixed"><img src="${esc(badge)}" alt=""></div>
   </div></div>`;
-  const fit = () => { const f = host.querySelector(".tvp-fit"), t = host.querySelector(".tvp"); if (f && t) t.style.transform = `scale(${f.clientWidth / 1920})`; };
-  fit(); addEventListener("resize", fit);
+}
+
+// The frames are drawn at 1920×1080 and scaled to their box.
+function fitTv() {
+  for (const f of document.querySelectorAll(".tvp-fit")) { const t = f.querySelector(".tvp"); if (t) t.style.transform = `scale(${f.clientWidth / 1920})`; }
+}
+addEventListener("resize", fitTv);
+
+// The "Live TV" view: the channel alone, large, on a story and in the studio between stories.
+function drawTv(site, uploads) {
+  const lang = site.languages?.default || "en", O = site.onair || {};
+  const badge = site.badge ? uploads.badge || svgUrl(badgeSvg(site)) : svgUrl(badgeSvg(site));
+  document.documentElement.dataset.theme = "dark";
+  document.documentElement.lang = lang;
+  const chip = (k, v) => `<span class="pv-chip">${k}: <b>${esc(v)}</b></span>`;
+  document.getElementById("app").innerHTML = `<div class="pv-tv">
+    <div class="pv-tvhead"><b><span class="dot-live"></span>Live TV preview</b>${chip("Jacket", O.jacket || "glass")}${chip("Ticker", O.ticker || "band")}${chip("Background", O.background || "dots")}</div>
+    <p class="pv-cap">On a story: the picture fills the screen under the graphics.</p>${tvFrame(site, lang, badge, true)}
+    <p class="pv-cap">In the studio, between stories: the studio background shows.</p>${tvFrame(site, lang, badge, false)}
+  </div>`;
+  fitTv();
 }
 
 // Only the console's own page may drive the preview.
 addEventListener("message", e => {
   if (e.origin !== location.origin || e.data?.type !== "site") return;
   document.getElementById("siteVars").textContent = e.data.css || "";
-  draw(e.data.config || {}, e.data.uploads || {});
+  (e.data.view === "tv" ? drawTv : draw)(e.data.config || {}, e.data.uploads || {});
 });
 parent.postMessage({ type: "preview-ready" }, location.origin);
