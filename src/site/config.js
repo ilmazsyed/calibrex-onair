@@ -87,12 +87,17 @@ export const LAYOUTS = {
   fill: ["solid", "gradient"],
   jacket: ["glass", "solid", "slant", "minimal", "bold", "pill"],
   ticker: ["band", "split", "crawl", "bold"],
-  background: ["dots", "lines", "plain", "gradient", "grid", "studio"]
+  background: ["dots", "lines", "plain", "gradient", "grid", "studio"],
+  // The channel's theme: its moving studio background, its scene changes and the mood of its
+  // built-in music (src/tvlook.css, src/engine.js MOOD). "daily" is the general news look.
+  genre: ["daily", "business", "sports", "religious", "lifestyle", "entertainment", "world", "defence", "politics", "technology"]
 };
+// What each channel theme is called in the console.
+export const GENRE_NAMES = { daily: "Daily news", business: "Business news", sports: "Sports news", religious: "Religious and devotional", lifestyle: "Lifestyle", entertainment: "Entertainment and films", world: "World news", defence: "Defence news", politics: "Politics", technology: "Technology" };
 // The look readers first see (they can still switch light and dark themselves).
 export const THEMES = ["light", "dark"];
 // Which of those are the on-air look (site.onair); the rest are the reader's (site.layout).
-export const ONAIR_LOOK = ["jacket", "ticker", "background"];
+export const ONAIR_LOOK = ["jacket", "ticker", "background", "genre"];
 
 // Starting palettes for the wizard. Every one reads well (render.js paletteWarnings is empty for
 // each; tests/theme.test.mjs). A customer can start from one and change any colour.
@@ -176,7 +181,7 @@ export const DEFAULT_SITE = {
     scripts: { bn: { headline: "Noto Serif Bengali", body: "Hind Siliguri" }, hi: { headline: "Noto Serif Devanagari", body: "Hind" } }
   },
   layout: { home: "stage", header: "dock", cards: "glass", radius: 16, density: "compact", fill: "solid", theme: "light" },
-  onair: { jacket: "glass", ticker: "band", background: "dots" },
+  onair: { jacket: "glass", ticker: "band", background: "dots", genre: "daily" },
   // The two TV channels' names; empty uses "<short> TV" and "<short> Shorts" in each language.
   tv: { horizontal: {}, vertical: {} },
   logo: null,  // { src, width, height, alt } — null draws a wordmark from the name

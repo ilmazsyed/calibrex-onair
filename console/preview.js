@@ -69,8 +69,8 @@ function tvFrame(site, lang, badge, picture) {
   const O = site.onair || {}, desks = (site.desks || []).map(d => pick(d.name, lang) || d.slug);
   const short = pick(site.short, lang) || pick(site.name, lang) || "News";
   const items = STORIES.slice(1, 6).map(([t]) => `<span>${esc(t)}</span>`).join("<i>◆</i>");
-  return `<div class="tvp-fit" style="aspect-ratio:16/9"><div class="tvp tvp-h" data-jacket="${esc(O.jacket || "glass")}" data-ticker="${esc(O.ticker || "band")}" data-bg="${esc(O.background || "dots")}" style="width:1920px;height:1080px">
-    <div class="tvp-bg"><i class="dots"></i><i class="arc a1"></i><i class="arc a2"></i><i class="sheen"></i></div>
+  return `<div class="tvp-fit" style="aspect-ratio:16/9"><div class="tvp tvp-h" data-jacket="${esc(O.jacket || "glass")}" data-ticker="${esc(O.ticker || "band")}" data-bg="${esc(O.background || "dots")}" data-genre="${esc(O.genre || "daily")}" style="width:1920px;height:1080px">
+    <div class="tvp-bg"><i class="dots"></i><i class="arc a1"></i><i class="arc a2"></i><i class="gm"></i><i class="sheen"></i></div>
     <div class="tvp-stage">${picture ? `<div class="pv-shot"></div>` : `<div class="pv-studio"><span class="kicker">${esc(desks[0] || "News")}</span><b>${esc(STORIES[0][0])}</b><span>${esc(STORIES[0][1])}</span></div>`}</div>
     <div class="tvp-gfx">
       <div class="tv-dt"><div class="dt-top"><span class="dt-live"><i></i>LIVE</span><b class="dt-time">20:15</b></div><div class="dt-sub"><span class="dt-date">SAT 5 DEC</span></div></div>
@@ -95,7 +95,7 @@ function drawTv(site, uploads) {
   document.documentElement.lang = lang;
   const chip = (k, v) => `<span class="pv-chip">${k}: <b>${esc(v)}</b></span>`;
   document.getElementById("app").innerHTML = `<div class="pv-tv">
-    <div class="pv-tvhead"><b><span class="dot-live"></span>Live TV preview</b>${chip("Jacket", O.jacket || "glass")}${chip("Ticker", O.ticker || "band")}${chip("Background", O.background || "dots")}</div>
+    <div class="pv-tvhead"><b><span class="dot-live"></span>Live TV preview</b>${chip("Jacket", O.jacket || "glass")}${chip("Ticker", O.ticker || "band")}${chip("Background", O.background || "dots")}${chip("Theme", O.genre || "daily")}</div>
     <p class="pv-cap">On a story: the picture fills the screen under the graphics.</p>${tvFrame(site, lang, badge, true)}
     <p class="pv-cap">In the studio, between stories: the studio background shows.</p>${tvFrame(site, lang, badge, false)}
   </div>`;
