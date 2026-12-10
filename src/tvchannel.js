@@ -1,3 +1,5 @@
+import { musicOf } from "./music.js";
+export { musicOf, saveMusic, MUSIC_SLOTS } from "./music.js";
 import { wholeSentences, noDots } from "./sentences.js";
 import { readyVoices, readyLinks } from "./bulletinvoice.js";
 import { cleanCredit } from "./bulletinimg.js";
@@ -337,6 +339,8 @@ export async function tvState(env, ch) {
     // The horizontal channel's automatic L-band during videos: every 40 seconds, for 7 seconds.
     lbandAuto: ch === "h" ? { on: s.lbandAuto?.on !== false, every: s.lbandAuto?.every || 40, seconds: s.lbandAuto?.seconds || 10 } : null, lowerThird: s.lowerThird || "", band: s.band || "", appStream: s.appStream || null,
     ad: s.ad, sets: s.sets, setSeconds: s.setSeconds,
+    // The channel's own music (empty: the built-in music plays).
+    music: await musicOf(env).catch(() => null),
     programs: (s.programs || []).filter(p => p.on),
     // (the desk's own ticker lines (the Headlines desk) first, then the control room's, then the wire's)
     ticker: [...ownTicker(hcfg, ch), ...s.ticker, ...headlines.slice(0, 14).map(h => h.text)],

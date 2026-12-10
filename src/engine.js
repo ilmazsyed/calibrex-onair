@@ -24,7 +24,19 @@ const REGION_COUNTRY = SITE.region?.country || "";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // The channel's on-air look (site.onair: jacket, ticker, background; src/tvlook.css).
-const LOOK = { jacket: "glass", ticker: "band", background: "dots", ...(SITE.onair || {}) };
+const LOOK = { jacket: "glass", ticker: "band", background: "dots", genre: "daily", ...(SITE.onair || {}) };
+// The channel's theme (site.onair.genre) sets the mood of the built-in music: each piece is
+// swapped for one that suits the channel (a business channel's beds tick like the markets, a
+// sports channel's drive, a devotional channel's are calm). The pictures follow in src/tvlook.css.
+const MOOD = {
+  business: { headlines: "market", upnext: "market", avo: "market" },
+  technology: { headlines: "market", upnext: "market", avo: "market" },
+  sports: { headlines: "pulse", upnext: "pulse", avo: "pulse", heads: "pulse" },
+  religious: { headlines: "devotional", upnext: "devotional", avo: "devotional", bulletin: "devotional", heads: "devotional", market: "devotional" },
+  lifestyle: { headlines: "weather", upnext: "weather", avo: "weather" },
+  entertainment: { headlines: "glitz", upnext: "glitz", avo: "glitz", heads: "glitz" },
+  defence: { headlines: "bulletin", upnext: "bulletin" }
+}[LOOK.genre] || {};
 // Digits as the on-air language writes them (src/site/onair.js).
 const bnDigits = oaDigits;
 // The desks' names on air (src/site/onair.js).
@@ -212,11 +224,42 @@ const STYLES = {
       if (k % 2 === 0) v.osc("sawtooth", root * (k % 4 ? 2 : 1), at, s16 * 1.6, 0.3, 420);            // pulsing bass
       if (k === 0 || k === 3 || k === 6 || k === 10) { const f = ch[[0, 3, 6, 10].indexOf(k)]; v.osc("triangle", f * 2, at, 0.5, 0.07, 6500); v.osc("sine", f * 4, at, 0.3, 0.025, 9000); } // the motif
       if (bar % 4 === 3 && k >= 12) v.osc("sine", 96 + (k - 12) * 4, at, 0.16, 0.45, 600, 60);         // timpani roll into the next phrase
+    } },
+  // Devotional (the religious channel): a drone of the root and fifth, a hand drum, temple bells.
+  devotional: { bpm: 84, level: 0.85, roots: [73.42, 73.42, 65.41, 73.42], chords: [[146.8, 220, 293.7], [146.8, 196, 293.7], [130.8, 196, 261.6], [146.8, 220, 293.7]],
+    step(v, at, k, bar, ch, root, s16) {
+      if (k === 0) { v.osc("sawtooth", root, at, s16 * 16, 0.12, 700, 0, 0.6); v.osc("sawtooth", root * 1.5, at, s16 * 16, 0.06, 900, 0, 0.6); ch.forEach(f => v.osc("triangle", f, at, s16 * 16, 0.035, 1500, 0, 1)); }
+      if ([0, 6, 10].includes(k)) v.osc("sine", 130, at, 0.32, k === 0 ? 0.7 : 0.45, 600, 70);       // hand drum
+      if (k === 3 || k === 13) v.osc("sine", 260, at, 0.12, 0.25, 1400, 180);                         // its slap
+      if (k % 4 === 2) v.hiss(at, 0.05, 0.05, "highpass", 8000);                                       // soft shaker
+      if (k === 0 && bar % 2 === 0) { v.osc("sine", ch[2] * 4, at, 2.6, 0.08, 9000); v.osc("sine", ch[2] * 4 * 2.76, at, 1.4, 0.02, 12000); } // temple bell
+      if (k === 8 && bar % 2 === 1) v.osc("sine", ch[1] * 4, at, 1.8, 0.05, 9000);
+    } },
+  // Glitz (films and entertainment): four on the floor, claps, bright plucks and a bouncing bass.
+  glitz: { bpm: 120, level: 0.95, roots: [58.27, 49, 51.91, 43.65], chords: [[233.1, 293.7, 349.2], [196, 233.1, 293.7], [207.7, 261.6, 311.1], [174.6, 220, 261.6]],
+    step(v, at, k, bar, ch, root, s16) {
+      if (k === 0 && bar % 4 === 0) v.hiss(at, 1.2, 0.26, "highpass", 5000, 0.5);
+      if (k % 4 === 0) v.osc("sine", 150, at, 0.3, 0.95, 600, 45);                                      // kick
+      if (k === 4 || k === 12) { v.hiss(at, 0.16, 0.45, "bandpass", 2000, 0.8); v.hiss(at + 0.012, 0.12, 0.3, "bandpass", 2400, 0.8); } // clap
+      if (k % 4 === 2) v.hiss(at, 0.12, 0.16, "highpass", 7000);                                        // open hat
+      if (k % 4 === 2) v.osc("sawtooth", root * 2, at, s16 * 1.5, 0.34, 500);                           // bouncing bass
+      v.osc("square", ch[[0, 1, 2, 1, 2, 0, 1, 2][k % 8]] * 4, at, s16 * 0.7, 0.035, 5000);           // sparkling plucks
+      if (k === 0 || k === 7) ch.forEach(f => v.osc("sawtooth", f * 2, at, 0.25, 0.05, 3200));          // stabs
+    } },
+  // Pulse (sports): a stadium beat at 150, big snares, tom rolls and brass stabs.
+  pulse: { bpm: 150, level: 0.9, roots: [41.2, 41.2, 49, 36.71], chords: [[164.8, 196, 246.9], [164.8, 196, 246.9], [196, 246.9, 293.7], [146.8, 185, 220]],
+    step(v, at, k, bar, ch, root, s16) {
+      if ([0, 3, 8, 11].includes(k)) v.osc("sine", 160, at, 0.3, 1, 700, 45);                          // kick
+      if (k === 4 || k === 12) { v.hiss(at, 0.22, 0.6, "bandpass", 1800, 0.6); v.osc("triangle", 190, at, 0.12, 0.4, 1800); } // snare
+      if (k % 2 === 0) v.hiss(at, 0.03, 0.12, "highpass", 8500);
+      if (k % 2 === 0) v.osc("sawtooth", root * 2, at, s16 * 1.2, 0.34, 520);                           // driving bass
+      if (k === 0 || k === 7) ch.forEach(f => v.osc("sawtooth", f, at, 0.28, 0.09, 2800, 0, 0.01));    // brass stabs
+      if (bar % 4 === 3 && k >= 12) v.osc("sine", 220 - (k - 12) * 30, at, 0.14, 0.55, 900, 90);        // tom roll
     } }
 };
 export function newsBed(ctx, seconds = 10, { style = "headlines", level = 0.85, delay = 0, duck = 1, all = false } = {}) {
   if (!ctx) return () => {};
-  const S = STYLES[style] || STYLES.headlines; level = (S.level || level) * duck;
+  const S = STYLES[MOOD[style] || style] || STYLES.headlines; level = (S.level || level) * duck;
   // Notes are scheduled a second ahead as it plays, so a two-minute piece costs no more than a short one.
   const t0 = ctx.currentTime + 0.03 + delay, end = t0 + Math.min(seconds, 1800), s16 = 60 / S.bpm / 4;
   const out = ctx.createGain(), tone = ctx.createBiquadFilter();
@@ -246,6 +289,36 @@ export function newsBed(ctx, seconds = 10, { style = "headlines", level = 0.85, 
     try { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t); out.gain.linearRampToValueAtTime(0.0001, t + fade); setTimeout(() => { try { out.disconnect(); } catch { /* done */ } }, (fade + 1.2) * 1000); } catch { /* none */ }
   };
 }
+// ---------- The channel's own music (the control room's Channel music, src/tvchannel.js) ----------
+// Tracks the newsroom uploaded (Content Library audio), fetched and decoded once per screen. A
+// track not yet loaded plays the built-in music this time and is ready for the next.
+const OWN = new Map(), OWN_BUSY = new Set();
+function ownTrack(ctx, url) {
+  if (!ctx || !url) return null;
+  if (OWN.has(url)) return OWN.get(url);
+  if (!OWN_BUSY.has(url)) {
+    OWN_BUSY.add(url);
+    fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))
+      .then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => OWN.set(url, buf)).catch(() => {})
+      .finally(() => setTimeout(() => OWN_BUSY.delete(url), 60e3));
+  }
+  return null;
+}
+// A track as a bed: looped, faded in and out like the built-in music, through the same bus.
+function fileBed(ctx, buf, seconds = 10, { level = 0.8, delay = 0, duck = 1, offset = 0, loop = true } = {}) {
+  const t0 = ctx.currentTime + 0.03 + delay, end = t0 + Math.min(seconds, 1800), out = ctx.createGain(), src = ctx.createBufferSource(), lv = level * duck;
+  src.buffer = buf; src.loop = loop;
+  out.gain.setValueAtTime(0.0001, t0); out.gain.linearRampToValueAtTime(lv, t0 + 0.7);
+  out.gain.setValueAtTime(lv, Math.max(t0 + 0.8, end - 0.9)); out.gain.linearRampToValueAtTime(0.0001, end);
+  src.connect(out).connect(busOf(ctx));
+  try { src.start(t0, loop ? offset % buf.duration : 0); src.stop(end + 0.1); } catch { /* none */ }
+  return (fade = 0.9) => {
+    try { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t); out.gain.linearRampToValueAtTime(0.0001, t + fade); src.stop(t + fade + 0.05); setTimeout(() => { try { out.disconnect(); } catch { /* done */ } }, (fade + 1.2) * 1000); } catch { /* none */ }
+  };
+}
+// A one-shot (the channel ID, the breaking sting, the stinger): played once, at most `max` seconds.
+const fileHit = (ctx, buf, { level = 0.9, max = 8 } = {}) => fileBed(ctx, buf, Math.min(max, buf.duration), { level, loop: false });
+
 // The channel ID's signature (about five seconds): a boom, a brass swell and a bell motif.
 function identSig(ctx) {
   if (!ctx) return;
@@ -499,8 +572,8 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   // so a phone keeps far less in graphics memory (an iPhone closes a page that runs out of it).
   const LITE = mode === "app" && !output && (matchMedia("(pointer: coarse)").matches || innerWidth <= 900 || matchMedia("(prefers-reduced-motion: reduce)").matches
     || !!navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 4) || /[?&]lite\b/.test(location.search));
-  host.innerHTML = `<div class="tvp-fit"><div class="tvp tvp-${channel}${mode === "app" ? " tvp-app" : ""}${LITE ? " tvp-lite" : ""}" data-jacket="${LOOK.jacket}" data-ticker="${LOOK.ticker}" data-bg="${LOOK.background}" style="width:${W}px;height:${H}px">
-      <div class="tvp-bg"><i class="dots"></i><i class="arc a1"></i><i class="arc a2"></i><i class="sheen"></i></div>
+  host.innerHTML = `<div class="tvp-fit"><div class="tvp tvp-${channel}${mode === "app" ? " tvp-app" : ""}${LITE ? " tvp-lite" : ""}" data-jacket="${LOOK.jacket}" data-ticker="${LOOK.ticker}" data-bg="${LOOK.background}" data-genre="${LOOK.genre}" style="width:${W}px;height:${H}px">
+      <div class="tvp-bg"><i class="dots"></i><i class="arc a1"></i><i class="arc a2"></i><i class="gm"></i><i class="sheen"></i></div>
       ${mode === "app" ? `<div class="tvp-ytlayer" hidden><div class="tvs-ytwrap"><div class="tvs-yt"></div></div><div class="tvp-ythold on"><img alt=""><i class="tvp-ytspin"></i><span class="tvp-yttap"><b>▶</b>${oa("ভিডিও চালু করতে ছুঁয়ে দিন")}</span></div><div class="tvp-shield"></div></div>` : ""}
       <div class="tvp-stage"></div>
       <div class="tvp-lbl"></div><div class="tvp-split" hidden></div><div class="tvp-gfx"></div><div class="tvp-ovl"></div><div class="tvp-cd" hidden></div><div class="tvp-tease" hidden></div><div class="tvp-promo" hidden></div><div class="tvp-cm" hidden></div><div class="tvp-pollb" hidden></div>
@@ -619,6 +692,15 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older Safari */ }
   try { st.audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* none */ }
   const wake = () => { try { if (st.audio && st.audio.state !== "running") st.audio.resume(); } catch { /* none */ } };
+  // The channel's own music (the control room's Channel music): a track for each kind of music,
+  // and one for everything else; the one-shots (ID, breaking, stinger) only when set.
+  const HITS = ["ident", "breaking", "stinger"];
+  const ownUrl = slot => { const t = st.tv?.music?.tracks || {}; return t[slot] || (HITS.includes(slot) ? "" : t.all || ""); };
+  const own = slot => ownTrack(st.audio, ownUrl(slot));
+  const ownLevel = () => Math.max(0.05, Math.min(1.2, (st.tv?.music?.level ?? 80) / 100));
+  const preloadOwn = () => { if (st.audio) for (const u of Object.values(st.tv?.music?.tracks || {})) ownTrack(st.audio, u); };
+  // A one-shot: the channel's own if it has one, else the built-in sound.
+  const hit = (slot, builtIn, max) => { const b = own(slot); if (b) fileHit(st.audio, b, { level: ownLevel(), max }); else builtIn(); };
   const unmute = () => {
     if (!st.alive) return;
     st.muted = false; st.ytMuted = false; if (soundBtn) soundBtn.hidden = true;
@@ -677,8 +759,14 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     // the voice, a little softer so the words stay clear.
     const duck = kind === "bulletin" && (st.tv?.bulletin || []).some(b => b.voice) ? 0.62 : 1;
     // HEADLINES opens with its own stinger, then its signature music under the newsreader.
+    const ob = own(spec.style);
+    if (ob) {
+      const lv = { level: ownLevel(), duck: (spec.duck || 1) * duck };
+      if (kind === "bulletin" && gone < 4.5) { hit("ident", () => identSig(st.audio), 5); st.bed = fileBed(st.audio, ob, left - (4.5 - gone), { ...lv, delay: 4.5 - gone }); return; }
+      st.bed = fileBed(st.audio, ob, left, { ...lv, offset: gone }); return;
+    }
     if (kind === "heads" && gone < HEADS_STING) { headsSig(st.audio); st.bed = newsBed(st.audio, left - (HEADS_STING - gone), { ...spec, delay: HEADS_STING - gone }); return; }
-    if (kind === "bulletin" && gone < 4.5) { identSig(st.audio); st.bed = newsBed(st.audio, left - (4.5 - gone), { ...spec, delay: 4.5 - gone, duck }); return; }
+    if (kind === "bulletin" && gone < 4.5) { hit("ident", () => identSig(st.audio), 5); st.bed = newsBed(st.audio, left - (4.5 - gone), { ...spec, delay: 4.5 - gone, duck }); return; }
     st.bed = newsBed(st.audio, left, spec);
   }
   soundBtn?.addEventListener("click", unmute);
@@ -1643,7 +1731,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       if (t.type === "stinger" && st.stingN % (primeNow ? 3 : 8) === 0 && sc?.graphic?.kind !== "avo" && old?.scene?.graphic?.kind !== "avo") { w.className = "tvp-stinger tvp-studiowipe"; w.innerHTML = `<div class="sw-full"><img src="${channel === "v" ? STUDIO_SQUARE : STUDIO_WIDE}" alt=""><i class="sw-shine"></i></div><i class="sw-edge"></i>`; }
       else if (t.type === "stinger") w.innerHTML = `<img src="${LOGO}" alt="">`;
       stage.append(w); box.style.visibility = "hidden";
-      if (!st.muted) (t.type === "stinger" ? stingerSound : whoosh)(st.audio);
+      if (!st.muted) { if (t.type === "stinger" && st.audio) hit("stinger", () => stingerSound(st.audio), 3); else whoosh(st.audio); }
       setTimeout(() => { box.style.visibility = ""; finish(); }, t.type === "wipe" ? 450 : 700);
       setTimeout(() => w.remove(), t.type === "wipe" ? 1000 : 1400);
     }
@@ -1802,7 +1890,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       }
     } else if (g.kind === "ident") {   // the channel ID: the the site logo, five seconds
       el.innerHTML = identHTML();
-      if (!st.muted && loud) identSig(st.audio);
+      if (!st.muted && loud) hit("ident", () => identSig(st.audio), 8);
     } else if (g.kind === "upnext") {   // the coming video, in one Bengali line
       const v = g.video || {}, dur = sc.dur || 6, line = String(v.line || v.title || "").trim();
       const thumb = `https://i.ytimg.com/vi/${esc(v.ytId)}/hqdefault.jpg`;
@@ -2242,7 +2330,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         voStop(); st.voice?.pause?.(); st.voice = null; st.bed?.(); st.bed = null;
         const w = document.createElement("div"); w.className = "tvp-stinger avo-sting";
         w.innerHTML = `<img src="${LOGO}" alt="">`;
-        stage.append(w); if (!st.muted && st.audio && loud) stingerSound(st.audio);
+        stage.append(w); if (!st.muted && st.audio && loud) hit("stinger", () => stingerSound(st.audio), 3);
         const b = bl[bi], quiet = st.muted || !loud;
         // A YouTube byte is taller than the frame (its title and logo fall outside it) and stays
         // hidden behind the studio wipe until it is really playing (at most five seconds).
@@ -2328,7 +2416,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         st.phoneKey = pkey; st.byteKey = ""; st.fullKey = ""; shownS = -1;
         voStop(); st.voice?.pause?.(); st.voice = null; st.bed?.(); st.bed = null;
         const w = document.createElement("div"); w.className = "tvp-stinger avo-sting"; w.innerHTML = `<img src="${LOGO}" alt="">`;
-        stage.append(w); if (!st.muted && st.audio && loud && t < PHONE_WIPE) stingerSound(st.audio);
+        stage.append(w); if (!st.muted && st.audio && loud && t < PHONE_WIPE) hit("stinger", () => stingerSound(st.audio), 3);
         setTimeout(() => { w.classList.add("out"); setTimeout(() => w.remove(), 450); }, Math.max(300, (PHONE_WIPE - t) * 1000));
         const V = channel === "v" ? " v" : "", pics = imgsOf(x).filter(i => i.video || imgState.get(i.src) === "ok").slice(0, 4);
         const bg = pics.length ? pics.map((i, n) => `<div class="ph-pic" style="--n:${n};--c:${pics.length}">${mediaTag(i)}</div>`).join("") : newsDeco(x.ex ? "world" : "radar");
@@ -2428,7 +2516,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
           if (!el.querySelector(".nn")) {
             el.innerHTML = `<div class="nn${channel === "v" ? " v" : ""}"><i class="nn-bg"></i><i class="nn-bar a"></i><i class="nn-bar b"></i><i class="nn-bar c"></i><i class="nn-flash"></i>
               <div class="nn-in"><img class="nn-logo" src="${LOGO}" alt=""><div class="nn-word" data-no-tr><b>NEWS</b><b class="now"><i></i>NOW</b></div><div class="nn-bn">${oa("এই মুহূর্তের খবর")}</div></div><i class="nn-line"></i></div>`;
-            if (!st.muted && st.audio && loud) { stingerSound(st.audio); setTimeout(() => { if (el.isConnected && !st.muted) whoosh(st.audio); }, 2900); }
+            if (!st.muted && st.audio && loud) { hit("stinger", () => stingerSound(st.audio), 3); setTimeout(() => { if (el.isConnected && !st.muted) whoosh(st.audio); }, 2900); }
           }
           return;
         }
@@ -2597,7 +2685,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
       el.innerHTML = wrapV(setHTML(oa("শিরোনাম"), g.title || oa("সর্বশেষ"), items, sc.dur || 10), g.title || oa("শিরোনাম"));
     } else if (g.kind === "breaking") {
       el.innerHTML = channel === "h" ? `<div class="tv-breaking static"><div class="br-slash"></div><div class="br-in"><span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span><b>${esc(g.text)}</b><img src="${LOGO}" alt=""></div><div class="br-bar"></div></div>` : vJacket(`<div class="br-v"><span class="br-tag">${oa("এইমাত্র পাওয়া খবর")}</span><b>${esc(g.text)}</b></div>`, oa("এইমাত্র পাওয়া খবর"));
-      if (g.music && !st.muted) breakingSting(st.audio, Math.min(8, sc.dur || 8));
+      if (g.music && !st.muted && st.audio) hit("breaking", () => breakingSting(st.audio, Math.min(8, sc.dur || 8)), Math.min(8, sc.dur || 8));
     } else if (g.kind === "explainer") {   // a long-form explainer (src/xpl.js): its own canvas, voice, bytes and music
       el.innerHTML = `<div class="xpl-host" style="position:absolute;inset:0;background:#000"></div>`;
       const at0 = sc.startAt || now(), hostEl = el.querySelector(".xpl-host");
@@ -2883,7 +2971,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     stage.classList.add("bb-on"); box.classList.remove("gone");
     if (box.dataset.k === key) return; box.dataset.k = key;
     const wipe = box.querySelector(".bb-wipe");
-    if (tr) { wipe.classList.remove("go"); void wipe.offsetWidth; wipe.classList.add("go"); if (!st.muted && st.audio && loud && k === 0) stingerSound(st.audio); return; }
+    if (tr) { wipe.classList.remove("go"); void wipe.offsetWidth; wipe.classList.add("go"); if (!st.muted && st.audio && loud && k === 0) hit("stinger", () => stingerSound(st.audio), 3); return; }
     const ln = box.querySelector(".bb-line"), txt = lines[k]; ln.textContent = txt; ln.classList.toggle("long", txt.length > 70); ln.classList.toggle("mid", txt.length > 45 && txt.length <= 70);
     ln.style.animation = "none"; void ln.offsetWidth; ln.style.animation = "";
     box.querySelector(".bb-n").textContent = lines.length > 1 ? `${bnDigits(k + 1)}/${bnDigits(lines.length)}` : "";
@@ -3028,7 +3116,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
     clearTimeout(st.brT); stage.querySelectorAll(".tv-breaking,.tv-intro").forEach(x => x.remove());
     const intro = document.createElement("div"); intro.className = "tv-intro"; intro.innerHTML = introCard(true); stage.append(intro);
     // (a video with its own sound: the sting only under the opening card)
-    if (b.music && !st.muted) breakingSting(st.audio, b.media?.sound ? 2.2 : Math.min(b.seconds, 8));
+    if (b.music && !st.muted && st.audio) { const n = b.media?.sound ? 2.2 : Math.min(b.seconds, 8); hit("breaking", () => breakingSting(st.audio, n), n); }
     st.brT = setTimeout(() => { intro.remove(); showBreakingStory(b); }, 2000);
   }
   // The breaking: its lines one after another (each for b.seconds), with its picture, muted video
@@ -3099,7 +3187,7 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
   function setSkew(v) { if (!Number.isFinite(v)) return; if (!st.skewSet || Math.abs(v - st.skew) > 1500) st.skew = v; st.skewSet = true; }
   async function loadTv() {
     if (mode === "scene" && !fixedScene?.needsTv) { /* the PCR preview still wants headlines for graphics */ }
-    try { const r = await fetch(`/api/tv/${channel}`, { cache: "no-store" }); if (r.ok) { const s = await r.json(); setSkew(s.serverTime - Date.now()); if (keepOrder) LAST[channel] = { tv: s, skew: st.skew, at: Date.now() }; if (!s.loop?.length && st.tv?.loop?.length) { s.loop = st.tv.loop; s.schedule = st.tv.schedule; } st.tv = s; const head = s.loop?.find(x => x.type === "video")?.ytId; if (st.seq && head && head !== st.seq.head) { st.seq.head = head; st.seq.restart = true; } } } catch { /* keep */ }
+    try { const r = await fetch(`/api/tv/${channel}`, { cache: "no-store" }); if (r.ok) { const s = await r.json(); setSkew(s.serverTime - Date.now()); if (keepOrder) LAST[channel] = { tv: s, skew: st.skew, at: Date.now() }; if (!s.loop?.length && st.tv?.loop?.length) { s.loop = st.tv.loop; s.schedule = st.tv.schedule; } st.tv = s; preloadOwn(); const head = s.loop?.find(x => x.type === "video")?.ytId; if (st.seq && head && head !== st.seq.head) { st.seq.head = head; st.seq.restart = true; } } } catch { /* keep */ }
   }
   function applyCtl(state, serverTime) {
     if (serverTime) setSkew(serverTime - Date.now());

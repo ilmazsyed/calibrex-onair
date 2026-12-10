@@ -77,7 +77,7 @@ import { handleExtras, tvExtras, weather as homeWeather, weatherBrief } from "./
 import { rundownHousekeeping, rundownCues } from "./rundown.js";
 export { TvControl } from "./control.js";
 import { shortsList } from "./tvchannel.js";
-import { CHANNELS, tvSettings, saveTvSettings, newOutputKey, setBreaking, tvState, clearTvCache, checkKey, promos as tvPromos, copyImage, cutins as tvCutins } from "./tvchannel.js";
+import { CHANNELS, tvSettings, saveTvSettings, musicOf, saveMusic, newOutputKey, setBreaking, tvState, clearTvCache, checkKey, promos as tvPromos, copyImage, cutins as tvCutins } from "./tvchannel.js";
 import { parseYouTubeRef, refreshSources, refreshSource, playlistTitle, ytUsage, ytReady, addChannelSource, ownChannel, ownerOf, NOT_OWN } from "./youtube.js";
 import { setGuestWriters, isBuiltIn } from "./writers.js";
 import { recordEvent, audienceReport, countPush } from "./audience.js";
@@ -1498,6 +1498,12 @@ async function api(request, env, ctx) {
         return json({ channels: { h, v }, sources, counts, promos: cards, usage, ready: ytReady(env) }, 200, { "cache-control": "no-store" });
       }
       const [first, second, third] = parts;
+      // The channel's own music: the uploaded audio to choose from, and what plays.
+      if (first === "music" && request.method === "GET") {
+        const audio = env.CLIPS ? (await env.DB.prepare("SELECT id, title, r2_key, duration FROM clips WHERE mime LIKE 'audio/%' AND status='ready' ORDER BY created_at DESC LIMIT 200").all()).results.map(c => ({ id: c.id, title: c.title, url: `/${c.r2_key}`, duration: c.duration })) : [];
+        return json({ ...(await musicOf(env)), audio, storage: Boolean(env.CLIPS) }, 200, { "cache-control": "no-store" });
+      }
+      if (first === "music" && request.method === "PUT") { const m = await saveMusic(env, b); await audit(env, user, "tv.music", "tv", "music", { slots: Object.keys(m.tracks) }); return done({ ok: true, music: m }); }
       // The AVO engine's log for the producer: stories, their state and every airing.
       // The stories that can be sent to the AVO engine: the newest published ones (a search finds older).
       if (first === "avo" && second === "stories" && request.method === "GET") {
