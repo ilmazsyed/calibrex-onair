@@ -49,6 +49,7 @@ import m0047 from "../migrations/0047_explainers.sql";
 import m0048 from "../migrations/0048_epaper_langs.sql";
 import m0049 from "../migrations/0049_explainer_rotation.sql";
 import m0050 from "../migrations/0050_magazine.sql";
+import m0051 from "../migrations/0051_magazine_pics.sql";
 import { handleExplainers, explainerForScreens } from "./explainer.js";
 import { libraryData, libraryPurge, libraryAvoKeep } from "./library.js";
 import m0037 from "../migrations/0037_hidden_langs.sql";
@@ -57,7 +58,8 @@ import { bulletinImages, bulletinImageRoute } from "./bulletinimg.js";
 import { prepareBulletinVoices, prepareLinks, voiceRoute } from "./bulletinvoice.js";
 import { avoStep, avoImageRoute, avoPlayed, avoLog, avoFromBreaking, avoManualAdd, avoManualEdit, avoManualDelete, avoFromArticle, avoScript, screenStory } from "./avo.js";
 import { marketBrief, marketForScreens } from "./markets.js";
-import { magazineStep, readerIssue, issueList, handleMagazine } from "./magazine.js";
+import { magazineStep, readerIssue, issueList, handleMagazine, magazinePicUrl } from "./magazine.js";
+import { proxyImage } from "./imgproxy.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, renderBrandCard, cardKey } from "./ogcard.js";
 import { indexNow } from "./indexnow.js";
 import { SITE, DEFAULT_LANG, SITE_LANGS, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, localeOf, PROMO_SRC } from "./site/runtime.js";
@@ -133,7 +135,7 @@ function getCookie(request, name) {
 }
 // Apply pending migrations/ on first database use, so a new D1 database needs no manual setup.
 // Uses wrangler's own d1_migrations table, so `wrangler d1 migrations apply` sees them as applied.
-const MIGRATIONS = [["0001_init.sql", m0001], ["0002_platform_modules.sql", m0002], ["0003_editorial_console.sql", m0003], ["0004_app_completion.sql", m0004], ["0005_editions_media_writers.sql", m0005], ["0006_tags_views_alerts.sql", m0006], ["0007_tts_audio.sql", m0007], ["0008_community_votes.sql", m0008], ["0009_translations.sql", m0009], ["0010_community_language.sql", m0010], ["0011_machine_translation.sql", m0011], ["0012_live_images.sql", m0012], ["0013_live_results.sql", m0013], ["0014_audience.sql", m0014], ["0015_guest_writers.sql", m0015], ["0016_media_full.sql", m0016], ["0017_article_video.sql", m0017], ["0020_oauth.sql", m0020], ["0021_wire_import.sql", m0021], ["0022_tv.sql", m0022], ["0023_studio.sql", m0023], ["0024_tv_channels.sql", m0024], ["0025_tv_likes.sql", m0025], ["0026_tv_headline.sql", m0026], ["0027_og_cards.sql", m0027], ["0028_tv_vertical.sql", m0028], ["0029_bulletin_images.sql", m0029], ["0030_tv_keep.sql", m0030], ["0031_tv_cutins.sql", m0031], ["0032_avo.sql", m0032], ["0033_avo_manual.sql", m0033], ["0034_avo_pictures.sql", m0034], ["0035_tv_evergreen.sql", m0035], ["0036_avo_updates.sql", m0036], ["0037_hidden_langs.sql", m0037], ["0038_photo_checks.sql", m0038], ["0039_rundown_pcr.sql", m0039], ["0040_avo_bytes.sql", m0040], ["0041_programmes.sql", m0041], ["0042_ads.sql", m0042], ["0043_epaper.sql", m0043], ["0044_avo_extra.sql", m0044], ["0045_source_desk.sql", m0045], ["0046_library.sql", m0046], ["0047_explainers.sql", m0047], ["0048_epaper_langs.sql", m0048], ["0049_explainer_rotation.sql", m0049], ["0050_magazine.sql", m0050]];
+const MIGRATIONS = [["0001_init.sql", m0001], ["0002_platform_modules.sql", m0002], ["0003_editorial_console.sql", m0003], ["0004_app_completion.sql", m0004], ["0005_editions_media_writers.sql", m0005], ["0006_tags_views_alerts.sql", m0006], ["0007_tts_audio.sql", m0007], ["0008_community_votes.sql", m0008], ["0009_translations.sql", m0009], ["0010_community_language.sql", m0010], ["0011_machine_translation.sql", m0011], ["0012_live_images.sql", m0012], ["0013_live_results.sql", m0013], ["0014_audience.sql", m0014], ["0015_guest_writers.sql", m0015], ["0016_media_full.sql", m0016], ["0017_article_video.sql", m0017], ["0020_oauth.sql", m0020], ["0021_wire_import.sql", m0021], ["0022_tv.sql", m0022], ["0023_studio.sql", m0023], ["0024_tv_channels.sql", m0024], ["0025_tv_likes.sql", m0025], ["0026_tv_headline.sql", m0026], ["0027_og_cards.sql", m0027], ["0028_tv_vertical.sql", m0028], ["0029_bulletin_images.sql", m0029], ["0030_tv_keep.sql", m0030], ["0031_tv_cutins.sql", m0031], ["0032_avo.sql", m0032], ["0033_avo_manual.sql", m0033], ["0034_avo_pictures.sql", m0034], ["0035_tv_evergreen.sql", m0035], ["0036_avo_updates.sql", m0036], ["0037_hidden_langs.sql", m0037], ["0038_photo_checks.sql", m0038], ["0039_rundown_pcr.sql", m0039], ["0040_avo_bytes.sql", m0040], ["0041_programmes.sql", m0041], ["0042_ads.sql", m0042], ["0043_epaper.sql", m0043], ["0044_avo_extra.sql", m0044], ["0045_source_desk.sql", m0045], ["0046_library.sql", m0046], ["0047_explainers.sql", m0047], ["0048_epaper_langs.sql", m0048], ["0049_explainer_rotation.sql", m0049], ["0050_magazine.sql", m0050], ["0051_magazine_pics.sql", m0051]];
 let schemaReady = null;
 function sqlStatements(sql) {
   return sql.replace(/--[^\n]*/g, "").split(";").map(x => x.trim()).filter(Boolean);
@@ -1441,6 +1443,9 @@ async function api(request, env, ctx) {
     try { return await handleMagazine(request, env, url, user, { json, err, audit: (...a) => audit(env, user, ...a) }); }
     catch (e) { return err(e.message || "The magazine desk failed."); }
   }
+  // A picture found for a magazine story, through the image proxy (cached at the edge).
+  { const m = url.pathname.match(/^\/api\/magazine\/img\/(\d{4}-\d{2}-\d{2})\/([^/]+)$/);
+    if (m && request.method === "GET") { const u = await magazinePicUrl(env, m[1], decodeURIComponent(m[2])); return u ? proxyImage(request, u) : new Response("Not found", { status: 404 }); } }
   if (url.pathname === "/api/magazine/issues" && request.method === "GET") {
     const lang = SITE_LANGS.includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : DEFAULT_LANG;
     return json({ issues: await issueList(env, 60, lang) }, 200, { "cache-control": "public, max-age=60" });

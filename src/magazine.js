@@ -12,10 +12,17 @@
 // whatever happens: its cover lines are written then if no one wrote them (Gemini's free tier, in
 // the site's house style; without it, the stories' own headlines in each language).
 //
-// Wire rewrites keep their rule here too: no photos.
-import { geminiJSON, wireReady, WRITING_STYLE } from "./wiredesk.js";
+// Pictures: every story in an issue gets one. A story's own photo first (wire rewrites carry
+// none); else a photograph under a free licence from Wikimedia Commons or Openverse, found by
+// English search terms (the wire desk's model, else the headline's names, else the desk and the
+// country) and credited with its author and licence. Pictures are looked for in the minute cron,
+// a few stories at a time, from the moment the issue is drafted. On the Magazine desk the editor
+// uploads a picture, finds another or takes it out, for any story, before or after publishing.
+// The wire rewrites themselves still carry no photo: the picture belongs to the magazine page.
+import { geminiJSON, wireReady, WRITING_STYLE, imageTerms } from "./wiredesk.js";
+import { commonsAll, openverseAll } from "./bulletinimg.js";
 import { storyPath } from "./store.js";
-import { zoned, fromZoned, SITE_LANGS, DEFAULT_LANG, DESK_LIST, FALLBACK_SLUG, siteName, pick } from "./site/runtime.js";
+import { zoned, fromZoned, SITE_LANGS, DEFAULT_LANG, DESK_LIST, FALLBACK_SLUG, siteName, pick, SITE } from "./site/runtime.js";
 
 const DRAFT_BEFORE = 4 * 3600e3, BUILD_EVERY = 20 * 60e3, WINDOW = 30 * 3600e3, PER_SECTION = 5;
 export const LANGS = SITE_LANGS;
@@ -97,6 +104,65 @@ async function stories(env, ids) {
 const inLang = (r, lang) => ((r.lang || DEFAULT_LANG) !== lang && r.tr?.[lang]) || { title: r.title, dek: r.dek };
 const hasLang = (r, lang) => (r.lang || DEFAULT_LANG) === lang || !!r.tr?.[lang];
 
+/* ---------- pictures ---------- */
+const PIC_RETRY = 6 * 3600e3;
+const picsOf = row => J(row?.pics, {});
+const picRef = v => { const x = String(v || "").trim().slice(0, 1500); return /^\/(media|brand)\/[\w.-]+$/.test(x) || /^https:\/\/\S+$/i.test(x) ? x : ""; };
+// The picture a story shows in an issue: the editor's choice, else its own photo, else one found.
+export function pictureOf(r, P) {
+  const p = P[r.id];
+  if (p?.src === "none") return null;
+  if (p?.src === "editor" && p.url) return p;
+  if (r.pic) return { url: r.pic, credit: "", src: "own" };
+  return p?.url ? p : null;
+}
+// Where readers load it: uploads and the story's own photo as they are; found pictures through
+// this site (/api/magazine/img/<day>/<id>), so a library that refuses other sites still shows.
+const hash = u => { let h = 0; for (const c of String(u)) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const picSrc = (day, id, p) => !p ? "" : p.src === "own" || p.url.startsWith("/") ? p.url : `/api/magazine/img/${day}/${encodeURIComponent(id)}?v=${hash(p.url)}`;
+// Search terms without the model: the names in the English headline, then the desk and the country.
+const CAP_STOP = /^(The|A|An|In|On|At|For|And|But|Of|To|With|After|Before|Over|How|Why|What|When|Who|New|First|Last|This|That|As|By|From)$/;
+const enTitle = r => (r.lang || DEFAULT_LANG) === "en" ? r.title : r.tr?.en?.title || "";
+// (a capital at the start of the headline is only a name if it is more than one word)
+const names = t => [...String(t || "").matchAll(/\b[A-Z][\w'’.-]*(?:\s+(?:of\s+|the\s+)?[A-Z][\w'’.-]*)*/g)]
+  .map(m => ({ x: m[0].split(/\s+/).filter((w, i) => i || !CAP_STOP.test(w)).join(" "), first: m.index === 0 }))
+  .filter(n => n.x.length > 3 && (!n.first || n.x.includes(" "))).map(n => n.x)
+  .filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => b.length - a.length).slice(0, 2);
+const KW_STOP = new Set("with from that this were have will after over into about says said amid more than their they them what when where which goes gets opens close closes record month months year years week third second first new for and the".split(" "));
+const keyTerm = t => String(t || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(w => w.length >= 4 && !KW_STOP.has(w)).slice(0, 3).join(" ");
+const country = () => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(SITE.region?.country || "").toUpperCase()) || ""; } catch { return ""; } };
+const deskTerm = cat => { const d = DESK_LIST.find(x => x.category === cat); const n = d ? pick(d.name, "en") : ""; return n ? `${n} ${country()}`.trim() : country(); };
+async function findPic(r, terms, used, skip = new Set()) {
+  const qs = [...new Set([...(terms || []), ...names(enTitle(r)), keyTerm(enTitle(r)), deskTerm(r.category)].map(q => String(q || "").trim()).filter(Boolean))].slice(0, 5);
+  for (const q of qs) for (const look of [commonsAll, openverseAll]) {
+    const x = (await look(q, 8).catch(() => [])).find(x => x.url && !used.has(x.url) && !skip.has(x.url));
+    if (x) return { url: x.url, page: x.page || "", credit: String(x.credit || "").replace(/^[^:]{1,14}:\s*/, "").slice(0, 160) };
+  }
+  return null;
+}
+const termsFor = async (env, list) => { try { return await imageTerms(env, list.map(r => ({ id: r.id, title: enTitle(r) || r.title, dek: r.lang === "en" ? r.dek : r.tr?.en?.dek || r.dek }))); } catch { return {}; } };
+// Looks for pictures for up to n stories of an issue that have none (each again after six hours).
+export async function fillPics(env, day, n = 2, t = Date.now()) {
+  const row = await env.DB.prepare("SELECT id,lead,items,pics FROM magazine_issues WHERE id=?").bind(day).first().catch(() => null);
+  if (!row?.lead) return { done: 0 };
+  const P = picsOf(row), ids = [row.lead, ...J(row.items, []).map(i => i.id)], m = await stories(env, ids);
+  const need = ids.map(id => m.get(id)).filter(r => r && !pictureOf(r, P) && P[r.id]?.src !== "none" && !(P[r.id]?.tried && t - P[r.id].tried < PIC_RETRY)).slice(0, n);
+  if (!need.length) return { done: 0 };
+  const used = new Set([...Object.values(P).map(p => p.url), ...[...m.values()].map(r => r.pic)].filter(Boolean)), terms = await termsFor(env, need), got = {};
+  for (const r of need) { const hit = await findPic(r, terms[r.id], used); got[r.id] = hit ? { ...hit, src: "auto" } : { url: "", src: "auto", tried: t }; if (hit) used.add(hit.url); }
+  // (read again, so a change made on the desk meanwhile is kept)
+  const cur = picsOf(await env.DB.prepare("SELECT pics FROM magazine_issues WHERE id=?").bind(day).first());
+  for (const [id, p] of Object.entries(got)) if (!cur[id] || (cur[id].src === "auto" && !cur[id].url)) cur[id] = p;
+  await env.DB.prepare("UPDATE magazine_issues SET pics=? WHERE id=?").bind(JSON.stringify(cur), day).run();
+  return { done: need.length, found: Object.values(got).filter(p => p.url).length };
+}
+// GET /api/magazine/img/<day>/<id>: a found picture, through the image proxy.
+export async function magazinePicUrl(env, day, id) {
+  const row = await env.DB.prepare("SELECT pics FROM magazine_issues WHERE id=?").bind(day).first().catch(() => null);
+  const p = picsOf(row)[id];
+  return p?.url && p.src !== "none" ? p.url : "";
+}
+
 /* ---------- the cover lines ---------- */
 const COVER_SCHEMA = { type: "OBJECT", properties: Object.fromEntries(LANGS.map(l => [l, { type: "OBJECT", properties: { kicker: { type: "STRING" }, line: { type: "STRING" }, sub: { type: "STRING" }, teasers: { type: "ARRAY", items: { type: "STRING" } } }, required: ["line", "teasers"] }])), required: LANGS };
 const COVER_RULES = () => `You write the cover of ${siteName("en")}'s daily news magazine, in the manner of a great weekly news magazine's cover. Its desks: ${DESK_LIST.map(d => pick(d.name, "en")).join(", ")}.
@@ -139,6 +205,9 @@ export async function magazineStep(env, t = Date.now()) {
   const s = await magazineSettings(env);
   if (!s.on) return null;
   const day = siteDay(t), at = publishAt(day, s.time);
+  // Pictures for the newest issue and the one readers have now.
+  const { results: newest } = await env.DB.prepare("SELECT id FROM (SELECT id FROM magazine_issues WHERE lead<>'' ORDER BY id DESC LIMIT 1) UNION SELECT id FROM (SELECT id FROM magazine_issues WHERE status='published' ORDER BY id DESC LIMIT 1)").all().catch(() => ({ results: [] }));
+  for (const { id } of newest) await fillPics(env, id, 2, t).catch(e => console.error("magazine pictures:", e?.message || e));
   if (t < at - DRAFT_BEFORE) return null;
   const row = await env.DB.prepare("SELECT status,touched,built_at FROM magazine_issues WHERE id=?").bind(day).first();
   if (row?.status === "published") return null;
@@ -157,20 +226,20 @@ export async function readerIssue(env, { day = "", lang = DEFAULT_LANG } = {}) {
   return issueOut(env, row, lang);
 }
 async function issueOut(env, row, lang) {
-  const items = J(row.items, []), m = await stories(env, [row.lead, ...items.map(i => i.id)].filter(Boolean));
-  const card = id => { const r = m.get(id); if (!r) return null; const t = inLang(r, lang); return { id, slug: r.slug, href: storyPath(r), title: t.title, dek: t.dek || "", category: r.category, image: r.pic, origin: r.origin, translated: hasLang(r, lang) }; };
+  const items = J(row.items, []), m = await stories(env, [row.lead, ...items.map(i => i.id)].filter(Boolean)), P = picsOf(row);
+  const card = id => { const r = m.get(id); if (!r) return null; const t = inLang(r, lang), p = pictureOf(r, P); return { id, slug: r.slug, href: storyPath(r), title: t.title, dek: t.dek || "", category: r.category, image: picSrc(row.id, id, p), credit: p?.credit || "", picFrom: p?.src || (P[id]?.src === "none" ? "none" : ""), hasOwn: !!r.pic, origin: r.origin, translated: hasLang(r, lang) }; };
   const lead = card(row.lead);
   const covers = J(row.cover, {}), cover = covers[lang] || covers[DEFAULT_LANG] || null;
   return {
     day: row.id, number: row.number, status: row.status, publishedAt: row.published_at, lang,
-    cover: lead ? { kicker: cover?.kicker || "", line: cover?.line || lead.title, sub: cover?.sub || lead.dek, teasers: cover?.teasers?.length ? cover.teasers : items.slice(0, 4).map(i => card(i.id)?.title).filter(Boolean), image: lead.image, story: lead } : null,
+    cover: lead ? { kicker: cover?.kicker || "", line: cover?.line || lead.title, sub: cover?.sub || lead.dek, teasers: cover?.teasers?.length ? cover.teasers : items.slice(0, 4).map(i => card(i.id)?.title).filter(Boolean), image: lead.image, credit: lead.credit, story: lead } : null,
     sections: SECTIONS.map(s => ({ key: s.key, title: s.title[lang] || s.title[DEFAULT_LANG], items: items.filter(i => i.section === s.key).map(i => card(i.id)).filter(Boolean) })).filter(s => s.items.length)
   };
 }
 export async function issueList(env, limit = 30, lang = DEFAULT_LANG) {
-  const { results } = await env.DB.prepare("SELECT id,number,lead,cover,published_at FROM magazine_issues WHERE status='published' ORDER BY id DESC LIMIT ?").bind(limit).all();
+  const { results } = await env.DB.prepare("SELECT id,number,lead,cover,pics,published_at FROM magazine_issues WHERE status='published' ORDER BY id DESC LIMIT ?").bind(limit).all();
   const m = await stories(env, results.map(r => r.lead).filter(Boolean));
-  return results.map(r => { const a = m.get(r.lead), c = J(r.cover, {}); return { day: r.id, number: r.number, line: (c[lang] || c[DEFAULT_LANG])?.line || (a ? inLang(a, lang).title : ""), image: a?.pic || "" }; });
+  return results.map(r => { const a = m.get(r.lead), c = J(r.cover, {}); return { day: r.id, number: r.number, line: (c[lang] || c[DEFAULT_LANG])?.line || (a ? inLang(a, lang).title : ""), image: a ? picSrc(r.id, r.lead, pictureOf(a, picsOf(r))) : "" }; });
 }
 
 /* ---------- the control room's Magazine desk: /api/admin/magazine ---------- */
@@ -198,6 +267,29 @@ export async function handleMagazine(request, env, url, user, { json, err, audit
   const action = parts[1] || "";
   if (action === "build") { await buildIssue(env, day, { force: true }); await audit("magazine.build", "magazine", day, {}); return json({ ok: true }, 200, { "cache-control": "no-store" }); }
   if (!row) return err("Draft the issue first (Rebuild).");
+  if (action === "pic") {
+    // A story's picture: upload or address (url), find another (find), none (remove), or back to automatic (reset).
+    const id = String(b.id || ""), ids = [row.lead, ...J(row.items, []).map(i => i.id)];
+    if (!ids.includes(id)) return err("That story is not in this issue.");
+    const P = picsOf(row);
+    if (b.remove) P[id] = { url: "", src: "none" };
+    else if (b.reset) delete P[id];
+    else if (b.find) {
+      const r = (await stories(env, [id])).get(id);
+      if (!r) return err("That story is no longer on the site.");
+      const skip = new Set([...(P[id]?.skip || []), P[id]?.url, r.pic].filter(Boolean)), used = new Set(Object.values(P).map(p => p.url).filter(Boolean));
+      const hit = await findPic(r, (await termsFor(env, [r]))[id], used, skip);
+      if (!hit) return err("No other free picture was found for this story. Upload one instead.");
+      P[id] = { ...hit, src: "editor", skip: [...skip].slice(-20) };
+    } else {
+      const url = picRef(b.url);
+      if (!url) return err("Upload a picture, or give its https address.");
+      P[id] = { url, credit: clean(b.credit, 120), page: "", src: "editor" };
+    }
+    await env.DB.prepare("UPDATE magazine_issues SET pics=?, updated_at=? WHERE id=?").bind(JSON.stringify(P), nowIso(), day).run();
+    await audit("magazine.pic", "magazine", day, { id, how: b.remove ? "remove" : b.reset ? "reset" : b.find ? "find" : "set" });
+    return json({ ok: true, pic: P[id] || null }, 200, { "cache-control": "no-store" });
+  }
   if (row.status === "published") return err("This issue is already out.");
   const touch = (sql, ...v) => env.DB.prepare(`UPDATE magazine_issues SET ${sql}, touched=1, updated_at=? WHERE id=?`).bind(...v, nowIso(), day).run();
   if (action === "lead") {
