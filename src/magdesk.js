@@ -3,7 +3,9 @@
 // to the newsprint ("Send to newsprint" on the Stories, Wire, AVO and Breaking desks) and the
 // day's news. Here the editor chooses the cover story, orders, moves and removes stories desk by
 // desk, adds others, writes the cover lines in each of the site's languages, and approves it. At
-// its time the issue goes out, approved or not.
+// its time the issue goes out, approved or not. Every story gets a picture (its own photo, else
+// one found under a free licence); the editor uploads another, finds another or takes it out, for
+// any story, before or after the issue goes out.
 import { shell, api, toast, fail, esc, $, $$, istClock } from "./crshell.js";
 import { tzLabel, DEFAULT_LANG } from "./site/runtime.js";
 
@@ -65,7 +67,28 @@ function draw() {
 
 const card = (x, M, sentIds) => { const a = M.get(x) || { title: "(a story no longer on the site)" }; return `${sentIds.has(x) ? `<span class="tag amber">SENT</span>` : ""}
   <div class="np-text"><b>${esc(a.title)}</b><small class="muted">${esc(a.dek || "")}</small><small class="np-by">${esc(a.category || "")}${a.origin === "wire" ? " · Wire desk" : ""}</small>
-    <div class="np-media">${a.image ? `<span class="np-m"><img src="${esc(a.image)}" alt="" loading="lazy"><small>Picture</small></span>` : `<small class="muted">No picture (set in type only)</small>`}</div></div>`; };
+    ${S.d?.issue ? picTools(x, a) : `<div class="np-media">${a.image ? `<span class="np-m"><img src="${esc(a.image)}" alt="" loading="lazy"><small>Picture</small></span>` : ""}</div>`}</div>`; };
+const PIC_FROM = { own: "The story's own photo", auto: "Found under a free licence", editor: "Chosen on this desk" };
+// A story's picture in the issue, with its tools (they work after publishing too).
+const picTools = (id, a) => `<div class="np-media np-pic">${a.image ? `<span class="np-m np-m-big"><img src="${esc(a.image)}" alt="" loading="lazy"></span>` : `<span class="np-m np-m-big"><i>${a.picFrom === "none" ? "None" : "…"}</i></span>`}
+    <div class="stack" style="gap:6px;min-width:0"><small class="muted">${a.image ? esc(PIC_FROM[a.picFrom] || "Picture") : a.picFrom === "none" ? "No picture: taken out on this desk" : "No picture yet: one is being looked for"}${a.credit ? ` · ${esc(a.credit)}` : ""}</small>
+      <div class="row" style="flex-wrap:wrap;gap:6px"><label class="btn sm">⬆ Upload a picture<input type="file" accept="image/*" hidden data-picup="${esc(id)}"></label>
+        <button class="btn sm" data-picfind="${esc(id)}">Find another</button>
+        ${a.image ? `<button class="btn sm red" data-picnone="${esc(id)}">No picture</button>` : ""}
+        ${a.picFrom === "editor" || a.picFrom === "none" ? `<button class="btn sm" data-picauto="${esc(id)}" title="Back to the story's own photo, or one found automatically">Automatic</button>` : ""}</div></div></div>`;
+async function uploadImage(file) {
+  const bmp = await createImageBitmap(file);
+  for (const [max, q] of [[1920, .86], [1600, .8], [1400, .72]]) {
+    const k = Math.min(1, max / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", q));
+    if (blob && blob.size < 1_700_000) {
+      const r = await fetch("/api/admin/images", { method: "POST", credentials: "same-origin", headers: { "content-type": blob.type, "x-image-width": String(w), "x-image-height": String(h) }, body: blob });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Upload failed."); return d.url;
+    }
+  }
+  throw new Error("This picture is too large even after compression.");
+}
 
 function coverPage(M, out, sentIds) {
   const lead = S.d.issue.lead, c = S.cover[S.lang] || {}, LANGS = langs();
@@ -128,6 +151,15 @@ function wire() {
   };
   $$("[data-lead]").forEach(b => b.onclick = async () => { try { await save(); await api(`${base()}/lead`, { method: "POST", body: { id: b.dataset.lead } }); toast("The cover story is changed. Write the cover lines again."); load(true); } catch (e) { fail(e); } });
   if ($("#npWrite")) $("#npWrite").onclick = async () => { try { await save(); toast("Writing the cover lines…"); await api(`${base()}/write-cover`, { method: "POST" }); toast("Cover lines written in every language of the site."); load(true); } catch (e) { fail(e); } };
+  // Pictures (saved at once; unsaved changes to the issue are saved first).
+  const pic = async (id, body, msg) => { try { if (S.d.issue.status !== "published") await save(); toast(msg[0]); await api(`${base()}/pic`, { method: "POST", body: { id, ...body } }); toast(msg[1]); load(true); } catch (e) { fail(e); } };
+  $$("[data-picup]").forEach(inp => inp.onchange = async () => {
+    const f = inp.files?.[0]; if (!f) return;
+    try { toast("Uploading the picture…"); const url = await uploadImage(f); const credit = (prompt("Credit for the picture (photographer or agency). Leave empty for none.", "") || "").trim(); await pic(inp.dataset.picup, { url, credit }, ["Saving…", "Picture set."]); } catch (e) { fail(e); }
+  });
+  $$("[data-picfind]").forEach(b => b.onclick = () => pic(b.dataset.picfind, { find: true }, ["Looking for another free picture…", "New picture set."]));
+  $$("[data-picnone]").forEach(b => b.onclick = () => { if (confirm("Show this story without a picture?")) pic(b.dataset.picnone, { remove: true }, ["Saving…", "Picture taken out."]); });
+  $$("[data-picauto]").forEach(b => b.onclick = () => pic(b.dataset.picauto, { reset: true }, ["Saving…", "Back to automatic: a picture is looked for within a few minutes if the story has none."]));
   if ($("#npSave")) $("#npSave").onclick = async () => { try { await save(); toast("Saved."); load(true); } catch (e) { fail(e); } };
   if ($("#npOk")) $("#npOk").onclick = async () => { const undo = S.d.issue.status === "approved"; try { await save(); await api(`${base()}/approve`, { method: "POST", body: { undo } }); toast(undo ? "Approval withdrawn." : "Approved: it goes out at its time."); load(true); } catch (e) { fail(e); } };
   if ($("#npPrint")) $("#npPrint").onclick = async () => { if (!confirm("Publish this issue now? It goes out to readers at once.")) return; try { await save(); toast("Publishing: the cover lines are being written where empty…"); await api(`${base()}/publish`, { method: "POST" }); toast("Published."); load(true); } catch (e) { fail(e); } };

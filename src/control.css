@@ -425,6 +425,7 @@ body.rec-on>header,body.rec-on>main,body.rec-on>nav,body.rec-on .cr-top{visibili
 .np-media{display:flex;gap:6px;flex-wrap:wrap}
 .np-m{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:84px}
 .np-m img,.np-m i{width:84px;height:48px;object-fit:cover;border-radius:4px;background:#000;display:grid;place-items:center;color:#fff;font-style:normal}
+.np-pic{align-items:flex-start;gap:10px;margin-top:6px;flex-wrap:nowrap}.np-m-big{width:132px;flex:none}.np-m-big img,.np-m-big i{width:132px;height:76px}
 .np-m button{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;line-height:1}
 .np-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .np-add{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;padding:8px;border-radius:8px;background:var(--panel2,rgba(255,255,255,.03))}

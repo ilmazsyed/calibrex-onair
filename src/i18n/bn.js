@@ -1252,6 +1252,7 @@ export default {
   "The phone-in": "ফোন-ইন",
   // AVO full videos and look; breaking video sound.
   "Scene": "দৃশ্য",
+  "Photo": "ছবি",
   "Photos": "ছবি",
   "Background": "পটভূমি",
   "Black": "কালো",

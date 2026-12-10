@@ -1025,16 +1025,19 @@ async function viewMagazine(r) {
   const date = magDate(is.day, { day: "numeric", month: "long", year: "numeric" });
   document.title = `${is.cover.line} · ${tr("Magazine")}, ${date}`;
   const c = is.cover, L = ` data-no-tr lang="${lang}"`;
-  const card = x => `<a class="mag-item${x.image ? "" : " no-pic"}" href="${withLang(x.href)}">${x.image ? `<span class="thumb">${img(x.image)}</span>` : ""}<span${L}><b>${esc(x.title)}</b>${x.dek ? `<small>${esc(x.dek)}</small>` : ""}</span></a>`;
+  // (a found picture carries its author and licence)
+  const credit = x => x.credit ? `<small class="mag-pc">${esc(tr("Photo"))}: <span data-no-tr>${esc(x.credit)}</span></small>` : "";
+  const card = x => `<a class="mag-item${x.image ? "" : " no-pic"}" href="${withLang(x.href)}">${x.image ? `<span class="thumb">${img(x.image)}</span>` : ""}<span${L}><b>${esc(x.title)}</b>${x.dek ? `<small>${esc(x.dek)}</small>` : ""}${credit(x)}</span></a>`;
   $("#view").innerHTML = `<div class="wrap mag">
     <div class="mag-grid">
-      <a class="mag-cover${c.image ? "" : " plain"}" href="${withLang(c.story.href)}" aria-label="${esc(tr("Read the cover story"))}: ${esc(c.line)}">
+      <div class="mag-cv"><a class="mag-cover${c.image ? "" : " plain"}" href="${withLang(c.story.href)}" aria-label="${esc(tr("Read the cover story"))}: ${esc(c.line)}">
         <span class="mag-photo">${img(c.image, c.line)}</span>
         <span class="mag-mast" data-no-tr>${mast}</span>
         <span class="mag-date">${esc(date)} · ${esc(tr("Issue"))} ${digits(is.number)}</span>
         ${c.teasers?.length ? `<span class="mag-teasers"${L}>${c.teasers.slice(0, 3).map(t => `<span>${esc(t)}</span>`).join("")}</span>` : ""}
         <span class="mag-lines"${L}>${c.kicker ? `<span class="mag-kicker">${esc(c.kicker)}</span>` : ""}<span class="mag-line">${esc(c.line)}</span>${c.sub ? `<span class="mag-sub">${esc(c.sub)}</span>` : ""}</span>
       </a>
+      ${c.credit ? `<p class="mag-cover-credit">${credit(c)}</p>` : ""}</div>
       <div class="mag-contents"><div class="kicker">In this issue</div>
         <a class="mag-lead" href="${withLang(c.story.href)}"><small>Cover story</small><b${L}>${esc(c.story.title)}</b>${c.story.dek ? `<span${L}>${esc(c.story.dek)}</span>` : ""}</a>
         ${is.sections.map(sec => `<section class="mag-sec"><h2${L}>${esc(sec.title)}</h2>${sec.items.map(card).join("")}</section>`).join("")}

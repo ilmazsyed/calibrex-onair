@@ -16,7 +16,7 @@ const UA = `${BRAND_EN.short}TV/1.0 (bulletin pictures; ${SITE.url || ""})`;
 const FREE = /^(cc0|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i;
 const strip = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
-async function commonsAll(query, max = 6) {
+export async function commonsAll(query, max = 6) {
   const u = new URL("https://commons.wikimedia.org/w/api.php");
   Object.entries({ action: "query", format: "json", generator: "search", gsrnamespace: "6", gsrlimit: "10", gsrsearch: `${query} filetype:bitmap`, prop: "imageinfo", iiprop: "url|extmetadata|size|mime", iiurlwidth: "1280" })
     .forEach(([k, v]) => u.searchParams.set(k, v));
@@ -43,7 +43,7 @@ async function commonsAll(query, max = 6) {
 const commons = async query => (await commonsAll(query, 1))[0] || null;
 
 // Openverse (Flickr and other open collections): free-licence photographs, landscape and large.
-async function openverseAll(query, max = 6) {
+export async function openverseAll(query, max = 6) {
   const u = new URL("https://api.openverse.org/v1/images/");
   Object.entries({ q: query, license: "by,by-sa,cc0,pdm", aspect_ratio: "wide", size: "large", mature: "false", page_size: "10" }).forEach(([k, v]) => u.searchParams.set(k, v));
   const r = await fetch(u, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
