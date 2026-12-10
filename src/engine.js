@@ -527,12 +527,14 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
         // than a line high) is left alone.
         const key = `${el.textContent.length}:${el.clientWidth}`;
         if (el.dataset.fitKey === key) continue;
-        if (!el.dataset.fs0) el.dataset.fs0 = cs.fontSize;
-        const fs0 = parseFloat(el.dataset.fs0), lh = parseFloat(cs.lineHeight) || fs0 * 1.3;
+        if (!el.dataset.fs0) { el.dataset.fs0 = cs.fontSize; el.dataset.cl0 = cs.webkitLineClamp; }
+        const fs0 = parseFloat(el.dataset.fs0), lh = parseFloat(cs.lineHeight) || fs0 * 1.3, cl0 = Number(el.dataset.cl0) || 2;
         if (!el.clientHeight || el.clientHeight < lh * 0.9 || !el.clientWidth) continue;
-        el.dataset.fitKey = key; el.style.fontSize = "";
+        el.dataset.fitKey = key; el.style.fontSize = ""; el.style.webkitLineClamp = "";
+        // Smaller type takes more lines in the same height (longer languages, such as English,
+        // need it), down to a little over half the size, before anything else is done.
         let fs = fs0, n = 0;
-        while (el.scrollHeight > el.clientHeight + 2 && fs > fs0 * 0.75 && n++ < 6) { fs *= 0.95; el.style.fontSize = `${fs.toFixed(1)}px`; }
+        while (el.scrollHeight > el.clientHeight + 2 && fs > fs0 * 0.56 && n++ < 14) { fs *= 0.95; el.style.fontSize = `${fs.toFixed(1)}px`; el.style.webkitLineClamp = String(Math.max(cl0, Math.floor(cl0 * fs0 / fs + 0.02))); }
         // Still too long at the smallest size: whole sentences are taken off the end until the rest
         // fits (never a cut sentence, never a "…"); a single sentence is left whole.
         if (el.scrollHeight > el.clientHeight + 2 && el.children.length === 0) {
@@ -541,7 +543,26 @@ export function mountTV(host, { channel = "h", output = false, mode, key = "", s
           el.dataset.fitKey = `${el.textContent.length}:${el.clientWidth}`;
         }
       }
+      // Cards whose text sits in a box of fixed size (the explainer's shots, the breaking card):
+      // the text is set smaller until the whole block fits inside the box, never spilling under
+      // the clock, the logo or the strap.
+      for (const box of r.matches?.(BOX_SEL) ? [r] : r.querySelectorAll(BOX_SEL)) fitBox(box);
     }
+  };
+  const BOX_SEL = ".ex-cam,.avo-brk .in", BOX_TEXT = "h1,h2,h3,p,blockquote,b:not(.num)";
+  const fitBox = box => {
+    if (!(box instanceof HTMLElement) || !box.isConnected || !box.clientHeight) return;
+    const texts = [...box.querySelectorAll(BOX_TEXT)].filter(t => t.parentElement?.closest(BOX_SEL) === box && !t.parentElement.closest("b,h1,h2,h3,p,blockquote"));
+    if (!texts.length) return;
+    const key = `${box.textContent.length}:${box.clientWidth}:${box.clientHeight}`;
+    if (box.dataset.fitKey === key) return;
+    box.dataset.fitKey = key;
+    const cs = getComputedStyle(box), room = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const kids = [...box.children].filter(k => getComputedStyle(k).position !== "absolute");
+    const used = () => { if (!kids.length) return 0; const a = kids[0], z = kids[kids.length - 1]; return z.offsetTop + z.offsetHeight - a.offsetTop; };
+    for (const t of texts) { if (!t.dataset.bfs0) t.dataset.bfs0 = getComputedStyle(t).fontSize; t.style.fontSize = ""; }
+    let k = 1, n = 0;
+    while (used() > room + 2 && k > 0.5 && n++ < 16) { k *= 0.94; for (const t of texts) t.style.fontSize = `${(parseFloat(t.dataset.bfs0) * k).toFixed(1)}px`; }
   };
   let fitT = 0;
   new MutationObserver(ms => { for (const m of ms) if (m.type === "childList" && m.addedNodes.length) fitQ.add(m.target); if (fitQ.size && !fitT) fitT = requestAnimationFrame(() => { fitT = 0; const roots = [...fitQ]; fitQ.clear(); fitText(roots); setTimeout(() => fitText(roots), 700); }); }).observe(stage, { childList: true, subtree: true });
