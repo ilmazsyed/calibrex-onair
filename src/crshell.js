@@ -7,6 +7,7 @@ import { digits, setLang } from "./i18n.js";
 export function englishOnly() { setLang("en"); document.documentElement.lang = "en"; document.documentElement.dataset.lang = "en"; }
 englishOnly();
 import { mountPhoneNav, foldPanels } from "./crmobile.js";
+import { signInHtml, wireSignIn } from "./crlogin.js";
 import { BRAND_EN, LOGO_SRC, TZ, zoned, tzLabel, pathOn } from "./site/runtime.js";
 import { watchOff } from "./site/prune.js";
 // Links and buttons for switched-off features leave every desk (src/site/prune.js).
@@ -70,7 +71,7 @@ export async function shell(title, { staff = true } = {}) {
     const main = $("main"); if (main) foldPanels(main);
   }
   if (!me.user || !["admin", "editor"].includes(me.user.role)) {
-    const main = $("main"); if (main) main.innerHTML = `<div class="cr-denied"><h2>Sign in first</h2><p>This screen is for the ${BRAND_EN.short} newsroom (editors and administrators). Sign in on the website with your newsroom account, then open this page again.</p><p><a href="/en/">Go to sign in</a></p></div>`;
+    const main = $("main"); if (main) { main.innerHTML = `<div class="cr-denied">${signInHtml(BRAND_EN.short, me.user ? "The account signed in now has no access here." : "")}</div>`; wireSignIn(main); }
     return null;
   }
   return me.user;

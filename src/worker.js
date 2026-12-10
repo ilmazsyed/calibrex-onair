@@ -2165,6 +2165,36 @@ async function sendDaily(env, slot) {
 }
 
 let originSaved = false;
+// ---------- The edge cache for public data ----------
+// Every reader of the home page, the story lists and the TV channels asks for the same data. It is
+// kept at the edge for a few seconds (the TV channels four, so a change on air shows at once),
+// so most readers get it without waiting on the database. Nothing here depends on who asks.
+const EDGE_TTL = [[/^\/api\/tv\/(h|v)$/, 4], [/^\/api\/home$/, 15], [/^\/api\/articles$/, 20], [/^\/api\/live$/, 10],
+  [/^\/api\/tv\/made$/, 60], [/^\/api\/tv\/videos$/, 60], [/^\/api\/shorts$/, 60], [/^\/api\/media$/, 60]];
+const edgeTtl = path => (EDGE_TTL.find(([re]) => re.test(path)) || [])[1] || 0;
+async function edgeCached(request, ctx, ttl, make, tag = "") {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (!cache) return make();
+  const u = new URL(request.url); if (tag) u.searchParams.set("__v", tag);
+  const key = new Request(u.toString(), { method: "GET" });
+  const hit = await cache.match(key).catch(() => null);
+  if (hit) {
+    // (the TV channels carry the server's clock: moved on by the copy's age, so screens stay in step)
+    const made = Number(hit.headers.get("x-edge-made")) || Date.now(), body = (await hit.text()).replace(/"serverTime":(\d+)/, (_, t) => `"serverTime":${Number(t) + Date.now() - made}`);
+    const h = new Headers(hit.headers); h.set("cache-control", hit.headers.get("x-edge-cc") || "no-cache"); h.delete("x-edge-made"); h.delete("x-edge-cc"); h.set("x-edge", "hit"); h.delete("content-length");
+    return new Response(body, { status: 200, headers: h });
+  }
+  const res = await make();
+  if (res.status !== 200) return res;
+  const body = await res.text(), h = new Headers(res.headers);
+  if (!h.has("set-cookie")) {
+    const keep = new Headers(h); keep.set("cache-control", `public, max-age=${ttl}`); keep.set("x-edge-made", String(Date.now())); keep.set("x-edge-cc", h.get("cache-control") || "no-cache"); keep.delete("content-length");
+    ctx.waitUntil(cache.put(key, new Response(body, { headers: keep })).catch(() => {}));
+  }
+  h.set("x-edge", "miss");
+  return new Response(body, { status: 200, headers: h });
+}
+
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(scheduled(env)); },
   async fetch(request, env, ctx) {
@@ -2186,6 +2216,9 @@ export default {
       catch (e) { return json({error:"MCP internal error",detail:e.message},500,{"cache-control":"no-store"}); }
     }
     if (url.pathname.startsWith("/api/")) {
+      // Public data that is the same for every reader comes from the edge for a few seconds.
+      const ttl = request.method === "GET" && edgeTtl(url.pathname);
+      if (ttl) { try { return await edgeCached(request, ctx, ttl, async () => { await applyVoice(env).catch(() => {}); return api(request, env, ctx); }); } catch (e) { return json({error:"Internal API error",detail:e.message},500,{"cache-control":"no-store"}); } }
       // (the newsreader's voices the desk chose: src/voicelab.js)
       await applyVoice(env).catch(() => {});
       try { return await api(request,env,ctx); }
@@ -2208,7 +2241,15 @@ export default {
       if (url.pathname === "/news-sitemap.xml" && env.DB) return await newsSitemap(request, env, ensureSchema);
       { const sm = url.pathname.match(/^\/sitemaps\/([\w-]+)\.xml$/); if (sm && env.DB) return await sitemapPart(request, env, ensureSchema, sm[1]); }
       if ((url.pathname === "/feed.xml" || url.pathname === "/rss.xml") && env.DB) return await feed(request, env, ensureSchema);
-      if (env.ASSETS && request.method === "GET" && PAGE_PATTERN.test(url.pathname.replace(LANG_PREFIX, "") || "/")) return await renderPage(request, env, ensureSchema);
+      if (env.ASSETS && request.method === "GET" && PAGE_PATTERN.test(url.pathname.replace(LANG_PREFIX, "") || "/")) {
+        // Pages drawn here (titles, social cards, the story's text) are the same for every reader:
+        // kept at the edge for 30 seconds, under the app's current version (a new build never
+        // serves a page that names the old build's files).
+        const shell = await env.ASSETS.fetch(new Request(new URL("/", request.url), { method: "HEAD" })).catch(() => null);
+        const ver = (shell?.headers.get("etag") || "").replace(/\W/g, "").slice(0, 40);
+        if (!ver) return await renderPage(request, env, ensureSchema);
+        return await edgeCached(new Request(request.url), ctx, 30, () => renderPage(new Request(request.url), env, ensureSchema), ver);
+      }
       // The e-paper: its own title, description, canonical address and schema.org data (src/seo.js).
       if (env.ASSETS && request.method === "GET" && /^\/(?:(?:en|hi)\/)?epaper(?:\.html)?\/?$/.test(url.pathname)) { const res = await env.ASSETS.fetch(request); if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) return await epaperPage(request, env, res); return res; }
       // An address the app does not have (not a file, not one of its views): a real 404 for search
