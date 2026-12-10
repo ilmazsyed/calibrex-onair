@@ -1293,7 +1293,7 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
    the এই মুহূর্তে tag and the NEWS UPDATE strip. */
 .avo-g{position:absolute;inset:0}
 .avo-g .so-beat{top:230px;bottom:300px}
-.avo.v .avo-g .so-beat{top:430px;bottom:560px}
+.avo.v .avo-g .so-beat{top:430px;bottom:650px}
 
 /* The promo lower third (src/engine.js promoHTML): every five minutes over a video, ten seconds, in
    the ticker's place: the headline ticker and the market ticker step aside while it runs. A picture
@@ -1440,6 +1440,9 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
 .ex-map .so-mapbox text{fill:var(--ink)}
 /* one line per shot */
 .ex-line{max-width:1480px}
+/* The shot (.avo-slide.ex-s) carries its kind as a class too (ex-line, ex-head…): the text block's
+   width limit is the block's own, never the shot's, which always fills the frame. */
+.avo .avo-slide.ex-s{max-width:none}
 .ex-n{display:inline-block;margin-bottom:24px;padding:4px 14px;background:var(--exr);color:#fff;font:700 30px "DM Mono",monospace;letter-spacing:.08em;animation:exfade .4s both}
 .ex-line p{margin:0;font:700 82px/1.4 var(--serif)}
 /* the frame: the headline in a caption pill, a thin red progress line */
@@ -1682,7 +1685,7 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
 .avo-brk.plain{background:radial-gradient(ellipse at 50% 45%,var(--red) 0,var(--red-d3) 55%,var(--red-d5) 100%)}
 .avo-brk.plain .s1{background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 40px,transparent 40px 80px)}
 .avo-brk.plain .s2{display:none}
-.avo-brk.plain .in,.avo-brk.vid .in{left:50%;right:auto;top:50%;bottom:auto;width:min(1560px,84%);transform:translate(-50%,-50%);align-items:center;text-align:center}
+.avo-brk.plain .in,.avo-brk.vid .in{left:50%;right:auto;top:50%;bottom:auto;width:min(1560px,84%);max-height:600px;transform:translate(-50%,-50%);align-items:center;text-align:center}
 .avo-brk.plain .brk-tag,.avo-brk.vid .brk-tag{align-self:center}
 .avo-brk.plain b{font-size:92px;line-height:1.25}
 .avo-brk.vid{background:#000}
@@ -1698,7 +1701,7 @@ html.tvp-fs-lock,html.tvp-fs-lock body{overflow:hidden}
 .avo-brk.img .brk-p .bg{left:0;width:100%;filter:none;object-position:50% 35%}
 .avo-brk.img .in{left:90px;width:calc(50% - 170px);top:200px;bottom:260px}
 .avo-brk.img b{font-size:70px}
-.avo.v .avo-brk.plain .in,.avo.v .avo-brk.vid .in{width:88%;top:46%}
+.avo.v .avo-brk.plain .in,.avo.v .avo-brk.vid .in{width:88%;top:46%;max-height:900px}
 .avo.v .avo-brk.plain b{font-size:84px}
 .avo.v .avo-brk .brk-p{left:0;right:0;top:0;bottom:auto;height:46%;border-left:0;border-bottom:10px solid #fff;box-shadow:0 14px 0 var(--gold)}
 .avo.v .avo-brk.img .brk-p .bg{top:0;height:100%}
