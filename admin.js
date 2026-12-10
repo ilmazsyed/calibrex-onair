@@ -4,6 +4,7 @@ import { GROUPS, mountPhoneNav, foldPanels } from "./src/crmobile.js";
 import { tvSection, tvOverviewStrip } from "./src/tvaudview.js";
 import { BRAND_EN } from "./src/site/runtime.js";
 import { watchOff } from "./src/site/prune.js";
+import { signInHtml, wireSignIn } from "./src/crlogin.js";
 import { OA, oa3 } from "./src/site/onair.js";
 import { SEG_NAMES } from "./src/segments.js";
 // Links and buttons for switched-off features leave every screen (src/site/prune.js).
@@ -56,7 +57,7 @@ $$(".nav[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.datase
 addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(v&&v!==state.view&&$(`.nav[data-view="${v}"]`)&&state.user)setView(v)});
 $("#refresh").addEventListener("click",()=>render(state.view).catch(e=>notice(e.message)));
 async function boot(){
-  try{const d=await api("/api/auth/me");state.user=d.user;if(!state.user){$("#sessionLabel").textContent="Not signed in";$("#view").innerHTML=`<div class="login-required"><h2>Sign in to the control room.</h2><p>This area is protected by server-side role checks. Sign in on the ${BRAND_EN.short} website using an account with editor or administrator access, then return here.</p><a href="/en/">← Go to the ${BRAND_EN.short} sign-in</a><p>Administrator: sign in with the built-in admin account (ADMIN_EMAIL with the ADMIN_PASSWORD secret).</p></div>`;return;}
+  try{const d=await api("/api/auth/me");state.user=d.user;if(!state.user){$("#sessionLabel").textContent="Not signed in";$("#view").innerHTML=signInHtml(BRAND_EN.short);wireSignIn($("#view"));return;}
   $("#sessionLabel").textContent=`${state.user.displayName} · ${state.user.role}`;if(state.user.role!=="admin")$$('.nav[data-view="members"],.nav[data-view="sales"],.nav[data-view="social"]').forEach(b=>b.hidden=true);if(!["admin","editor"].includes(state.user.role)){$("#view").innerHTML=empty("Your role does not have access to the control room.");return;}if(state.user.role!=="admin")$$(".nav[data-view='members'],.nav[data-view='sales'],.nav[data-view='social']").forEach(b=>b.style.display="none");
   mountPhoneNav({owner:!!state.user.owner,hidden:state.user.role==="admin"?[]:["members","sales","social"]});foldPanels($("#view"));
   const first=location.hash.slice(1),fb=first&&$(`.nav[data-view="${first}"]`);setView(fb&&fb.style.display!=="none"&&!fb.hidden?first:"overview");

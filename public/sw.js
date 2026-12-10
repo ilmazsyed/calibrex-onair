@@ -102,6 +102,7 @@ async function staleWhileRevalidate(request, cacheName) {
   return cached || network;
 }
 
+const CONTROL_ROOM = /^\/(admin|breaking|livefeed|headlines|liverundown|producer|avodesk|avorec|explainer|progdesk|library|adsdesk|oapdesk|newsprint|magdesk|charter|pcr|studio|onair|prompter|guest|tv|epaper|newsprint)(\.html)?\/?$|\.html$/;
 const LIVE_DATA = ["/api/live", "/api/events", "/api/community/posts", "/api/community/stats", "/api/config", "/api/articles", "/api/media"];
 
 self.addEventListener("fetch", event => {
@@ -122,7 +123,9 @@ self.addEventListener("fetch", event => {
   }
 
   if (request.mode === "navigate") {
-    if (url.pathname.startsWith("/admin")) return;
+    // The control room and its desks always load from the network (never the app's home page
+    // offered in their place when the connection is slow).
+    if (CONTROL_ROOM.test(url.pathname)) return;
     event.respondWith((async () => {
       try { return await Promise.race([fetch(request), timeout(5000)]); }
       catch { return (await caches.match(url.pathname === "/" ? "/" : request)) || caches.match("/"); }
