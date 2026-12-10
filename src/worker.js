@@ -1347,6 +1347,18 @@ async function api(request, env, ctx) {
     for (const v of results) { if (seen.has(v.id)) continue; seen.add(v.id); videos.push({ ...v, short: v.channel === "v" && v.duration <= 180, category: categorize(v.title) }); }
     return json({ videos }, 200, { "cache-control": "public, max-age=120" });
   }
+  // ---- Made for TV, on demand (the Watch page and the home page): the desk's AVO stories (ready,
+  // of the last three days or kept) and its voiced explainers (of the last seven days or kept).
+  // Each plays in the app's own player, as it went out; no sources, no picture log.
+  if (url.pathname === "/api/tv/made" && request.method === "GET") {
+    const [{ results: av }, xp] = await Promise.all([
+      env.DB.prepare("SELECT * FROM avo_stories WHERE status='ready' AND (keep=1 OR created_at>=datetime('now','-3 days')) ORDER BY COALESCE(published_at, created_at) DESC LIMIT 40").all().catch(() => ({ results: [] })),
+      pathOn("/explainer") ? env.DB.prepare("SELECT id, title, style, secs, created_at FROM explainers WHERE status='voiced' AND (keep=1 OR created_at>=?) ORDER BY created_at DESC LIMIT 24").bind(new Date(Date.now() - 7 * 864e5).toISOString()).all().then(r => r.results).catch(() => []) : []
+    ]);
+    const avo = av.map(r => { const { imgLog, ...x } = screenStory(r); void imgLog; return { ...x, made: r.published_at || r.created_at }; }).filter(x => x.title && (x.lines || []).length);
+    const explainers = xp.map(r => ({ id: r.id, title: r.title, style: r.style, secs: Math.ceil(r.secs || 0), made: r.created_at })).filter(x => x.title && x.secs > 0);
+    return json({ avo, explainers }, 200, { "cache-control": "public, max-age=120" });
+  }
   // ---- The Shorts tab: YouTube Shorts from the vertical channel's sources.
   if (url.pathname === "/api/shorts" && request.method === "GET") return json({ shorts: await shortsList(env) }, 200, { "cache-control": "public, max-age=60" });
   // ---- Likes for the video on air (the app player's like button). One per device, kept on the

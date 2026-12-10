@@ -68,10 +68,11 @@ function wrap(c, text, maxW) {
   for (const w of words) { const t = line ? `${line} ${w}` : w; if (c.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
   if (line) lines.push(line); return lines;
 }
-// Text set as large as fits the box (down to a floor), wrapped.
+// Text set as large as fits the box, wrapped. Below the floor only when the text would not fit
+// whole at it (languages longer than Bengali, such as English): never under about half of it.
 function fitText(c, text, family, weight, maxW, maxH, start, floor, lh = 1.22) {
   let size = start, lines;
-  for (; size > floor; size *= .93) { c.font = `${weight} ${Math.round(size)}px ${family}`; lines = wrap(c, text, maxW); if (lines.length * size * lh <= maxH) break; }
+  for (; size > floor * .55; size *= .93) { c.font = `${weight} ${Math.round(size)}px ${family}`; lines = wrap(c, text, maxW); if (lines.length * size * lh <= maxH) break; }
   c.font = `${weight} ${Math.round(size)}px ${family}`; lines = wrap(c, text, maxW);
   return { size, lines, lh: size * lh };
 }

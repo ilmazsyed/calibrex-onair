@@ -180,6 +180,7 @@ function renderShell() {
         <a class="live-tv-btn" href="/watch" aria-label="LIVE TV" data-no-tr><span class="live-dot" aria-hidden="true"></span><span class="live-word">LIVE</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M8 2.5l4 3.5 4-3.5"/></svg><span class="live-tv-word">TV</span></a>
         <a class="live-circ" href="/watch" aria-label="LIVE TV" title="LIVE TV" data-no-tr><svg class="lv-icon" viewBox="0 0 32 28" aria-hidden="true"><path d="M11 2l5 4 5-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="6.5" width="28" height="19" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><text x="16" y="19.6" text-anchor="middle" class="lv-word">LIVE</text></svg></a>
         <a class="ep-btn" href="/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}" aria-label="E-paper" title="E-paper"><span class="ep-circ" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12.5v13a1.5 1.5 0 0 0 1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M16.5 9H20v9.5a1.5 1.5 0 0 1-3 0"/><path d="M7 9h6.5M7 12h6.5M7 15h4"/></svg></span><span class="ep-word">E-paper</span></a>
+        <a class="ep-btn mag-btn" href="${withLang("/magazine")}" aria-label="Magazine" title="Magazine"><span class="ep-circ" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8 7.5h8M8 11h5"/><path d="M8 15.5h8M8 18h6"/></svg></span><span class="ep-word">Magazine</span></a>
         <details class="lang-menu" id="langMenu"><summary class="icon-btn lang-btn" aria-label="Language" title="Language">${ICON_GLOBE}<span lang="${lang}">${LANGUAGES[lang].short}</span></summary>
           <div class="lang-pop glass" id="langPop" data-no-tr role="menu">${languageLinks()}</div></details>
         <button class="icon-btn" type="button" data-action="theme" aria-label="Switch between light and dark" title="Light or dark"><svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg><svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -199,24 +200,35 @@ function renderShell() {
   <div class="nav-dock"><div class="wrap"><nav class="site-nav glass" id="siteNav" aria-label="Sections"></nav></div></div>
   <div class="read-progress" id="readProgress" aria-hidden="true"></div>
   <main id="view" tabindex="-1"></main>
-  <footer class="site-footer"><div class="sf-glow" aria-hidden="true"></div><div class="wrap">
-    <div class="sf-brand">
+  <footer class="site-footer sf2"><div class="sf-glow" aria-hidden="true"></div><div class="wrap">
+    <div class="sf-top">
       <a class="footer-brand" href="/" aria-label="${BRAND.name} home">${fullLogo("footer-logo")}</a>
       <div class="sf-brand-text">
-        <p class="sf-tagline" lang="${lang}" data-no-tr>${taglineParts(lang).map(x => `<span>${x}</span>`).join(" · ")}</p>
-        <p class="sf-sub">${DESK_CATEGORIES.slice(0, 4).map(d => `<span>${esc(d)}</span>`).join(`<i aria-hidden="true">·</i>`)}</p>
+        <p class="sf-tagline" lang="${lang}" data-no-tr>${taglineParts(lang).map(x => `<span>${x}</span>`).join(" ")}</p>
         <div class="sf-cta"><a class="live-tv-btn" href="/watch" data-no-tr><span class="live-dot" aria-hidden="true"></span><span class="live-word">LIVE</span><span class="live-tv-word">TV</span></a><a class="sf-install install-link" href="#" data-action="install">Install the app</a></div>
       </div>
     </div>
+    <nav class="sf-tiles" aria-label="Watch and read">${[
+      ["/watch", "Watch live", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M8 2.5l4 3.5 4-3.5"/>'],
+      ["/shorts", "Shorts", '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'],
+      ["/magazine", "Magazine", '<rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8 7.5h8M8 11h5M8 15.5h8"/>'],
+      [`/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}`, "E-paper", '<path d="M4 5.5h12.5v13a1.5 1.5 0 0 0 1.5 1.5H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M16.5 9H20v9.5a1.5 1.5 0 0 1-3 0"/><path d="M7 9h6.5M7 12h6.5"/>'],
+      ["/briefs", "Briefs", '<path d="M5 6h14M5 10h14M5 14h9M5 18h6"/>'],
+      ["/live", "Latest", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>']
+    ].map(([h, t, ic]) => `<a class="sf-tile" href="${h.startsWith("/epaper") ? h : withLang(h)}"><span class="sf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><span>${t}</span></a>`).join("")}</nav>
     <div class="sf-grid">
-      <nav class="sf-col" aria-label="Sections"><h3>Sections</h3>${DESKS.map(d => `<a href="${deskHref(d)}">${d}</a>`).join("")}<a href="/live">Latest</a><a href="/briefs">Briefs</a><a href="/shorts">Shorts</a><a href="/watch">Watch</a><a href="/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}">E-paper</a></nav>
+      <nav class="sf-col sf-sections" aria-label="Sections"><h3>Sections</h3><div class="sf-chips">${DESKS.map(d => `<a href="${deskHref(d)}">${d}</a>`).join("")}</div></nav>
       <nav class="sf-col" aria-label="${BRAND_EN.short}"><h3>${BRAND_EN.short}</h3><a href="/about">About ${BRAND_EN.short}</a><a href="/community">Community</a><a href="/corrections">Corrections Policy</a><a href="/grievance">Grievance Redressal</a></nav>
-      <form class="lead-form sf-form" id="leadForm"><h3 class="kicker">Advertising &amp; contact</h3>
+      <div class="sf-col sf-reach"><h3>Get in touch</h3>
+        ${Object.entries(SITE.social || {}).some(([k, v]) => v && k !== "newsletter") ? `<div class="sf-social">${[["youtube", "YouTube", '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9v6l5-3z" fill="currentColor"/>'], ["facebook", "Facebook", '<path d="M14 8h2.5V4.5H14A3.5 3.5 0 0 0 10.5 8v2.5H8V14h2.5v6H14v-6h2.5l.5-3.5h-3V8.5a.5.5 0 0 1 .5-.5z"/>'], ["x", "X", '<path d="M4 4l16 16M20 4L4 20"/>'], ["instagram", "Instagram", '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor"/>']].filter(([k]) => SITE.social?.[k]).map(([k, t, ic]) => `<a href="${esc(SITE.social[k])}" target="_blank" rel="noopener" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg></a>`).join("")}</div>` : ""}
+        <details class="sf-contact"><summary><span>Advertise with us, or send a tip</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <form class="lead-form sf-form" id="leadForm">
         <label class="sr-only" for="leadName">Your name</label><input id="leadName" name="name" placeholder="Your name" required minlength="2" autocomplete="name">
         <label class="sr-only" for="leadEmail">Work email</label><input id="leadEmail" name="email" type="email" placeholder="Work email" required autocomplete="email">
         <label class="sr-only" for="leadOrg">Organisation</label><input id="leadOrg" name="organisation" placeholder="Organisation (optional)" autocomplete="organization">
         <label class="sr-only" for="leadInterest">Interest</label><select id="leadInterest" name="interest"><option>Advertising</option><option>News tip</option><option>Correction</option><option>Partnership</option><option>Other</option></select>
-        <button class="btn sf-send" type="submit">Request contact</button><small id="leadMessage" aria-live="polite"></small></form>
+        <button class="btn sf-send" type="submit">Request contact</button><small id="leadMessage" aria-live="polite"></small></form></details>
+      </div>
     </div>
     <div class="sf-rule" aria-hidden="true"></div>
     <div class="sf-bottom">
@@ -455,14 +467,16 @@ function viewHome() {
       <aside class="live-rail glass" aria-label="Latest news"><div class="live-title"><b><span class="dot-live"></span>Latest</b><a class="link-gold" href="/live" style="font-size:13px">All →</a></div><div id="rail"></div></aside></div>
     </div>
 
+    ${readBand("band")}
     <section id="briefBand" class="band briefs-band" aria-labelledby="briefTitle"></section>
 
     ${DESKS.map(d => `<section class="band desk-band" data-desk="${esc(d)}" data-desk-slug="${esc(DESK_SLUG[d] || "")}"><div class="section-head"><h2><a href="${deskHref(d)}">${esc(d)}</a></h2><a class="link-gold" href="${deskHref(d)}">More →</a></div><div class="card-grid" id="desk-${DESK_SLUG[d]}"></div></section>`).join("")}
 
+    <div id="madeBand" class="band band-made" hidden></div>
     <section id="videoBand" class="band band-explainers" aria-labelledby="videoBandTitle" hidden></section>
     ${joinBand()}
   </div>`;
-  renderLeadCarousel(used); mountHomeTV(); renderRail(); renderHomeDesks(new Set([...used, ...all.filter(isWire).filter(a => !used.has(a.id)).slice(0, 7).map(a => a.id)])); renderBriefBand(); renderCommunity(); renderLiveBanner(); renderHomeMedia();
+  fillReadBand(); renderLeadCarousel(used); mountHomeTV(); renderRail(); renderHomeDesks(new Set([...used, ...all.filter(isWire).filter(a => !used.has(a.id)).slice(0, 7).map(a => a.id)])); renderBriefBand(); renderCommunity(); renderLiveBanner(); renderHomeMedia();
 }
 // The swipe cards at the top: seven compact text cards, no photos. Running live coverage comes
 // first, headed by its newest update; then the wire's own reports and briefs, newest first.
@@ -594,6 +608,7 @@ function viewHomePhone() {
       <div class="ph-tv-dock"><div class="ph-tv-info" id="phTvInfo"></div>
         <div class="ph-tv-acts"><a class="ph-pill red" href="${withLang("/watch")}">${ICON_PLAY}<span>With sound</span></a><a class="ph-pill" href="${withLang("/watch?ch=v")}"><span>Shorts</span></a></div></div>
     </div></section>
+    ${readBand("ph-read")}
     ${desks.length ? `<section class="ph-bubbles" aria-label="Desks" id="phBubbles"></section>` : ""}
     ${glance.length ? `<section class="ph-glance" aria-labelledby="phGlanceT"><div class="ph-glance-head"><h2 id="phGlanceT">At a glance</h2><span>Today's news in thirty seconds</span></div>
       <ol>${glance.map((e, i) => `<li><span class="ph-num" data-no-tr>${digits(i + 1)}</span><a href="${edHref(e)}">${esc(e.title)}</a></li>`).join("")}</ol></section>` : ""}
@@ -601,13 +616,14 @@ function viewHomePhone() {
     <section class="ph-shorts" id="phShorts" aria-label="Shorts" hidden></section>
     ${top.length ? `<section class="ph-top" aria-label="Top stories">${top.map(e => `<a class="ph-row" href="${edHref(e)}"><span class="ph-row-body"><span class="ph-kick" style="color:${DESK_TONE[e.category] || "var(--red)"}">${newTag(e)}${esc(e.category)}</span><b class="ph-h">${esc(e.title)}</b><span class="ph-meta">${ago(e.publishedAt)}</span></span>${e.image ? `<span class="ph-thumb">${img(e.image)}</span>` : ""}</a>`).join("")}</section>` : ""}
     <section class="ph-promo" id="phPromo" aria-roledescription="carousel" aria-label="${BRAND_EN.short}"></section>
+    <div id="madeBand" class="ph-made" hidden></div>
     <section class="ph-live-list" id="phLive" aria-label="Live updates" hidden></section>
     ${desks.map(d => phDesk(d, used)).join("")}
     <section class="ph-popular" id="phPopular" aria-labelledby="phPopT" hidden></section>
     <section class="ph-poll" id="phPoll" aria-label="Poll of the day" hidden></section>
     <p class="ph-end">You are all caught up.</p>
   </div>`;
-  mountHomeTV(); phBubbles(); phShorts(); phLive(); phPromo(); phExtras(); phToday();
+  mountHomeTV(); phBubbles(); phShorts(); phLive(); phPromo(); phExtras(); phToday(); drawMade(); fillReadBand();
   clearInterval(phTimer);
   phTimer = setInterval(() => { if (!document.getElementById("phToday")) { clearInterval(phTimer); return; } phToday(); phTvNow(); }, 15e3);
 }
@@ -1633,6 +1649,7 @@ async function onAction(e) {
   if (a === "ph-more") { const box = el.closest(".ph-desk")?.querySelector(".ph-more"); if (box) box.hidden = false; el.remove(); }
   if (a === "w-cat") { $$("[data-action=w-cat]").forEach(b => b.setAttribute("aria-pressed", String(b === el))); filterWatch(undefined, el.dataset.cat); }
   if (a === "play-video") playInline(el.dataset.id);
+  if (a === "play-made") playMade(el.dataset.type, el.dataset.id);
   if (a === "lead-step") { const t = document.getElementById("lcTrack"), c = t?.children[0]; if (t && c) t.scrollBy({ left: Number(el.dataset.dir) * (c.offsetWidth + 16), behavior: "smooth" }); }
   if (a === "carousel") { const c = el.closest("section")?.querySelector(".vcarousel"); c?.scrollBy({ left: Number(el.dataset.dir) * c.clientWidth * .85, behavior: "smooth" }); }
   if (a === "copy-link" || a === "copy-quote") { e.preventDefault(); const text = a === "copy-link" ? el.dataset.url : el.closest(".quote-bubble")?.dataset.quote; try { await navigator.clipboard.writeText(text); toast(a === "copy-link" ? "Link copied." : "Quote copied with a link."); } catch { toast("Couldn’t copy. Select and copy instead."); } }
@@ -2188,7 +2205,8 @@ async function viewShorts() {
 async function loadMedia() {
   const [media, tv] = await Promise.all([
     fetch("/api/media").then(r => r.ok ? r.json() : null).then(d => d?.items || []).catch(() => []),
-    gatedFetch("/api/tv/videos").then(r => r.ok ? r.json() : null).then(d => d?.videos || []).catch(() => [])
+    gatedFetch("/api/tv/videos").then(r => r.ok ? r.json() : null).then(d => d?.videos || []).catch(() => []),
+    gatedFetch("/api/tv/made").then(r => r.ok ? r.json() : null).then(d => { state.made = d || { avo: [], explainers: [] }; }).catch(() => {})
   ]).then(([m, t]) => { if (t.length) store.set("rw-last-tvvideos", t.slice(0, 240)); else t = store.get("rw-last-tvvideos", []) || []; return [m, t]; });
   // The channel's long YouTube videos sit with the desk's own videos, filed by desk.
   const yt = tv.filter(v => !v.short).map(v => ({ id: `yt-${v.id}`, title: v.title, mediaType: "video", mediaUrl: `https://www.youtube.com/watch?v=${v.id}`,
@@ -2217,6 +2235,54 @@ function videoCard(m) {
 }
 // The first bubble in the Shorts row opens the live Shorts channel (the vertical channel on the Watch page).
 const liveBubble = () => `<a class="short-bubble live-bubble" href="${withLang("/watch?ch=v")}" aria-label="${BRAND_EN.shorts} live"><span class="short-ring"><span class="short-face"><img src="${BADGE_SRC}" alt=""></span></span><span class="live-pill" data-no-tr><i></i>LIVE</span><span class="short-name">Shorts live</span></a>`;
+// The magazine and the e-paper, up front (whichever the site has switched on): today's cover and
+// today's front page, each a large card that opens it. The cover comes in when the issue has loaded.
+function readBand(cls = "") {
+  const mag = pathOn("/magazine"), ep = pathOn("/epaper");
+  if (!mag && !ep) return "";
+  const epUrl = `/epaper${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}`;
+  return `<section class="read-band ${cls}${mag && ep ? " two" : ""}" aria-label="Magazine and e-paper">${mag ? `<a class="rb-card rb-mag" href="${withLang("/magazine")}">
+      <span class="rb-cover" data-mag-cover><span class="rb-mast" data-no-tr>${esc(brandWords(lang).name)}</span></span>
+      <span class="rb-body"><span class="rb-tag">Magazine</span><b>Today's magazine</b><span class="rb-line" data-mag-line data-no-tr></span><span class="rb-sub">The day's big stories, told in depth.</span><span class="rb-go">Read the magazine →</span></span></a>` : ""}${ep ? `<a class="rb-card rb-ep" href="${epUrl}">
+      <span class="rb-cover"><span class="rb-paper" aria-hidden="true"><span class="rb-mast" data-no-tr>${esc(brandWords(lang).name)}</span><i></i><i></i><i></i><i></i><i></i><i></i></span><img src="/og/epaper-${lang}.jpg" alt="" loading="lazy" onerror="if(this.dataset.f){this.remove()}else{this.dataset.f=1;this.src='/og/epaper.jpg'}"></span>
+      <span class="rb-body"><span class="rb-tag">E-paper</span><b>Today's paper</b><span class="rb-sub">The newspaper, page by page, as it is printed.</span><span class="rb-go">Read today's paper →</span></span></a>` : ""}</section>`;
+}
+async function fillReadBand() {
+  if (!pathOn("/magazine") || !document.querySelector("[data-mag-cover]")) return;
+  state.magHome ||= await gatedFetch(`/api/magazine?lang=${lang}`).then(x => x.json()).then(d => d.issue || null).catch(() => null);
+  const c = state.magHome?.cover; if (!c) return;
+  document.querySelectorAll("[data-mag-cover]").forEach(el => { if (c.image && !el.querySelector("img")) el.insertAdjacentHTML("afterbegin", img(c.image, c.line)); });
+  document.querySelectorAll("[data-mag-line]").forEach(el => { el.textContent = c.line || ""; });
+}
+// Made for TV, on demand: the desk's news videos (AVO stories) and explainers. Each is a card in
+// the desk's colours with the story's own words (no photographs) and plays in the app's own
+// player, as it went out on the channel.
+const madeList = () => { const m = state.made || {}; return [...(m.explainers || []).map(x => ({ ...x, type: "xpl" })), ...(m.avo || []).map(x => ({ ...x, type: "avo" }))]
+  .sort((a, b) => (Date.parse(b.made) || 0) - (Date.parse(a.made) || 0)).slice(0, 30); };
+const madeSecs = x => x.type === "xpl" ? x.secs + 2 : Math.min(60, Math.max(14, (x.secs || 0) + 4, x.len || 0)) + (x.bytes || []).reduce((n, y) => n + 1.2 + Math.max(3, Number(y.secs) || 30), 0);
+const madeMins = x => `${Math.max(1, Math.round(madeSecs(x) / 60))} min`;
+function madeCard(x) {
+  return `<button class="made-card made-${x.type}" type="button" data-action="play-made" data-type="${x.type}" data-id="${esc(x.id)}" data-desk-slug="${esc(DESK_SLUG[x.desk] || "")}" aria-label="Play: ${esc(x.title)}">
+    <span class="made-face"><span class="made-tag">${x.type === "xpl" ? "Explainer" : "News video"}</span><b data-no-tr>${esc(x.title)}</b><span class="made-play" aria-hidden="true"></span></span>
+    <span class="made-meta">${x.desk ? `<span>${esc(x.desk)}</span><i aria-hidden="true">·</i>` : ""}<span>${madeMins(x)}</span><i aria-hidden="true">·</i><span>${ago(x.made)}</span></span></button>`;
+}
+const madeRow = (cls = "") => { const l = madeList(); return l.length ? `<section class="made-row ${cls}" aria-labelledby="madeT${cls}"><div class="section-head"><h2 id="madeT${cls}">Explainers &amp; news videos</h2><a class="link-gold" href="${withLang("/watch#made")}">Watch all →</a></div><div class="made-rail">${l.map(madeCard).join("")}</div></section>` : ""; };
+function drawMade() { const host = $("#madeBand"); if (!host) return; const h = madeRow("home"); host.hidden = !h; host.innerHTML = h; }
+let madeTV = null;
+function playMade(type, id) {
+  const x = madeList().find(y => y.type === type && y.id === id); if (!x) return;
+  const d = document.createElement("dialog"); d.className = "made-player";
+  d.innerHTML = `<div class="mp-box"><div class="mp-head"><span class="made-tag">${type === "xpl" ? "Explainer" : "News video"}</span><b data-no-tr>${esc(x.title)}</b><button class="mp-close" type="button" aria-label="Close">×</button></div><div class="mp-screen" data-no-tr></div></div>`;
+  document.body.append(d); d.showModal();
+  const close = () => { try { madeTV?.destroy(); } catch { /* gone */ } madeTV = null; d.remove(); };
+  d.querySelector(".mp-close").onclick = () => d.close(); d.addEventListener("close", close);
+  d.addEventListener("click", e => { if (e.target === d) d.close(); });
+  const dur = Math.ceil(madeSecs(x) + 3), key = `app:${type}:${id}:${Date.now()}`;
+  const scene = { layout: "graphic", sources: [], full: true, dur, startAt: Date.now(), key, label: x.title,
+    graphic: type === "xpl" ? { kind: "explainer", id } : { kind: "avo", stories: [x] } };
+  madeTV = mountTV(d.querySelector(".mp-screen"), { channel: "h", mode: "scene", sound: true, muted: false, tapUnmute: false, scene });
+  setTimeout(() => { if (d.isConnected && d.open) d.close(); }, (dur + 2) * 1000);
+}
 function renderHomeMedia() {
   phShorts();
   const rail = $("#shortsRail"), band = $("#videoBand");
@@ -2229,6 +2295,7 @@ function renderHomeMedia() {
     rail.hidden = !items.length;
     rail.innerHTML = items.length ? `<div class="shorts-head"><span class="kicker">Shorts</span><a class="link-gold" href="${withLang("/shorts")}">All shorts →</a></div><div class="shorts-row">${liveBubble()}${items.map((x, j) => x.html(j)).join("")}</div>` : "";
   }
+  drawMade();
   if (band) {
     const films = (state.media || []).filter(isFilm);
     band.hidden = !films.length;
@@ -2377,6 +2444,7 @@ function viewWatch() {
       ${all == null ? `<div class="skeleton" style="height:260px;margin-top:30px"></div>` : `
       <div class="w-tools">
         <label class="w-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="wSearch" placeholder="Search videos" aria-label="Search videos"></label></div>
+      <div id="made" class="w-made">${madeRow("watch")}</div>
       <div id="wRows">
         ${sh.length ? `<section class="w-row w-shorts" data-group="shorts" id="shorts"><div class="w-row-head"><h2>Shorts</h2><span class="meta">${sh.length}</span></div><div class="w-rail">${sh.map((m, i) => `<button class="w-short" type="button" data-action="short" data-index="${i}" aria-label="Play: ${esc(m.title)}">${thumbImg(m.thumbnailUrl, i < 5)}<span class="play-badge" aria-hidden="true"></span><b>${esc(m.title)}</b></button>`).join("")}</div></section>` : ""}
         ${(state.tvShorts || []).length ? `<section class="w-row w-shorts" data-group="shorts" data-row="ytshorts"><div class="w-row-head"><h2>${BRAND_EN.shorts}</h2><a class="link-gold" href="${withLang("/shorts")}">All shorts →</a></div><div class="w-rail">${state.tvShorts.slice(0, 30).map(v => `<a class="w-short" href="${withLang(`/shorts?v=${encodeURIComponent(v.id)}`)}"><span class="w-short-face"><img src="${esc(v.thumb || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`)}" alt="" loading="lazy"></span><b data-no-tr>${esc(v.title)}</b></a>`).join("")}</div></section>` : ""}

@@ -1,11 +1,17 @@
 // Whole sentences, never a "…". The channel's text (the bulletin's lines, the AVO stories, the
 // segments, the wire's headlines) is cut only at the end of a sentence, and a trailing "…" or
 // "..." (from a source or a model) is taken off. Shared by the Worker and the TV engine.
+import { OA_STOP } from "./site/onair.js";
 export const plainText = s => String(s || "").replace(/<[^>]+>/g, " ").replace(/[#*_>]+/g, " ").replace(/\s+/g, " ").trim();
 // A headline or a line with no ellipsis: one at the end goes; one inside becomes a pause.
 export const noDots = s => String(s || "").replace(/\s*(?:…|\.{3,}|।{2,})\s*$/u, "").replace(/\s*(?:…|\.{3,})\s*/gu, ", ").replace(/,\s*,/g, ",").replace(/\s+/g, " ").trim();
-// The text's sentences, each ending in a দাঁড়ি (or ? !).
+// The text's sentences, each ending in the on-air language's full stop: a দাঁড়ি in Bengali and
+// Hindi, a full stop in English (src/site/onair.js), or ? !.
 export function sentencesIn(text) {
+  if (OA_STOP === ".") {
+    const t = noDots(plainText(String(text || "").replace(/\s*\n+\s*/g, ". "))).replace(/।/g, ".").replace(/\s+([,;!?.])/g, "$1").replace(/([.!?])(\s*[.!?])+/g, "$1").trim();
+    return t.split(/(?<=[.!?]["'’”)]?)\s+(?=["“‘(]?[A-Z0-9])/).map(x => x.trim()).filter(Boolean).map(x => /[.!?]["'’”)]?$/.test(x) ? x : `${x}.`);
+  }
   const t = noDots(plainText(String(text || "").replace(/\s*\n+\s*/g, "। "))).replace(/\s*([,;:।!?])\s*/g, "$1 ").replace(/([।!?])\s*([।!?])+/g, "$1").replace(/\.(\s|$)/g, "।$1").trim();
   return t.split(/(?<=[।!?])\s+/).map(x => x.trim()).filter(Boolean).map(x => /[।!?]$/.test(x) ? x : `${x}।`);
 }
