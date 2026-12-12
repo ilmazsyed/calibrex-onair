@@ -50,6 +50,7 @@ import m0048 from "../migrations/0048_epaper_langs.sql";
 import m0049 from "../migrations/0049_explainer_rotation.sql";
 import m0050 from "../migrations/0050_magazine.sql";
 import m0051 from "../migrations/0051_magazine_pics.sql";
+import m0052 from "../migrations/0052_share_cards.sql";
 import { handleExplainers, explainerForScreens } from "./explainer.js";
 import { libraryData, libraryPurge, libraryAvoKeep } from "./library.js";
 import m0037 from "../migrations/0037_hidden_langs.sql";
@@ -61,7 +62,8 @@ import { marketBrief, marketForScreens } from "./markets.js";
 import { magazineStep, readerIssue, issueList, handleMagazine, magazinePicUrl } from "./magazine.js";
 import { proxyImage } from "./imgproxy.js";
 import { ogRoute, renderCards, renderSiteCard, renderEpaperCard, renderBrandCard, cardKey } from "./ogcard.js";
-import { indexNow } from "./indexnow.js";
+import { indexNow, siteOrigin } from "./indexnow.js";
+import { seoSettings, saveSeo, indexNowKey } from "./seosettings.js";
 import { SITE, DEFAULT_LANG, SITE_LANGS, PREFIXED_LANGS, LANG_PREFIX, DESK_CATEGORIES, pathOn, cronOn, TZ, zoned, tzLabel, localeOf, PROMO_SRC } from "./site/runtime.js";
 import { oa3, OA_BRAND } from "./site/onair.js";
 const DEFAULT_PATH = new RegExp(`^/${DEFAULT_LANG}(?=/|$)`);
@@ -135,7 +137,7 @@ function getCookie(request, name) {
 }
 // Apply pending migrations/ on first database use, so a new D1 database needs no manual setup.
 // Uses wrangler's own d1_migrations table, so `wrangler d1 migrations apply` sees them as applied.
-const MIGRATIONS = [["0001_init.sql", m0001], ["0002_platform_modules.sql", m0002], ["0003_editorial_console.sql", m0003], ["0004_app_completion.sql", m0004], ["0005_editions_media_writers.sql", m0005], ["0006_tags_views_alerts.sql", m0006], ["0007_tts_audio.sql", m0007], ["0008_community_votes.sql", m0008], ["0009_translations.sql", m0009], ["0010_community_language.sql", m0010], ["0011_machine_translation.sql", m0011], ["0012_live_images.sql", m0012], ["0013_live_results.sql", m0013], ["0014_audience.sql", m0014], ["0015_guest_writers.sql", m0015], ["0016_media_full.sql", m0016], ["0017_article_video.sql", m0017], ["0020_oauth.sql", m0020], ["0021_wire_import.sql", m0021], ["0022_tv.sql", m0022], ["0023_studio.sql", m0023], ["0024_tv_channels.sql", m0024], ["0025_tv_likes.sql", m0025], ["0026_tv_headline.sql", m0026], ["0027_og_cards.sql", m0027], ["0028_tv_vertical.sql", m0028], ["0029_bulletin_images.sql", m0029], ["0030_tv_keep.sql", m0030], ["0031_tv_cutins.sql", m0031], ["0032_avo.sql", m0032], ["0033_avo_manual.sql", m0033], ["0034_avo_pictures.sql", m0034], ["0035_tv_evergreen.sql", m0035], ["0036_avo_updates.sql", m0036], ["0037_hidden_langs.sql", m0037], ["0038_photo_checks.sql", m0038], ["0039_rundown_pcr.sql", m0039], ["0040_avo_bytes.sql", m0040], ["0041_programmes.sql", m0041], ["0042_ads.sql", m0042], ["0043_epaper.sql", m0043], ["0044_avo_extra.sql", m0044], ["0045_source_desk.sql", m0045], ["0046_library.sql", m0046], ["0047_explainers.sql", m0047], ["0048_epaper_langs.sql", m0048], ["0049_explainer_rotation.sql", m0049], ["0050_magazine.sql", m0050], ["0051_magazine_pics.sql", m0051]];
+const MIGRATIONS = [["0001_init.sql", m0001], ["0002_platform_modules.sql", m0002], ["0003_editorial_console.sql", m0003], ["0004_app_completion.sql", m0004], ["0005_editions_media_writers.sql", m0005], ["0006_tags_views_alerts.sql", m0006], ["0007_tts_audio.sql", m0007], ["0008_community_votes.sql", m0008], ["0009_translations.sql", m0009], ["0010_community_language.sql", m0010], ["0011_machine_translation.sql", m0011], ["0012_live_images.sql", m0012], ["0013_live_results.sql", m0013], ["0014_audience.sql", m0014], ["0015_guest_writers.sql", m0015], ["0016_media_full.sql", m0016], ["0017_article_video.sql", m0017], ["0020_oauth.sql", m0020], ["0021_wire_import.sql", m0021], ["0022_tv.sql", m0022], ["0023_studio.sql", m0023], ["0024_tv_channels.sql", m0024], ["0025_tv_likes.sql", m0025], ["0026_tv_headline.sql", m0026], ["0027_og_cards.sql", m0027], ["0028_tv_vertical.sql", m0028], ["0029_bulletin_images.sql", m0029], ["0030_tv_keep.sql", m0030], ["0031_tv_cutins.sql", m0031], ["0032_avo.sql", m0032], ["0033_avo_manual.sql", m0033], ["0034_avo_pictures.sql", m0034], ["0035_tv_evergreen.sql", m0035], ["0036_avo_updates.sql", m0036], ["0037_hidden_langs.sql", m0037], ["0038_photo_checks.sql", m0038], ["0039_rundown_pcr.sql", m0039], ["0040_avo_bytes.sql", m0040], ["0041_programmes.sql", m0041], ["0042_ads.sql", m0042], ["0043_epaper.sql", m0043], ["0044_avo_extra.sql", m0044], ["0045_source_desk.sql", m0045], ["0046_library.sql", m0046], ["0047_explainers.sql", m0047], ["0048_epaper_langs.sql", m0048], ["0049_explainer_rotation.sql", m0049], ["0050_magazine.sql", m0050], ["0051_magazine_pics.sql", m0051], ["0052_share_cards.sql", m0052]];
 let schemaReady = null;
 function sqlStatements(sql) {
   return sql.replace(/--[^\n]*/g, "").split(";").map(x => x.trim()).filter(Boolean);
@@ -935,9 +937,9 @@ async function api(request, env, ctx) {
     const category = DESKS.includes(b.category) ? b.category : categorize(`${title} ${b.body || ""}`.slice(0, 1500));
     const text = { title, dek: String(b.dek||"").trim().slice(0,400), topic: String(b.topic||"").trim().slice(0,80), tags: tagsValue(b.tags), body: String(b.body||"").slice(0,100000), hero_caption: String(b.heroCaption||"").trim().slice(0,300) };
     const kind = kindValue(b.kind);
-    await env.DB.prepare("INSERT INTO articles (id,slug,kind,title,dek,topic,tags,body,category,status,author_id,writer,published_at,image_url,hero_url,hero_caption,source_url,text_hash,video_url,lang,origin) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'desk')").bind(
+    await env.DB.prepare("INSERT INTO articles (id,slug,kind,title,dek,topic,tags,body,category,status,author_id,writer,published_at,image_url,hero_url,hero_caption,source_url,text_hash,video_url,lang,share_url,origin) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'desk')").bind(
       id, slug, kind, title, text.dek, text.topic, text.tags, text.body,
-      category, status, user.id, writerKey(b.writer), publishedAt, imageRef(b.imageUrl), imageRef(b.heroUrl), text.hero_caption, httpsUrl(b.sourceUrl), await textHash(text), videoRef(b.videoUrl), langValue(b.lang)).run();
+      category, status, user.id, writerKey(b.writer), publishedAt, imageRef(b.imageUrl), imageRef(b.heroUrl), text.hero_caption, httpsUrl(b.sourceUrl), await textHash(text), videoRef(b.videoUrl), langValue(b.lang), imageRef(b.shareUrl)).run();
     await audit(env, user, "article.create", "article", id, { title, status });
     const alert = wantsAlert(b.notify) && status === "published" ? await storyAlert(env, ctx, user, { id, slug, title, status, kind, published_at: publishedAt }) : "";
     return json({ok:true,id,slug,alert},201,{"cache-control":"no-store"});
@@ -956,7 +958,7 @@ async function api(request, env, ctx) {
     const publishedAt = status === "published" ? (Date.parse(b.publishedAt) ? new Date(b.publishedAt).toISOString() : (c.published_at || new Date().toISOString())) : c.published_at;
     const text = { title, dek: pick("dek", v => String(v).trim().slice(0,400), c.dek), topic: pick("topic", v => String(v).trim().slice(0,80), c.topic),
       tags: pick("tags", tagsValue, c.tags), body: pick("body", v => String(v).slice(0,100000), c.body), hero_caption: pick("heroCaption", v => String(v).trim().slice(0,300), c.hero_caption) };
-    await env.DB.prepare("UPDATE articles SET title=?,dek=?,topic=?,tags=?,body=?,category=?,kind=?,writer=?,status=?,published_at=?,image_url=?,hero_url=?,hero_caption=?,source_url=?,updated_at=?,text_hash=?,video_url=?,lang=?,alert_state=CASE WHEN ?<>'published' AND alert_state='pending' THEN '' ELSE alert_state END WHERE id=?").bind(
+    await env.DB.prepare("UPDATE articles SET title=?,dek=?,topic=?,tags=?,body=?,category=?,kind=?,writer=?,status=?,published_at=?,image_url=?,hero_url=?,hero_caption=?,source_url=?,updated_at=?,text_hash=?,video_url=?,lang=?,share_url=?,alert_state=CASE WHEN ?<>'published' AND alert_state='pending' THEN '' ELSE alert_state END WHERE id=?").bind(
       title, text.dek, text.topic, text.tags, text.body,
       pick("category", v => DESKS.includes(v) ? v : c.category, c.category),
       pick("kind", kindValue, c.kind),
@@ -966,7 +968,7 @@ async function api(request, env, ctx) {
       pick("heroUrl", imageRef, c.hero_url),
       text.hero_caption,
       pick("sourceUrl", httpsUrl, c.source_url),
-      new Date().toISOString(), await textHash(text), pick("videoUrl", videoRef, c.video_url || ""), pick("lang", langValue, c.lang), status, id).run();
+      new Date().toISOString(), await textHash(text), pick("videoUrl", videoRef, c.video_url || ""), pick("lang", langValue, c.lang), pick("shareUrl", imageRef, c.share_url || ""), status, id).run();
     await audit(env,user,"article.update","article",id,{title,status});
     // First publication of a story sends its alert (unless switched off); later edits never re-send.
     const firstPublish = c.status !== "published" || c.alert_state === "pending";
@@ -1435,6 +1437,22 @@ async function api(request, env, ctx) {
     const user = await currentUser(request, env);
     if (!isStaff(user)) return err("Editor access required.", 403);
     return handleNewsprint(request, env, url, user, { json, err, audit: (...a) => audit(env, user, ...a), isOwner: isOwner(env, user) });
+  }
+  // ---- Search and sharing (control room → SEO & sharing; src/seosettings.js).
+  if (url.pathname === "/api/admin/seo") {
+    const user = await currentUser(request, env);
+    if (!isStaff(user)) return err("Editor access required.", 403);
+    if (request.method === "PUT") {
+      const b = await request.json().catch(() => ({}));
+      const next = await saveSeo(env, b);
+      await audit(env, user, "seo.settings", "settings", "seo", { index: next.index, card: next.card, indexnow: next.indexnow });
+    } else if (request.method !== "GET") return err("Not found.", 404);
+    const s = await seoSettings(env, true), o = await siteOrigin(env) || url.origin;
+    const last = (await env.DB.prepare("SELECT value FROM settings WHERE key='indexnow_last'").first().catch(() => null))?.value;
+    return json({ settings: { ...s, indexnowKey: undefined }, origin: o, langs: SITE_LANGS, defaultLang: DEFAULT_LANG,
+      site: { name: Object.fromEntries(SITE_LANGS.map(l => [l, SITE.name?.[l] || SITE.name?.en || ""])), tagline: Object.fromEntries(SITE_LANGS.map(l => [l, SITE.tagline?.[l] || SITE.tagline?.en || ""])), description: Object.fromEntries(SITE_LANGS.map(l => [l, SITE.description?.[l] || SITE.description?.en || ""])) },
+      links: { sitemap: `${o}/sitemap.xml`, news: `${o}/news-sitemap.xml`, robots: `${o}/robots.txt`, feed: `${o}/feed.xml`, card: `${o}/og/site.jpg` },
+      indexnow: last ? JSON.parse(last) : null, verifiedBy: { google: !!(s.google || env.GOOGLE_SITE_VERIFICATION), bing: !!(s.bing || env.BING_SITE_VERIFICATION), yandex: !!s.yandex } }, 200, { "cache-control": "no-store" });
   }
   // ---- The daily magazine (src/magazine.js): its desk, and the issues for readers.
   if (url.pathname === "/api/admin/magazine" || url.pathname.startsWith("/api/admin/magazine/")) {
@@ -2209,6 +2227,13 @@ export default {
       return url.pathname.startsWith("/api/") ? json({ error: "This feature is switched off." }, 404, { "cache-control": "no-store" })
         : new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } });
     }
+    // The site's own app icon for browsers and phones that ask for these addresses.
+    if (/^\/(favicon\.ico|apple-touch-icon(-precomposed)?\.png)$/.test(url.pathname)) {
+      const src = (url.pathname === "/favicon.ico" ? SITE.icon?.src : SITE.icon?.src192 || SITE.icon?.src) || "/brand/icon.svg";
+      return new Response(null, { status: 302, headers: { location: /^https?:/.test(src) ? src : url.origin + src, "cache-control": "public, max-age=86400" } });
+    }
+    // IndexNow's proof that the site is ours (src/indexnow.js).
+    if (url.pathname === "/indexnow.txt" && env.DB) { await ensureSchema(env); return new Response(await indexNowKey(env), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } }); }
     // The share cards (src/ogcard.js); the cron needs the site's own address to photograph them.
     // (/og-image.jpg is the site's own picture, drawn here too)
     if (url.pathname.startsWith("/og/") || url.pathname === "/og-image.jpg") {

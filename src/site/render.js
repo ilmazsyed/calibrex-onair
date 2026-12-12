@@ -185,7 +185,11 @@ export function htmlTokens(site) {
     "__SITE_INK__": site.palette.ink,
     "__SITE_OG_LOCALE__": LANGUAGES[lang].locale.replace("-", "_"),
     "__SITE_X__": esc(site.social?.x ? "@" + site.social.x.replace(/^@/, "") : ""),
-    "__SITE_FONTS_URL__": esc(googleFontsUrl(site))
+    "__SITE_FONTS_URL__": esc(googleFontsUrl(site)),
+    // The site's own app icon as the favicon everywhere (the control room too).
+    "__SITE_ICON__": esc(site.icon?.src || "/brand/icon.svg"),
+    "__SITE_ICON_TYPE__": /\.svg(\?|$)/.test(site.icon?.src || "/brand/icon.svg") ? "image/svg+xml" : "image/png",
+    "__SITE_TOUCH_ICON__": esc(site.icon?.src192 || site.icon?.src || "/brand/icon.svg")
   };
 }
 export const fillTokens = (text, tokens) => text.replace(/__SITE_[A-Z_]+__/g, t => (t in tokens ? tokens[t] : t));

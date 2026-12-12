@@ -12,7 +12,7 @@ export const isPhone = () => matchMedia(PHONE).matches;
 // (screens of features the site has switched off are left out: src/site/gates.js)
 const ALL_GROUPS = [
   ["Newsroom", [["/admin.html#overview", "Overview", "overview"], ["/admin.html#editorial", "Stories", "editorial"], ["/admin.html#wire", "Wire desk", "wire"], ["/newsprint.html", "Newsprint desk"], ["/magdesk.html", "Magazine desk"],
-    ["/admin.html#corrections", "Corrections", "corrections"], ["/admin.html#translations", "Translations", "translations"], ["/admin.html#wix", "Wix import", "wix"], ["/admin.html#writers", "Writers", "writers"]]],
+    ["/admin.html#corrections", "Corrections", "corrections"], ["/admin.html#translations", "Translations", "translations"], ["/admin.html#seo", "SEO & sharing", "seo"], ["/admin.html#wix", "Wix import", "wix"], ["/admin.html#writers", "Writers", "writers"]]],
   ["TV", [["/breaking.html", "Breaking desk"], ["/livefeed.html", "LiveFeed desk"], ["/headlines.html", "Headlines desk"], ["/liverundown.html", "Live Rundown"], ["/library.html", "Content Library"], ["/admin.html#tv", "TV channels", "tv"], ["/pcr.html", "PCR"], ["/producer.html", "Bulletin producer"], ["/avodesk.html", "AVO desk"], ["/explainer.html", "Explainer desk"], ["/onair.html", "On-air desk"],
     ["/studio.html", "Live studio"], ["/prompter.html", "Teleprompter"], ["/admin.html#multimedia", "Multimedia", "multimedia"], ["/admin.html#live", "Live publishing", "live"]]],
   ["Readers", [["/admin.html#audience", "Audience", "audience"], ["/admin.html#alerts", "Alerts", "alerts"], ["/admin.html#community", "Community moderation", "community"], ["/admin.html#events", "Events", "events"]]],
