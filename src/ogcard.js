@@ -11,6 +11,7 @@ import { getBySlug, isPublic } from "./store.js";
 
 import { cardHTML, siteCardHTML, epaperCardHTML, epaperFrontHTML, brandCardHTML } from "./ogcard-html.js";
 import { tvSettings } from "./tvchannel.js";
+import { seoSettings, customCard } from "./seosettings.js";
 import { bulletinRank } from "./labels.js";
 import { PROMO_SRC, BRAND_BN, BRAND_HI, DEFAULT_LANG, SITE, SITE_LANGS, LOGO_SRC, siteName, siteTagline } from "./site/runtime.js";
 
@@ -131,6 +132,9 @@ export async function ogRoute(url, env, ctx, request) {
     return new Response(siteCardHTML({ ...await siteData(env), at: Date.now() }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
   }
   if (url.pathname === "/og/site.jpg") {
+    // (the share card the newsroom uploaded, when it chose its own: control room → SEO & sharing)
+    const own = customCard(await seoSettings(env).catch(() => ({})));
+    if (own) return new Response(null, { status: 302, headers: { location: /^https?:/.test(own) ? own : url.origin + own, "cache-control": "public, max-age=300" } });
     const row = await env.DB.prepare("SELECT img FROM og_cards WHERE slug=?").bind(SITE_SLUG).first().catch(() => null);
     if (row?.img) return new Response(new Uint8Array(row.img), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=900" } });
     return brandPicture(env, url);

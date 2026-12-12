@@ -10,6 +10,7 @@ import { DESKS } from "./feeds.js";
 import { SITE as SITE_CONFIG, pick, LANGUAGES, DESK_CATEGORIES, DESK_SLUGS, DESK_NAMES, FALLBACK_SLUG, DEFAULT_LANG, PREFIXED_LANGS, LANG_PREFIX, LANG_PREFIX_SLASH, PROMO_SRC, TZ, REGION, DESK_LIST, localeOf, pathOn } from "./site/runtime.js";
 import { siteCardVersion } from "./ogcard.js";
 import { translateTexts } from "./mt.js";
+import { seoSettings, customCard } from "./seosettings.js";
 
 const DEFAULT = DEFAULT_LANG;
 const LOCALES = { bn: localeOf("bn"), en: localeOf("en"), hi: localeOf("hi") };
@@ -166,12 +167,13 @@ async function pageFor(path, url, env, o, lang) {
     // No version in this language: the page points search engines at the original.
     if (a.lang !== lang) return { canonicalPath: prefixed(a.lang, a.href), alternates: [], title: `${a.title} · ${site}`, description: clip(a.dek || a.title, 160), contentLang: LOCALES[a.lang], body: `<article><h1>${esc(a.title)}</h1>${a.dek ? `<p class="ssr-dek">${esc(a.dek)}</p>` : ""}${blocksHTML(textBlocks(a.body))}</article>` };
     // The share card: the story's own 1200×630 picture (src/ogcard.js).
-    const w = writer(a.writer), image = `${o}/og/${encodeURIComponent(a.slug)}.jpg`;
+    // (or the share card the newsroom uploaded for it on the Stories desk)
+    const w = writer(a.writer), image = a.shareUrl ? abs(o, a.shareUrl) : `${o}/og/${encodeURIComponent(a.slug)}.jpg`;
     const blocks = textBlocks(a.body), words = blocks.reduce((n, b) => n + b.x.split(/\s+/).length, 0);
     const description = clip(a.dek || blocks.find(b => b.t === "p")?.x || a.title, 160);
     const here = prefixed(lang, a.href), desk = DESK_NAMES[lang][a.category] || a.category;
     return {
-      alternates: versions, title: `${a.title} · ${site}`, ogTitle: a.title, description, image, imageCard: true, type: "article",
+      alternates: versions, title: `${a.title} · ${site}`, ogTitle: a.title, description, image, imageCard: !a.shareUrl, type: "article",
       article: { published: a.publishedAt, modified: a.updatedAt || a.publishedAt, section: desk, author: w.name, tags: a.tags },
       ld: [{ "@context": "https://schema.org", "@graph": [
         { "@type": a.kind === "article" ? "NewsArticle" : "ReportageNewsArticle", "@id": `${o}${here}#article`, mainEntityOfPage: `${o}${here}`, url: `${o}${here}`,
@@ -285,18 +287,25 @@ export async function renderPage(request, env, ensureSchema) {
   const lang = full.match(LANG_PREFIX)?.[1] || DEFAULT, path = full.replace(LANG_PREFIX, "") || "/";
   let page = null;
   if (env.DB) { try { await ensureSchema(env); page = await pageFor(path, url, env, o, lang); } catch (e) { console.error("seo", e?.stack || e); page = null; } }
+  // The newsroom's own search and sharing settings (control room → SEO & sharing).
+  const S = await seoSettings(env).catch(() => ({ titles: {}, descriptions: {}, index: true }));
+  if (page && path === "/") { if (S.titles?.[lang]) page.title = S.titles[lang]; if (S.descriptions?.[lang]) page.description = S.descriptions[lang]; if (S.keywords) page.keywords = S.keywords; }
+  if (page && !S.index) page.noindex = true;
   if (page?.redirect) return Response.redirect(o + page.redirect + url.search, 301);
   const shell = await env.ASSETS.fetch(new Request(new URL("/", request.url), { headers: request.headers }));
   if (!page) return new HTMLRewriter().on("html", { element(el) { el.setAttribute("lang", LOCALES[lang]); } }).transform(shell);
   const alternates = page.alternates || [];
   const canonical = o + (page.canonicalPath || (full === "/" ? "/" : full));
   const hreflang = alternates.length > 1 ? [...alternates.map(l => `<link rel="alternate" hreflang="${LOCALES[l]}" href="${esc(o + prefixed(l, path))}">`), `<link rel="alternate" hreflang="x-default" href="${esc(o + path)}">`] : [];
-  const v = page.image ? "" : await siteCardVersion(env).catch(() => "");
-  const image = page.image || `${o}${OG_IMAGE}${v ? `?v=${v}` : ""}`, card = !page.image || page.imageCard;
+  const own = customCard(S), v = page.image || own ? "" : await siteCardVersion(env).catch(() => "");
+  const image = page.image || (own ? abs(o, own) : `${o}${OG_IMAGE}${v ? `?v=${v}` : ""}`), card = page.image ? page.imageCard : !own;
+  const google = S.google || env.GOOGLE_SITE_VERIFICATION, bing = S.bing || env.BING_SITE_VERIFICATION, yandex = S.yandex;
   const head = [
     `<link rel="canonical" href="${esc(canonical)}">`, `<link rel="alternate" type="application/rss+xml" title="${esc(SITE[lang])}" href="${o}/feed.xml${lang === DEFAULT ? "" : `?lang=${lang}`}">`, ...hreflang,
-    ...(env.GOOGLE_SITE_VERIFICATION ? [`<meta name="google-site-verification" content="${esc(env.GOOGLE_SITE_VERIFICATION)}">`] : []),
-    ...(env.BING_SITE_VERIFICATION ? [`<meta name="msvalidate.01" content="${esc(env.BING_SITE_VERIFICATION)}">`] : []),
+    ...(google ? [`<meta name="google-site-verification" content="${esc(google)}">`] : []),
+    ...(bing ? [`<meta name="msvalidate.01" content="${esc(bing)}">`] : []),
+    ...(yandex ? [`<meta name="yandex-verification" content="${esc(yandex)}">`] : []),
+    ...(page.keywords ? [`<meta name="keywords" content="${esc(page.keywords)}">`] : []),
     `<meta property="og:locale" content="${LOCALES[lang].replace("-", "_")}">`, `<meta property="og:url" content="${esc(canonical)}">`,
     ...LANGS.filter(l => l !== lang).map(l => `<meta property="og:locale:alternate" content="${LOCALES[l].replace("-", "_")}">`),
     `<meta name="twitter:title" content="${esc(page.ogTitle || page.title)}">`, `<meta name="twitter:description" content="${esc(page.description)}">`,
@@ -315,11 +324,11 @@ export async function renderPage(request, env, ensureSchema) {
     .on('meta[property="og:site_name"]', set("content", SITE[lang]))
     .on('meta[property="og:image"]', set("content", image))
     .on('meta[name="twitter:image"]', set("content", image))
-    .on('meta[property="og:image:alt"]', set("content", page.image ? (page.ogTitle || page.title) : TV[lang].h))
+    .on('meta[property="og:image:alt"]', set("content", page.image ? (page.ogTitle || page.title) : own ? SITE[lang] : TV[lang].h))
     .on('meta[property="og:image:width"]', { element(el) { if (!card) el.remove(); } })
     .on('meta[property="og:image:height"]', { element(el) { if (!card) el.remove(); } })
     .on('meta[property="og:locale"]', { element(el) { el.remove(); } })
-    .on('meta[name="robots"]', set("content", page.noindex ? "noindex" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"))
+    .on('meta[name="robots"]', set("content", page.noindex ? (S.index ? "noindex" : "noindex, nofollow") : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"))
     .on("head", { element(el) { el.append(head, { html: true }); } })
     .on("#app", { element(el) { el.setInnerContent(ssrShell(page.contentLang ? `<div lang="${page.contentLang}">${page.body}</div>` : page.body, lang), { html: true }); } })
     .transform(shell);
@@ -401,8 +410,10 @@ ${all.map(s => `<url><loc>${xml(o + prefixed(s.lang, s.href))}</loc><news:news><
 </urlset>`);
 }
 
-export function robots(request, env) {
+export async function robots(request, env) {
   const o = origin(request, env);
+  // (search engines kept out altogether, when the newsroom says so)
+  if (!(await seoSettings(env).catch(() => ({ index: true }))).index) return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300" } });
   return new Response(`User-agent: *
 Allow: /
 Disallow: /api/

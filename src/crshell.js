@@ -8,7 +8,7 @@ export function englishOnly() { setLang("en"); document.documentElement.lang = "
 englishOnly();
 import { mountPhoneNav, foldPanels } from "./crmobile.js";
 import { signInHtml, wireSignIn } from "./crlogin.js";
-import { BRAND_EN, LOGO_SRC, TZ, zoned, tzLabel, pathOn } from "./site/runtime.js";
+import { BRAND_EN, LOGO_SRC, ICON_SRC, TZ, zoned, tzLabel, pathOn } from "./site/runtime.js";
 import { watchOff } from "./site/prune.js";
 // Links and buttons for switched-off features leave every desk (src/site/prune.js).
 watchOff();
@@ -40,7 +40,7 @@ export async function shell(title, { staff = true } = {}) {
   englishOnly();
   const head = document.createElement("header");
   head.className = "cr-head";
-  head.innerHTML = `<a class="cr-brand cx-brand" href="/admin.html" aria-label="Control room · Calibrex"><img src="/partners/calibrex-mark.svg" alt="" width="26" height="26"><span class="cx-word">CALIBRE<span>X</span></span></a><h1>${esc(title)}</h1>
+  head.innerHTML = `<a class="cr-brand cx-brand" href="/admin.html" aria-label="${esc(BRAND_EN.short)} control room"><img src="${esc(ICON_SRC)}" alt="" width="26" height="26" style="border-radius:7px"><span class="cx-word">${esc(BRAND_EN.short)}</span></a><h1>${esc(title)}</h1>
     <div class="cr-navw"><button class="cr-nb l" type="button" aria-label="Earlier desks" hidden>‹</button><nav class="cr-nav">${PAGES.map(([h, n]) => `<a href="${h}"${location.pathname.replace(/\.html$/, "") === h.replace(/\.html$/, "") ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav><button class="cr-nb r" type="button" aria-label="More desks" hidden>›</button></div>
     <span class="spacer"></span><span class="cr-clock" data-no-tr></span>`;
   document.body.prepend(head);
